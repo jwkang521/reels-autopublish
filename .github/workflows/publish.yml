@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       item:      { description: "queue 폴더 이름 (예: galton-board)", required: true }
-      platform:  { description: "youtube / instagram / both", required: true, default: "both" }
+      platform:  { description: "youtube / instagram / both", required: true, default: "youtube" }
       confirm:   { description: "실제 게시하려면 PUBLISH 입력 (그 외엔 드라이런)", required: false, default: "" }
 jobs:
   publish:
