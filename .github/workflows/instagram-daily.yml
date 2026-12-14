@@ -1,0 +1,44 @@
+# 매일 09:00 KST(00:00 UTC)경: 오늘 유튜브 공개 예약(publishAt)된 영상을 인스타 릴스로도 게시.
+# GitHub 예약 실행은 수 분~수십 분 늦을 수 있음. IG 비밀값이 없으면 아무것도 하지 않음.
+name: instagram-daily
+on:
+  schedule: [ { cron: "0 0 * * *" } ]
+  workflow_dispatch:
+    inputs:
+      date: { description: "YYYY-MM-DD (비우면 오늘 UTC 날짜)", required: false, default: "" }
+      confirm: { description: "실제 게시하려면 PUBLISH (예약 실행은 자동 게시)", required: false, default: "" }
+permissions: { contents: write }
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    env:
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      IG_MODE: url
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pick today's item
+        id: pick
+        run: |
+          D="${{ inputs.date }}"; [ -z "$D" ] && D=$(date -u +%F)
+          ITEM=$(python3 - "$D" <<'PY'
+          import json,glob,os,sys
+          d=sys.argv[1]
+          for m in sorted(glob.glob("queue/*/meta.json")):
+              j=json.load(open(m)); pa=(j.get("youtube") or {}).get("publishAt") or ""
+              pub=os.path.join(os.path.dirname(m),"published.json")
+              done="instagram" in (json.load(open(pub)) if os.path.exists(pub) else {})
+              if pa.startswith(d) and j.get("approved") and not done: print(os.path.dirname(m)); break
+          PY
+          )
+          echo "date=$D item=$ITEM"; echo "item=$ITEM" >> "$GITHUB_OUTPUT"
+      - name: Instagram
+        if: steps.pick.outputs.item != '' && env.IG_ACCESS_TOKEN != ''
+        run: |
+          sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q requests
+          ITEM="${{ steps.pick.outputs.item }}"
+          export IG_VIDEO_URL="https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/$ITEM/video.mp4"
+          GO=""; if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.confirm }}" = "PUBLISH" ]; then GO="--go"; fi
+          python3 publish.py instagram "$ITEM" $GO
+          if [ -n "$GO" ]; then git config user.name reel-bot; git config user.email reel-bot@users.noreply.github.com
+            git add "$ITEM/published.json"; git commit -m "instagram ${ITEM#queue/}"; git pull --rebase -q; git push; fi
