@@ -1,0 +1,28 @@
+{
+  "video": "video.mp4",
+  "approved": true,
+  "note": "2026-12-14 사용자 요청: 매일 한국시간 09:00 게시. 2026-12-17 09:00 KST 예약",
+  "youtube": {
+    "title": "Roll a coin around another. How many spins?",
+    "description": "One lap around an identical coin = 2 spins, not 1. Spins = (R + r) ÷ r. Around a coin 3× bigger: 4.",
+    "tags": [
+      "math",
+      "coin rotation paradox",
+      "geometry",
+      "puzzle"
+    ],
+    "categoryId": 28,
+    "privacy": "private",
+    "publishAt": "2026-12-17T00:00:00Z",
+    "madeForKids": false,
+    "syntheticMedia": false,
+    "lang": "en"
+  },
+  "instagram": {
+    "caption": "Not 1. 🪙\n\n#math #puzzle #geometry",
+    "trial": "MANUAL",
+    "share_to_feed": true,
+    "cover_offset_ms": 0,
+    "video_url": null
+  }
+}

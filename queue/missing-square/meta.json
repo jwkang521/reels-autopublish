@@ -1,0 +1,29 @@
+{
+  "video": "video.mp4",
+  "approved": true,
+  "note": "2026-12-14 사용자 요청: 매일 한국시간 09:00 게시. 2026-12-15 09:00 KST 예약",
+  "youtube": {
+    "title": "Same 4 pieces. Where did the hole come from?",
+    "description": "Rearrange the same four pieces and a square goes missing. The trick: the slopes are 2/5 and 3/8, not equal, so the long edge was never straight. The thin sliver hides exactly 1 square.",
+    "tags": [
+      "math",
+      "puzzle",
+      "missing square",
+      "geometry",
+      "illusion"
+    ],
+    "categoryId": 28,
+    "privacy": "private",
+    "publishAt": "2026-12-15T00:00:00Z",
+    "madeForKids": false,
+    "syntheticMedia": false,
+    "lang": "en"
+  },
+  "instagram": {
+    "caption": "Same 4 pieces. One square vanishes. 🤯\n\n#math #puzzle #geometry",
+    "trial": "MANUAL",
+    "share_to_feed": true,
+    "cover_offset_ms": 0,
+    "video_url": null
+  }
+}

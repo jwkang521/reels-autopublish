@@ -1,0 +1,28 @@
+{
+  "video": "video.mp4",
+  "approved": true,
+  "note": "2026-12-14 사용자 요청: 매일 한국시간 09:00 게시. 2026-12-19 09:00 KST 예약",
+  "youtube": {
+    "title": "Square wheels. Perfectly smooth ride.",
+    "description": "On the right road, square wheels roll smoothly: the road is made of inverted catenary bumps (y = −cosh x), and the axle never moves up or down.",
+    "tags": [
+      "math",
+      "square wheels",
+      "catenary",
+      "physics"
+    ],
+    "categoryId": 28,
+    "privacy": "private",
+    "publishAt": "2026-12-19T00:00:00Z",
+    "madeForKids": false,
+    "syntheticMedia": false,
+    "lang": "en"
+  },
+  "instagram": {
+    "caption": "Square wheels. Smooth ride. 🚗\n\n#math #physics #science",
+    "trial": "MANUAL",
+    "share_to_feed": true,
+    "cover_offset_ms": 0,
+    "video_url": null
+  }
+}

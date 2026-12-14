@@ -1,0 +1,29 @@
+{
+  "video": "video.mp4",
+  "approved": true,
+  "note": "2026-12-14 사용자 요청: 매일 한국시간 09:00 게시. 2026-12-16 09:00 KST 예약",
+  "youtube": {
+    "title": "How many folds to reach the Moon?",
+    "description": "A 0.1 mm sheet doubles with every fold. 0.1 mm × 2^42 = 439,805 km, past the Moon. The real-world record is 12 folds.",
+    "tags": [
+      "math",
+      "exponential",
+      "paper folding",
+      "space",
+      "science"
+    ],
+    "categoryId": 28,
+    "privacy": "private",
+    "publishAt": "2026-12-16T00:00:00Z",
+    "madeForKids": false,
+    "syntheticMedia": false,
+    "lang": "en"
+  },
+  "instagram": {
+    "caption": "42 folds. Past the Moon. 🌕\n\n#math #space #science",
+    "trial": "MANUAL",
+    "share_to_feed": true,
+    "cover_offset_ms": 0,
+    "video_url": null
+  }
+}
