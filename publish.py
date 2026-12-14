@@ -95,10 +95,13 @@ def youtube(item, go):
     init = requests.post("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
         headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json; charset=UTF-8",
                  "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(size)}, json=body, timeout=60)
-    init.raise_for_status(); url = init.headers["Location"]
+    if init.status_code >= 400:
+        die(f"YouTube 업로드 시작 실패 {init.status_code}: {init.text[:800]}\n  → uploadLimitExceeded 면 채널 하루 업로드 한도 초과(다음 날 재시도, 채널 전화번호 인증 시 한도 상향)")
+    url = init.headers["Location"]
     with open(video, "rb") as f:
         r = requests.put(url, data=f, headers={"Authorization": f"Bearer {tok}", "Content-Type": "video/mp4"}, timeout=1800)
-    r.raise_for_status(); vid = r.json()["id"]
+    if r.status_code >= 400: die(f"YouTube 업로드 실패 {r.status_code}: {r.text[:800]}")
+    vid = r.json()["id"]
     print(f"✓ YouTube 업로드 완료: https://youtube.com/shorts/{vid} ({status['privacyStatus']})")
     record(d, "youtube", {"id": vid, "status": status})
 
