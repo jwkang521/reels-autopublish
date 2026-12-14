@@ -1,0 +1,32 @@
+{
+  "video": "video.mp4",
+  "approved": true,
+  "youtube": {
+    "title": "A triangle drill that cuts a square hole",
+    "description": "The Reuleaux triangle has the same width in every direction, so it touches all four walls of a square while it spins. Its center wobbles in 3 small loops per turn. The hole covers 98.77% of a perfect square; only the corners stay slightly round.\n\nEvery frame is computed from the exact geometry.",
+    "tags": [
+      "math",
+      "geometry",
+      "reuleaux triangle",
+      "constant width",
+      "square hole",
+      "drill",
+      "engineering",
+      "shorts"
+    ],
+    "categoryId": 28,
+    "privacy": "private",
+    "publishAt": "2026-12-21T00:00:00Z",
+    "madeForKids": false,
+    "syntheticMedia": false,
+    "lang": "en"
+  },
+  "instagram": {
+    "caption": "A triangle drill. A square hole. 🔺➡️⬛\n\nSame width in every direction → it touches all 4 walls.\n\n#math #geometry #engineering #reuleaux #science",
+    "trial": "MANUAL",
+    "share_to_feed": true,
+    "cover_offset_ms": 0,
+    "video_url": null
+  },
+  "note": "2026-12-14 사용자 요청: 순서대로 매일 09:00 KST. 2026-12-21 예약"
+}

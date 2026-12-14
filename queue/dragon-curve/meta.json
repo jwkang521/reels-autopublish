@@ -1,0 +1,29 @@
+{
+  "video": "video.mp4",
+  "approved": true,
+  "youtube": {
+    "title": "Fold a paper strip in half 15 times. Open it. A dragon.",
+    "description": "Fold a strip in half again and again, then open every crease to exactly 90°. 4 folds give 16 segments; 15 folds give 32,768. The path never overlaps itself: the Heighway dragon curve. Real paper stops at 12 folds (Guinness record, Britney Gallivan, 1.2 km strip). Every frame is computed, not AI-generated.",
+    "tags": [
+      "math",
+      "dragon curve",
+      "paper folding",
+      "fractal",
+      "geometry"
+    ],
+    "categoryId": 28,
+    "privacy": "private",
+    "publishAt": "2026-12-22T00:00:00Z",
+    "madeForKids": false,
+    "syntheticMedia": false,
+    "lang": "en"
+  },
+  "instagram": {
+    "caption": "Just fold it in half. Then open every crease to 90°. 🐉\n\n12 folds is the real-paper record. Past that, only math can fold.\n\n#math #fractal #dragoncurve #paperfolding #geometry",
+    "trial": "MANUAL",
+    "share_to_feed": true,
+    "cover_offset_ms": 21000,
+    "video_url": null
+  },
+  "note": "2026-12-14 사용자 요청: 순서대로 매일 09:00 KST. 2026-12-22 예약"
+}

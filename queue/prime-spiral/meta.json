@@ -1,0 +1,29 @@
+{
+  "video": "video.mp4",
+  "approved": true,
+  "youtube": {
+    "title": "I plotted only prime numbers. Then I zoomed out.",
+    "description": "Each prime p sits at distance p and angle p radians. The spirals and rays come from 44 rad ≈ 7 turns and 710 rad ≈ 113 turns (π ≈ 355/113), not from a secret in the primes.",
+    "tags": [
+      "math",
+      "prime numbers",
+      "prime spiral",
+      "polar coordinates",
+      "pi"
+    ],
+    "categoryId": 28,
+    "privacy": "private",
+    "publishAt": "2026-12-24T00:00:00Z",
+    "madeForKids": false,
+    "syntheticMedia": false,
+    "lang": "en"
+  },
+  "instagram": {
+    "caption": "Only primes. Distance p, angle p. Wait for the zoom. 🌀\n\n#math #primes #pi #science",
+    "trial": "MANUAL",
+    "share_to_feed": true,
+    "cover_offset_ms": 0,
+    "video_url": null
+  },
+  "note": "2026-12-14 사용자 요청: 순서대로 매일 09:00 KST. 2026-12-24 예약"
+}

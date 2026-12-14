@@ -1,0 +1,31 @@
+{
+  "video": "video.mp4",
+  "note": "2026-12-14 사용자 요청: 순서대로 매일 09:00 KST. 2026-12-20 예약",
+  "approved": true,
+  "youtube": {
+    "title": "1 ant. 2 rules. 10,000 steps of chaos… then this.",
+    "description": "Langton's Ant: on an empty square turn right, on a filled square turn left, flip the square, step forward. For about 10,000 steps it makes chaos. At step 9,977 it starts building a 'highway' that repeats every 104 steps, forever. Every starting pattern tested ends up building one, yet no one has proven it must.\n\nExact simulation, not AI-generated.",
+    "tags": [
+      "math",
+      "langtons ant",
+      "cellular automaton",
+      "chaos",
+      "emergence",
+      "computer science",
+      "shorts"
+    ],
+    "categoryId": 28,
+    "privacy": "private",
+    "publishAt": "2026-12-20T00:00:00Z",
+    "madeForKids": false,
+    "syntheticMedia": false,
+    "lang": "en"
+  },
+  "instagram": {
+    "caption": "2 rules. 10,000 steps of chaos. Then it builds a highway… and never stops. 🐜\n\nNo one can prove why.\n\n#math #langtonsant #chaos #emergence #science",
+    "trial": "MANUAL",
+    "share_to_feed": true,
+    "cover_offset_ms": 0,
+    "video_url": null
+  }
+}
