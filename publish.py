@@ -62,10 +62,21 @@ def gate(meta, go, what):
 
 # ---------------- YouTube ----------------
 def yt_token():
+    env = {k: os.environ.get(k, "").strip() for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN")}
+    for k, v in env.items():
+        if not v: die(f"{k} 비밀값이 비어 있습니다.")
+    if not env["YT_CLIENT_ID"].endswith(".apps.googleusercontent.com"):
+        print("  ⚠ YT_CLIENT_ID 형식이 '...apps.googleusercontent.com' 이 아닙니다(값이 바뀌어 들어갔을 수 있음).")
     r = requests.post("https://oauth2.googleapis.com/token", data=dict(
-        client_id=os.environ["YT_CLIENT_ID"], client_secret=os.environ["YT_CLIENT_SECRET"],
-        refresh_token=os.environ["YT_REFRESH_TOKEN"], grant_type="refresh_token"), timeout=30)
-    r.raise_for_status(); return r.json()["access_token"]
+        client_id=env["YT_CLIENT_ID"], client_secret=env["YT_CLIENT_SECRET"],
+        refresh_token=env["YT_REFRESH_TOKEN"], grant_type="refresh_token"), timeout=30)
+    if r.status_code != 200:
+        e = r.json() if r.headers.get("content-type", "").startswith("application/json") else {"error": r.text[:200]}
+        hint = {"invalid_client": "클라이언트 ID/보안 비밀이 틀렸거나 서로 다른 클라이언트의 값입니다.",
+                "unauthorized_client": "refresh token이 이 클라이언트로 발급되지 않았습니다. OAuth Playground 톱니바퀴에서 'Use your own OAuth credentials'에 같은 ID/비밀을 넣고 다시 발급하세요.",
+                "invalid_grant": "refresh token이 만료·취소됐거나 잘못 복사됐습니다(테스트 상태 7일 만료 포함). 다시 발급하세요."}
+        die(f"Google 토큰 발급 실패 {r.status_code}: {e.get('error')} / {e.get('error_description', '')}\n  → {hint.get(e.get('error'), '')}")
+    return r.json()["access_token"]
 
 def youtube(item, go):
     d, meta, video, ok = check(item)
