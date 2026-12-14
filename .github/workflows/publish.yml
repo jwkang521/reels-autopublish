@@ -1,0 +1,51 @@
+# .github/workflows/publish.yml  — 사람이 Actions 탭에서 직접 눌러야만 실행되는 게시 워크플로(무료, 공개 저장소 불필요)
+# 저장소 구조: queue/<영상이름>/meta.json + video.mp4,  publish.py 는 저장소 루트
+name: publish-reel
+on:
+  workflow_dispatch:
+    inputs:
+      item:      { description: "queue 폴더 이름 (예: galton-board)", required: true }
+      platform:  { description: "youtube / instagram / both", required: true, default: "both" }
+      confirm:   { description: "실제 게시하려면 PUBLISH 입력 (그 외엔 드라이런)", required: false, default: "" }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      IG_MODE: ${{ vars.IG_MODE || 'url' }}
+      GO: ${{ inputs.confirm == 'PUBLISH' && '--go' || '' }}
+      ITEM: queue/${{ inputs.item }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q requests
+      - run: python3 publish.py check "$ITEM"
+      - name: YouTube
+        if: inputs.platform != 'instagram'
+        run: python3 publish.py youtube "$ITEM" $GO
+      # IG_MODE=url(페이스북 페이지 없이): 공개 미디어 저장소(MEDIA_REPO)에 잠깐 올려 공개 URL을 만들고 게시 후 바로 삭제
+      - name: Temporary public URL for Instagram
+        if: inputs.platform != 'youtube' && env.IG_MODE == 'url' && env.GO == '--go'
+        env: { GH_TOKEN: "${{ secrets.MEDIA_TOKEN }}", MEDIA_REPO: "${{ vars.MEDIA_REPO }}" }
+        run: |
+          TAG="tmp-${{ github.run_id }}"; VID=$(python3 -c "import json;m=json.load(open('$ITEM/meta.json'));print(m.get('video','video.mp4'))")
+          cp "$ITEM/$VID" /tmp/reel.mp4
+          gh release create "$TAG" /tmp/reel.mp4 -R "$MEDIA_REPO" -t "$TAG" -n "temporary" 
+          echo "IG_VIDEO_URL=https://github.com/$MEDIA_REPO/releases/download/$TAG/reel.mp4" >> "$GITHUB_ENV"
+          echo "TMP_TAG=$TAG" >> "$GITHUB_ENV"
+      - name: Instagram
+        if: inputs.platform != 'youtube'
+        run: python3 publish.py instagram "$ITEM" $GO
+      - name: Remove temporary public file
+        if: always() && env.TMP_TAG != ''
+        env: { GH_TOKEN: "${{ secrets.MEDIA_TOKEN }}", MEDIA_REPO: "${{ vars.MEDIA_REPO }}" }
+        run: gh release delete "$TMP_TAG" -R "$MEDIA_REPO" --yes --cleanup-tag
+      - name: Save publish record
+        if: env.GO == '--go'
+        run: |
+          git config user.name "reel-bot"; git config user.email "reel-bot@users.noreply.github.com"
+          git add "$ITEM/published.json" && git commit -m "published ${{ inputs.item }}" && git push || true
+    permissions: { contents: write }

@@ -1,0 +1,22 @@
+{
+  "video": "video.mp4",
+  "approved": false,
+  "youtube": {
+    "title": "800 random balls. Same shape. Every time.",
+    "description": "Each ball goes left or right, 50/50. Nobody aims them.",
+    "tags": ["math", "probability", "galton board", "bell curve"],
+    "categoryId": 28,
+    "privacy": "private",
+    "publishAt": null,
+    "madeForKids": false,
+    "syntheticMedia": false,
+    "lang": "en"
+  },
+  "instagram": {
+    "caption": "Nobody aims a single ball. 🎯\n\n#math #probability #science",
+    "trial": "MANUAL",
+    "share_to_feed": true,
+    "cover_offset_ms": 0,
+    "video_url": null
+  }
+}

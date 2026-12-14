@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""유튜브 쇼츠 · 인스타 릴스 업로더 (무료 공식 API만 사용, 의존성: requests, ffprobe)
+
+안전장치(기본값):
+  1) meta.json 의 "approved": true 가 없으면 어떤 플랫폼에도 올리지 않는다(사람 검수 게이트).
+  2) --go 없이 실행하면 드라이런: 무엇을 올릴지만 출력하고 API는 호출하지 않는다.
+  3) 유튜브 기본 공개 범위는 private. 공개하려면 meta.json 에서 직접 public/unlisted 또는 publishAt 지정.
+  4) 인스타는 기본 '체험용 릴스'(팔로워 아닌 사람에게 먼저 노출, MANUAL 졸업)로 올린다. 일반 게시는 trial:null.
+
+명령:
+  python3 publish.py check     <item_dir>              영상 규격·메타 검사
+  python3 publish.py youtube   <item_dir> [--go]       유튜브 업로드
+  python3 publish.py instagram <item_dir> [--go]       인스타 릴스 게시
+  python3 publish.py ig-refresh                        인스타 장기 토큰 갱신(60일 만료 전)
+  python3 publish.py ig-limit                          인스타 24시간 게시 한도 사용량
+
+환경변수(비밀값, 절대 파일에 저장하지 말 것 → GitHub Secrets):
+  YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN
+  IG_USER_ID, IG_ACCESS_TOKEN
+  IG_MODE = url(기본: Instagram 로그인, 공개 URL 필요) | resumable(페이스북 페이지 연결 계정, 파일 직접 업로드)
+  GRAPH_VERSION (기본 v23.0)
+"""
+import json, os, sys, time, subprocess, pathlib
+import requests
+
+GV = os.environ.get("GRAPH_VERSION", "v23.0")
+
+def die(msg): print("✗", msg); sys.exit(1)
+
+def load(item):
+    d = pathlib.Path(item); meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
+    video = d / meta.get("video", "video.mp4")
+    if not video.exists(): die(f"영상 없음: {video}")
+    return d, meta, video
+
+def probe(video):
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+        "stream=width,height,codec_name,r_frame_rate:format=duration,size", "-of", "json", str(video)],
+        capture_output=True, text=True, check=True).stdout
+    j = json.loads(out); s = j["streams"][0]; f = j["format"]
+    return dict(w=s["width"], h=s["height"], codec=s["codec_name"], fps=s["r_frame_rate"],
+                dur=float(f["duration"]), mb=int(f["size"]) / 1e6)
+
+def check(item):
+    d, meta, video = load(item); p = probe(video); errs = []
+    if (p["w"], p["h"]) != (1080, 1920): errs.append(f"해상도 {p['w']}x{p['h']} (1080x1920 필요)")
+    if p["codec"] != "h264": errs.append(f"코덱 {p['codec']} (h264 권장)")
+    if not 3 <= p["dur"] <= 90: errs.append(f"길이 {p['dur']:.1f}s (릴스 3~90초 권장, 기획 15~30초)")
+    if p["mb"] > 300: errs.append(f"용량 {p['mb']:.0f}MB (300MB 이하 권장)")
+    yt = meta.get("youtube", {}); ig = meta.get("instagram", {})
+    if yt and len(yt.get("title", "")) > 100: errs.append("유튜브 제목 100자 초과")
+    if ig and len(ig.get("caption", "")) > 2200: errs.append("인스타 캡션 2200자 초과")
+    if ig and ig.get("caption", "").count("#") > 30: errs.append("해시태그 30개 초과")
+    print(f"• {video.name}: {p['w']}x{p['h']} {p['codec']} {p['fps']}fps {p['dur']:.1f}s {p['mb']:.1f}MB")
+    print(f"• 검수 승인: {'예' if meta.get('approved') else '아니오 (approved:true 필요)'}")
+    for e in errs: print("  ⚠", e)
+    return d, meta, video, not errs
+
+def gate(meta, go, what):
+    if not meta.get("approved"): die("meta.json 에 \"approved\": true 가 없어 중단합니다(사람 검수 먼저).")
+    if not go: print(f"[드라이런] {what} — 실제로 올리려면 --go 를 붙이세요."); sys.exit(0)
+
+# ---------------- YouTube ----------------
+def yt_token():
+    r = requests.post("https://oauth2.googleapis.com/token", data=dict(
+        client_id=os.environ["YT_CLIENT_ID"], client_secret=os.environ["YT_CLIENT_SECRET"],
+        refresh_token=os.environ["YT_REFRESH_TOKEN"], grant_type="refresh_token"), timeout=30)
+    r.raise_for_status(); return r.json()["access_token"]
+
+def youtube(item, go):
+    d, meta, video, ok = check(item)
+    if not ok: die("규격 경고를 먼저 해결하세요.")
+    y = meta["youtube"]; title = y["title"]
+    desc = y.get("description", "")
+    if "#shorts" not in (title + desc).lower(): desc = (desc + "\n\n#Shorts").strip()
+    status = {"privacyStatus": y.get("privacy", "private"), "selfDeclaredMadeForKids": y.get("madeForKids", False),
+              "containsSyntheticMedia": y.get("syntheticMedia", False)}
+    if y.get("publishAt"): status.update(privacyStatus="private", publishAt=y["publishAt"])  # 예약 공개
+    body = {"snippet": {"title": title, "description": desc, "tags": y.get("tags", []),
+                        "categoryId": str(y.get("categoryId", 27)),  # 27=Education, 28=Science & Technology
+                        "defaultLanguage": y.get("lang", "en")}, "status": status}
+    gate(meta, go, f"YouTube: '{title}' / {status}")
+    tok = yt_token(); size = video.stat().st_size
+    init = requests.post("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+        headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json; charset=UTF-8",
+                 "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(size)}, json=body, timeout=60)
+    init.raise_for_status(); url = init.headers["Location"]
+    with open(video, "rb") as f:
+        r = requests.put(url, data=f, headers={"Authorization": f"Bearer {tok}", "Content-Type": "video/mp4"}, timeout=1800)
+    r.raise_for_status(); vid = r.json()["id"]
+    print(f"✓ YouTube 업로드 완료: https://youtube.com/shorts/{vid} ({status['privacyStatus']})")
+    record(d, "youtube", {"id": vid, "status": status})
+
+# ---------------- Instagram ----------------
+def ig_host(): return "graph.facebook.com" if os.environ.get("IG_MODE") == "resumable" else "graph.instagram.com"
+
+def ig(method, path, **kw):
+    r = requests.request(method, f"https://{ig_host()}/{GV}/{path}", timeout=120, **kw)
+    if r.status_code >= 400: die(f"Instagram API {r.status_code}: {r.text}")
+    return r.json()
+
+def instagram(item, go):
+    d, meta, video, ok = check(item)
+    if not ok: die("규격 경고를 먼저 해결하세요.")
+    g = meta["instagram"]; mode = os.environ.get("IG_MODE", "url")
+    params = {"media_type": "REELS", "caption": g.get("caption", ""), "share_to_feed": str(g.get("share_to_feed", True)).lower()}
+    trial = g.get("trial", "MANUAL")  # MANUAL | SS_PERFORMANCE | None
+    if trial: params["trial_params"] = json.dumps({"graduation_strategy": trial})
+    if g.get("cover_offset_ms") is not None: params["thumb_offset"] = str(g["cover_offset_ms"])
+    if mode == "resumable": params["upload_type"] = "resumable"
+    else:
+        vurl = g.get("video_url") or os.environ.get("IG_VIDEO_URL")
+        if not vurl: die("IG_MODE=url 에는 공개 video_url 이 필요합니다(meta.instagram.video_url 또는 IG_VIDEO_URL).")
+        params["video_url"] = vurl
+    gate(meta, go, f"Instagram({mode}): trial={trial} caption={params['caption'][:40]!r}...")
+    uid, tok = os.environ["IG_USER_ID"], os.environ["IG_ACCESS_TOKEN"]
+    c = ig("POST", f"{uid}/media", data={**params, "access_token": tok}); cid = c["id"]
+    if mode == "resumable":
+        size = video.stat().st_size
+        with open(video, "rb") as f:
+            r = requests.post(f"https://rupload.facebook.com/ig-api-upload/{GV}/{cid}", data=f, timeout=1800,
+                headers={"Authorization": f"OAuth {tok}", "offset": "0", "file_size": str(size)})
+        if r.status_code >= 400: die(f"rupload {r.status_code}: {r.text}")
+    for _ in range(30):  # 최대 약 10분 대기
+        s = ig("GET", cid, params={"fields": "status_code,status", "access_token": tok})
+        print("  컨테이너 상태:", s.get("status_code"))
+        if s.get("status_code") == "FINISHED": break
+        if s.get("status_code") in ("ERROR", "EXPIRED"): die(f"처리 실패: {s}")
+        time.sleep(20)
+    else: die("처리 시간 초과")
+    pub = ig("POST", f"{uid}/media_publish", data={"creation_id": cid, "access_token": tok})
+    info = ig("GET", pub["id"], params={"fields": "permalink,media_product_type", "access_token": tok})
+    print(f"✓ Instagram 게시 완료: {info.get('permalink')} ({'체험용 릴스' if trial else '일반 릴스'})")
+    record(d, "instagram", {"id": pub["id"], "permalink": info.get("permalink"), "trial": trial})
+
+def ig_refresh():
+    r = requests.get("https://graph.instagram.com/refresh_access_token",
+                     params={"grant_type": "ig_refresh_token", "access_token": os.environ["IG_ACCESS_TOKEN"]}, timeout=30)
+    r.raise_for_status(); j = r.json()
+    print("새 토큰 발급(만료까지 초):", j.get("expires_in"), "→ GitHub Secret IG_ACCESS_TOKEN 을 이 값으로 교체하세요.")
+    print(j["access_token"])
+
+def ig_limit():
+    j = ig("GET", f"{os.environ['IG_USER_ID']}/content_publishing_limit",
+           params={"fields": "config,quota_usage", "access_token": os.environ["IG_ACCESS_TOKEN"]})
+    print(json.dumps(j, ensure_ascii=False, indent=2))
+
+def record(d, platform, info):
+    p = d / "published.json"; j = json.loads(p.read_text()) if p.exists() else {}
+    j[platform] = {**info, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    p.write_text(json.dumps(j, ensure_ascii=False, indent=2))
+
+if __name__ == "__main__":
+    a = sys.argv[1:]; go = "--go" in a; a = [x for x in a if x != "--go"]
+    if not a: print(__doc__); sys.exit(0)
+    cmd = a[0]
+    if cmd == "check": check(a[1])
+    elif cmd == "youtube": youtube(a[1], go)
+    elif cmd == "instagram": instagram(a[1], go)
+    elif cmd == "ig-refresh": ig_refresh()
+    elif cmd == "ig-limit": ig_limit()
+    else: die(f"알 수 없는 명령 {cmd}")
