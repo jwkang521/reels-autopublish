@@ -17,6 +17,9 @@ jobs:
       IG_MODE: url
     steps:
       - uses: actions/checkout@v4
+      - name: Check token (게시 안 함)
+        if: env.IG_ACCESS_TOKEN != ''
+        run: pip install -q requests && python3 publish.py ig-whoami
       - name: Pick today's item
         id: pick
         run: |

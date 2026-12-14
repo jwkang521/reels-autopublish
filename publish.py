@@ -106,7 +106,14 @@ def youtube(item, go):
     record(d, "youtube", {"id": vid, "status": status})
 
 # ---------------- Instagram ----------------
-def ig_host(): return "graph.facebook.com" if os.environ.get("IG_MODE") == "resumable" else "graph.instagram.com"
+def ig_host():
+    """토큰 종류로 자동 선택: Instagram 로그인 토큰(IG...)은 graph.instagram.com,
+    Facebook/통합 로그인·시스템 사용자 토큰(EAA...)은 graph.facebook.com. IG_HOST로 강제 가능."""
+    h = os.environ.get("IG_HOST", "").strip()
+    if h: return h
+    tok = os.environ.get("IG_ACCESS_TOKEN", "").strip()
+    if os.environ.get("IG_MODE") == "resumable" or tok.startswith("EAA"): return "graph.facebook.com"
+    return "graph.instagram.com"
 
 def ig(method, path, **kw):
     r = requests.request(method, f"https://{ig_host()}/{GV}/{path}", timeout=120, **kw)
@@ -127,7 +134,7 @@ def instagram(item, go):
         if not vurl: die("IG_MODE=url 에는 공개 video_url 이 필요합니다(meta.instagram.video_url 또는 IG_VIDEO_URL).")
         params["video_url"] = vurl
     gate(meta, go, f"Instagram({mode}): trial={trial} caption={params['caption'][:40]!r}...")
-    uid, tok = os.environ["IG_USER_ID"], os.environ["IG_ACCESS_TOKEN"]
+    uid, tok = os.environ["IG_USER_ID"].strip(), os.environ["IG_ACCESS_TOKEN"].strip()
     c = ig("POST", f"{uid}/media", data={**params, "access_token": tok}); cid = c["id"]
     if mode == "resumable":
         size = video.stat().st_size
@@ -154,6 +161,12 @@ def ig_refresh():
     print("새 토큰 발급(만료까지 초):", j.get("expires_in"), "→ GitHub Secret IG_ACCESS_TOKEN 을 이 값으로 교체하세요.")
     print(j["access_token"])
 
+def ig_whoami():
+    """토큰·계정 ID 확인(게시 안 함)."""
+    tok = os.environ["IG_ACCESS_TOKEN"].strip(); uid = os.environ.get("IG_USER_ID", "").strip() or "me"
+    print("host:", ig_host())
+    print(json.dumps(ig("GET", uid, params={"fields": "id,username", "access_token": tok}), ensure_ascii=False))
+
 def ig_limit():
     j = ig("GET", f"{os.environ['IG_USER_ID']}/content_publishing_limit",
            params={"fields": "config,quota_usage", "access_token": os.environ["IG_ACCESS_TOKEN"]})
@@ -173,4 +186,5 @@ if __name__ == "__main__":
     elif cmd == "instagram": instagram(a[1], go)
     elif cmd == "ig-refresh": ig_refresh()
     elif cmd == "ig-limit": ig_limit()
+    elif cmd == "ig-whoami": ig_whoami()
     else: die(f"알 수 없는 명령 {cmd}")
