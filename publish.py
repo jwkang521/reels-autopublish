@@ -203,6 +203,10 @@ def ig_whoami():
     print(json.dumps(ig("GET", uid, params={"fields": "id,username,biography", "access_token": tok}), ensure_ascii=False))
     r = requests.get(f"https://{ig_host()}/{GV}/me/permissions", params={"access_token": tok}, timeout=30)
     if r.ok: print("권한:", ", ".join(p["permission"] for p in r.json().get("data", []) if p.get("status") == "granted"))
+    t = requests.get(f"https://{ig_host()}/{GV}/{uid}/media", params={"fields": "permalink,like_count,comments_count,caption,timestamp", "limit": 50, "access_token": tok}, timeout=30)
+    if t.ok:  # 자체 반응(좋아요+댓글) 순위: 다음 주제 고를 때 '터진' 영상 관련 주제 우선
+        rows = sorted(t.json().get("data", []), key=lambda x: -(x.get("like_count", 0) + 3 * x.get("comments_count", 0)))
+        for x in rows[:10]: print(f"반응 {x.get('like_count',0)}♥ {x.get('comments_count',0)}💬 {x.get('timestamp','')[:10]} {x.get('permalink')} {(x.get('caption') or '').splitlines()[0][:50]}")
     m = requests.get(f"https://{ig_host()}/{GV}/{uid}/media", params={"fields": "id", "limit": 1, "access_token": tok}, timeout=30)
     if m.ok and m.json().get("data"):  # 댓글 읽기 시험(쓰기 없음): 커뮤니티 활동 권한 확인
         c = requests.get(f"https://{ig_host()}/{GV}/{m.json()['data'][0]['id']}/comments", params={"fields": "text", "access_token": tok}, timeout=30)
@@ -233,12 +237,15 @@ def stock(root="queue"):
     summary = dict(today=today.isoformat(), stock_after_today=len(future), next_free_date=nxt.isoformat(),
                    needs_youtube_upload=missing_yt, ig_stock=len(igq),
                    ig_low_stock_in_days=max(0, days), ig_runs_out_in_days=len(igq) / IG_PER_DAY,
-                   needs_production=len(igq) <= IG_LOW_STOCK, new_batch=NEW_BATCH)
+                   low_stock_alert=len(igq) <= IG_LOW_STOCK,
+                   needs_production=today.isoformat() >= FIRST_BATCH_DATE and len(igq) <= BATCH_START_STOCK, new_batch=NEW_BATCH)
     print(json.dumps(summary, ensure_ascii=False)); return summary
 
 IG_PER_DAY = 2          # 인스타 하루 게시 수(2026-12-15 사용자 결정)
 IG_LOW_STOCK = 5        # 인스타 미게시 편수가 이 값 이하면 사용자 알림 + 새 영상 10편 제작
 NEW_BATCH = 10
+FIRST_BATCH_DATE = "2026-12-19"  # 첫 10편 묶음 제작 시작일(사용자 결정)
+BATCH_START_STOCK = 10           # 그 뒤 회차: 인스타 미게시 ≤10편(약 5일분)이면 다음 묶음 시작 → 소진 전 완료
 
 def ig_queue(root="queue"):
     """인스타 대기열: approved, youtube.publishAt 있음, 아직 인스타 미게시 → publishAt 순."""

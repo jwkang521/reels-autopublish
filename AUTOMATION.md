@@ -24,18 +24,21 @@
 3. 유튜브 미업로드 항목(`needs_youtube_upload`)이 있으면 하나씩:
    `gh api -X POST .../actions/workflows/publish.yml/dispatches -f ref=main -f inputs[item]=<폴더> -f inputs[platform]=youtube -f inputs[confirm]=PUBLISH`
    끝날 때까지 기다린 뒤(runs 조회) `git pull`. `uploadLimitExceeded` 면 다음 날 다시(채널 하루 업로드 한도). 중복 업로드는 publish.py 가 막는다.
-4. `needs_production` 이 true(인스타 미게시 ≤ 5편, 2026-12-15 사용자 결정)면 **보고 맨 앞에 사용자에게 알리고**, 새 영상 10편 묶음을 만든다.
-   이미 진행 중인 묶음 PR(`claude/autopilot-batch-<날짜>`)이 있으면 그 묶음을 이어서 채운다(한 번 실행에 가능한 만큼, 남은 편수 보고).
-   모든 편에 영어 자막과 첫 1초 훅 필수.
+4. 새 영상 10편 묶음(2026-12-15 사용자 결정):
+   - `low_stock_alert`(인스타 미게시 ≤ 5편)면 보고 맨 앞에 사용자에게 알린다.
+   - `needs_production`(2026-12-19부터, 인스타 미게시 ≤ 10편 = 약 5일분)이고 진행 중인 묶음 PR(`claude/autopilot-batch-*`)이 없으면 새 묶음 10편을 시작한다.
+     진행 중인 묶음이 있으면 그것을 이어서 채운다(한 번 실행에 가능한 만큼, 남은 편수 보고). 모든 편에 전 구간 영어 자막과 첫 1초 질문 훅 필수.
    a. 조사: `topic-research` 워크플로 실행(`inputs[queries]` 는 `|` 로 구분, 비우면 기본 목록) → 끝나면 `git pull` 후 `research/latest.json`.
-      기준: 최근 12개월 안 게시, 조회수 1,000,000 이상, 3분 이하, 수학·물리·과학 관련. 숫자는 이 파일(유튜브가 준 값)만 근거로 쓴다.
+      기준: 최근 12개월 안 게시, 조회수 1,000,000 이상, 3분 이하, 수학·물리·과학 관련. 10편을 못 채우면 `inputs[min_views]=500000` 으로 다시(사용자 결정).
+      숫자는 이 파일(유튜브가 준 값)만 근거로 쓴다. 우선순위: ① 우리 계정에서 반응이 좋았던 영상(instagram-daily 로그의 "반응 ♥ 💬" 상위, 확인만 하려면 confirm 비우고 실행)과 관련된 주제
+      ② 조회수 높은 근거 ③ 검색 수요(같은 주제 근거 영상이 여러 개).
       맞는 주제가 없으면 검색어를 바꿔 최대 2번 더. 그래도 없으면 제작하지 말고 보고서에 "근거 있는 주제 없음"으로 적는다(추측 금지).
    b. 주제 선정: `topics.json` 의 `used` 와 겹치지 않고, 코드로 정확히 계산·검증 가능한 것(시뮬레이션·기하·확률·지수 등).
       시리즈 방향: TRUST YOUR EYES(착시·직관 배신), SCALE SHOCK(기하급수 스케일), IMPOSSIBLE MACHINES(불가능해 보이는 장치).
       남의 영상을 베끼지 않는다: 같은 현상을 우리 방식(계산된 시네마틱 장면)으로 새로 만든다. 근거 영상은 "수요 증거"로만 쓴다.
    c. 제작(`tools/production/`, 사례는 `tools/examples/<주제>/`): numpy로 값 계산 → data.json → `scene_template.html` 기반 Canvas(필요하면 Three.js)
       → `node tools/production/cap.mjs video ...` → `audio_lib.py` 효과음 → `bash tools/production/finish.sh`.
-      규격 1080×1920, 30fps, H.264, 20~30초, 첫 1초에 질문(훅), 자막은 영어, 인스타 UI에 가리지 않게 핵심 글자는 y≈300~1500.
+      규격 1080×1920, 30fps, H.264, 24~26초, 첫 1초에 질문(훅), 전 구간 영어 자막, 인스타 UI에 가리지 않게 핵심 글자는 y≈300~1500.
       정확성: 핵심 수치는 독립된 두 번째 계산으로 교차 검증하고 `source/README.md` 에 검증값을 적는다. 카메라는 균일 확대·회전만.
       스틸 3장 이상 뽑아 직접 눈으로 확인(글자 잘림·겹침·오타). 생성형 AI 영상은 쓰지 않는다.
    d. 대기열: `queue/<slug>/video.mp4` + `meta.json`
