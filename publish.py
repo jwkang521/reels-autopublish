@@ -5,7 +5,7 @@
   1) meta.json 의 "approved": true 가 없으면 어떤 플랫폼에도 올리지 않는다(사람 검수 게이트).
   2) --go 없이 실행하면 드라이런: 무엇을 올릴지만 출력하고 API는 호출하지 않는다.
   3) 유튜브 기본 공개 범위는 private. 공개하려면 meta.json 에서 직접 public/unlisted 또는 publishAt 지정.
-  4) 인스타는 기본 '체험용 릴스'(팔로워 아닌 사람에게 먼저 노출, MANUAL 졸업)로 올린다. 일반 게시는 trial:null.
+  4) 인스타는 기본 일반 릴스로 올린다(2026-12-15 사용자 결정: 체험용 릴스는 팔로워 요건 미충족으로 거절됨). 체험용은 trial:"MANUAL".
 
 명령:
   python3 publish.py check     <item_dir>              영상 규격·메타 검사
@@ -134,7 +134,7 @@ def instagram(item, go):
     if not ok: die("규격 경고를 먼저 해결하세요.")
     g = meta["instagram"]; mode = os.environ.get("IG_MODE", "url")
     params = {"media_type": "REELS", "caption": g.get("caption", ""), "share_to_feed": str(g.get("share_to_feed", True)).lower()}
-    trial = g.get("trial", "MANUAL")  # MANUAL | SS_PERFORMANCE | None
+    trial = g.get("trial")  # None(일반 릴스, 기본) | MANUAL | SS_PERFORMANCE — 체험용은 팔로워 요건 있음
     if trial: params["trial_params"] = json.dumps({"graduation_strategy": trial})
     if g.get("cover_offset_ms") is not None: params["thumb_offset"] = str(g["cover_offset_ms"])
     if mode == "resumable": params["upload_type"] = "resumable"

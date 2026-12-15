@@ -15,7 +15,7 @@
   },
   "instagram": {
     "caption": "Shortest ≠ fastest.\n\n#math #physics #science",
-    "trial": "MANUAL",
+    "trial": null,
     "share_to_feed": true,
     "cover_offset_ms": 0,
     "video_url": null
