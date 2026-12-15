@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!-- 이중 진자 1,000개. 각도는 data.json(physics.py RK4, 에너지 오차 ~1e-10). 실시간 1×. render(t) 결정적. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script>
+<script>
+const T=26.0, GOLD='#f4c76a';
+let D=null, A=null, N=1000, F=0;
+const PX=540, PY=980, L=280;
+function bg(){const g=ctx.createRadialGradient(W/2,900,60,W/2,900,1150);g.addColorStop(0,'#141a2b');g.addColorStop(0.55,'#080b14');g.addColorStop(1,'#020306');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
+const ang=(f,k,j)=>A[(f*N+k)*2+j];
+function spreadDeg(f){let mn=1e9,mx=-1e9;for(let k=0;k<N;k++){const v=ang(f,k,0);if(v<mn)mn=v;if(v>mx)mx=v;}return (mx-mn)*180/Math.PI;}
+window.setData=d=>{D=d;N=d.n;F=d.frames;const b=atob(d.angles),u8=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u8[i]=b.charCodeAt(i);A=new Float32Array(u8.buffer);initGrain();window.ready=true;};
+window.render=function(t){
+  const u=clamp(t,0,T);
+  ctx.setTransform(1,0,0,1,0,0);bg();
+  // 프레임 보간
+  const fr=clamp(u*D.fps,0,F-1), f0=Math.floor(fr), f1=Math.min(F-1,f0+1), a=fr-f0;
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';ctx.lineJoin='round';
+  for(let k=0;k<N;k++){
+    const t1=lerp(ang(f0,k,0),ang(f1,k,0),a), t2=lerp(ang(f0,k,1),ang(f1,k,1),a);
+    const x1=PX+L*Math.sin(t1), y1=PY+L*Math.cos(t1), x2=x1+L*Math.sin(t2), y2=y1+L*Math.cos(t2);
+    const hue=k/N*300;
+    ctx.strokeStyle=`hsla(${hue},95%,60%,0.035)`;ctx.lineWidth=5;
+    ctx.beginPath();ctx.moveTo(PX,PY);ctx.lineTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+    ctx.fillStyle=`hsla(${hue},100%,65%,0.06)`;ctx.beginPath();ctx.arc(x2,y2,9,0,7);ctx.fill();
+  }
+  ctx.restore();
+  ctx.fillStyle='#ddd';ctx.beginPath();ctx.arc(PX,PY,10,0,7);ctx.fill();
+  // HUD (하단, UI 위)
+  const sp=lerp(D.spread[f0],D.spread[f1],a);
+  text(`t = ${u.toFixed(1)} s`,250,1460,40,1,{weight:700,color:'rgba(255,255,255,0.8)',nodrift:true});
+  const spt=sp<1?sp.toFixed(sp<0.001?8:4)+'°':sp<180?sp.toFixed(1)+'°':'everywhere';
+  text(`spread: ${spt}`,720,1460,40,1,{weight:700,color:GOLD,nodrift:true});
+  // 자막
+  const hk=1-ph(u,3.4,3.9);
+  caption('1,000 double pendulums.',320,hk,56);
+  text('Each starts 0.00000001° apart.',W/2,410,52,hk,{weight:800,color:GOLD,nodrift:true});
+  text('Will they stay together?',W/2,490,64,hk,{nodrift:true});
+  caption('It looks like ONE pendulum…',340,win(u,4.0,7.6),56);
+  caption('Now watch.',340,win(u,7.8,10.2),64,{color:GOLD});
+  caption('Same physics. Almost the same start.',340,win(u,10.4,14.4),54);
+  caption('Completely different futures.',340,win(u,14.6,18.8),58,{color:GOLD});
+  caption('A difference you could never measure\nbecomes everything.',360,win(u,19.0,22.6),50);
+  caption('That\'s chaos — the butterfly effect.',340,win(u,22.8,26.2,0.3,0.1),54,{color:GOLD});
+  finishFrame(u,0.5);
+};
+</script></body></html>

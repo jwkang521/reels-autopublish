@@ -3,7 +3,7 @@
   "approved": true,
   "youtube": {
     "title": "64 disks. 1 move per second. How long?",
-    "description": "Tower of Hanoi: n disks need 2^n − 1 moves. 64 disks = 18,446,744,073,709,551,615 moves ≈ 585 billion years at one move per second, about 42× the age of the universe (13.8 billion years).",
+    "description": "Tower of Hanoi: n disks need 2^n − 1 moves. 64 disks = 18,446,744,073,709,551,615 moves ≈ 585 billion years at one move per second, about 42× the age of the universe (13.8 billion years).\n\n원판 64개를 1초에 한 번씩 옮기면 5,850억 년이 걸려요.",
     "tags": [
       "math",
       "tower of hanoi",
@@ -19,8 +19,8 @@
     "lang": "en"
   },
   "instagram": {
-    "caption": "Every new disk doubles the work. 🗼\n\n2⁶⁴ − 1 moves ≈ 585 billion years.\n\n#math #towerofhanoi #exponential #science",
-    "trial": "MANUAL",
+    "caption": "Every new disk doubles the work. 🗼\n\n2⁶⁴ − 1 moves ≈ 585 billion years.\n\n원판 64개를 1초에 한 번씩 옮기면 5,850억 년이 걸려요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #towerofhanoi #exponential #science",
+    "trial": null,
     "share_to_feed": true,
     "cover_offset_ms": 0,
     "video_url": null

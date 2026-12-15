@@ -5,15 +5,18 @@
   1) meta.json 의 "approved": true 가 없으면 어떤 플랫폼에도 올리지 않는다(사람 검수 게이트).
   2) --go 없이 실행하면 드라이런: 무엇을 올릴지만 출력하고 API는 호출하지 않는다.
   3) 유튜브 기본 공개 범위는 private. 공개하려면 meta.json 에서 직접 public/unlisted 또는 publishAt 지정.
-  4) 인스타는 기본 '체험용 릴스'(팔로워 아닌 사람에게 먼저 노출, MANUAL 졸업)로 올린다. 일반 게시는 trial:null.
+  4) 인스타는 기본 일반 릴스로 올린다(2026-12-15 사용자 결정: 체험용 릴스는 팔로워 요건 미충족으로 거절됨). 체험용은 trial:"MANUAL".
 
 명령:
   python3 publish.py check     <item_dir>              영상 규격·메타 검사
   python3 publish.py youtube   <item_dir> [--go]       유튜브 업로드
   python3 publish.py instagram <item_dir> [--go]       인스타 릴스 게시
   python3 publish.py ig-refresh                        인스타 장기 토큰 갱신(60일 만료 전)
-  python3 publish.py stock                             비축 현황·다음 빈 예약일(네트워크 없음)
+  python3 publish.py stock                             비축 현황(유튜브 예약·인스타 대기열)·다음 빈 예약일(네트워크 없음)
+  python3 publish.py ig-next [item] [--slot-guard]     인스타에 다음으로 올릴 항목(하루 2편, publishAt 순)
   python3 publish.py ig-limit                          인스타 24시간 게시 한도 사용량
+  python3 publish.py ig-comment <item_dir> [--go]      게시된 릴스에 첫 댓글만 달기(게시 직후엔 자동)
+  python3 publish.py ig-whoami                         토큰 계정·권한 확인(게시 안 함)
 
 환경변수(비밀값, 절대 파일에 저장하지 말 것 → GitHub Secrets):
   YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN
@@ -21,7 +24,7 @@
   IG_MODE = url(기본: Instagram 로그인, 공개 URL 필요) | resumable(페이스북 페이지 연결 계정, 파일 직접 업로드)
   GRAPH_VERSION (기본 v23.0)
 """
-import json, os, sys, time, subprocess, pathlib
+import re, json, os, sys, time, subprocess, pathlib
 import requests
 
 GV = os.environ.get("GRAPH_VERSION", "v23.0")
@@ -55,6 +58,9 @@ def check(item):
     print(f"• {video.name}: {p['w']}x{p['h']} {p['codec']} {p['fps']}fps {p['dur']:.1f}s {p['mb']:.1f}MB")
     print(f"• 검수 승인: {'예' if meta.get('approved') else '아니오 (approved:true 필요)'}")
     for e in errs: print("  ⚠", e)
+    # 캡션 형식(2026-12-15 사용자 결정): 영어 캡션 → 빈 줄 → 한글 한 줄 → 빈 줄 → 해시태그. 게시는 막지 않고 알림만.
+    if ig and not re.search("[\uac00-\ud7a3]", ig.get("caption", "")): print("  ⚠ 인스타 캡션에 한글 한 줄이 없습니다(영어 → 한글 한 줄 → 해시태그)")
+    if ig and "friend who'd get it wrong" not in ig.get("caption", ""): print("  ⚠ 인스타 캡션에 공유 유도 문구(Send this to a friend who'd get it wrong 👀)가 없습니다")
     return d, meta, video, not errs
 
 def gate(meta, go, what):
@@ -127,6 +133,25 @@ def ig(method, path, **kw):
     if r.status_code >= 400: die(f"Instagram API {r.status_code}: {r.text}")
     return r.json()
 
+FIRST_COMMENT = "Who got it right? 🙋 정답 맞힌 사람? 🐥"  # 2026-12-15 사용자 결정. meta.instagram.first_comment 로 바꾸거나 "" 로 끔
+
+def ig_first_comment(d, meta, media_id, tok):
+    """게시 직후 첫 댓글(instagram_manage_comments 권한 필요). 실패해도 게시는 성공으로 두고 경고만."""
+    text = (meta.get("instagram") or {}).get("first_comment", FIRST_COMMENT)
+    if not text: return
+    r = requests.post(f"https://{ig_host()}/{GV}/{media_id}/comments", data={"message": text, "access_token": tok}, timeout=60)
+    if r.status_code >= 400:
+        print(f"  ⚠ 첫 댓글 실패 {r.status_code}: {r.text[:300]}\n  → 토큰에 instagram_manage_comments 권한이 있는지 확인"); return
+    print(f"✓ 첫 댓글: {text}"); record(d, "instagram_comment", {"id": r.json().get("id"), "text": text})
+
+def ig_comment(item, go):
+    """이미 게시된 릴스에 첫 댓글만 달기(중복 방지)."""
+    d = pathlib.Path(item); meta = json.loads((d / "meta.json").read_text(encoding="utf-8")); pub = published(item)
+    if "instagram" not in pub: die("인스타에 아직 게시되지 않았습니다.")
+    if "instagram_comment" in pub: print("• 이미 첫 댓글 있음"); return
+    gate(meta, go, f"첫 댓글 → {pub['instagram'].get('permalink')}")
+    ig_first_comment(d, meta, pub["instagram"]["id"], os.environ["IG_ACCESS_TOKEN"].strip())
+
 def instagram(item, go):
     if "instagram" in published(item) and not os.environ.get("FORCE"):
         print("• 이미 인스타에 게시됨 → 중복 게시 안 함(FORCE=1 로 강제)"); return
@@ -134,7 +159,7 @@ def instagram(item, go):
     if not ok: die("규격 경고를 먼저 해결하세요.")
     g = meta["instagram"]; mode = os.environ.get("IG_MODE", "url")
     params = {"media_type": "REELS", "caption": g.get("caption", ""), "share_to_feed": str(g.get("share_to_feed", True)).lower()}
-    trial = g.get("trial", "MANUAL")  # MANUAL | SS_PERFORMANCE | None
+    trial = g.get("trial")  # None(일반 릴스, 기본) | MANUAL | SS_PERFORMANCE — 체험용은 팔로워 요건 있음
     if trial: params["trial_params"] = json.dumps({"graduation_strategy": trial})
     if g.get("cover_offset_ms") is not None: params["thumb_offset"] = str(g["cover_offset_ms"])
     if mode == "resumable": params["upload_type"] = "resumable"
@@ -162,6 +187,7 @@ def instagram(item, go):
     info = ig("GET", pub["id"], params={"fields": "permalink,media_product_type", "access_token": tok})
     print(f"✓ Instagram 게시 완료: {info.get('permalink')} ({'체험용 릴스' if trial else '일반 릴스'})")
     record(d, "instagram", {"id": pub["id"], "permalink": info.get("permalink"), "trial": trial})
+    ig_first_comment(d, meta, pub["id"], tok)
 
 def ig_refresh():
     r = requests.get("https://graph.instagram.com/refresh_access_token",
@@ -174,7 +200,17 @@ def ig_whoami():
     """토큰·계정 ID 확인(게시 안 함)."""
     tok = os.environ["IG_ACCESS_TOKEN"].strip(); uid = os.environ.get("IG_USER_ID", "").strip() or "me"
     print("host:", ig_host())
-    print(json.dumps(ig("GET", uid, params={"fields": "id,username", "access_token": tok}), ensure_ascii=False))
+    print(json.dumps(ig("GET", uid, params={"fields": "id,username,biography", "access_token": tok}), ensure_ascii=False))
+    r = requests.get(f"https://{ig_host()}/{GV}/me/permissions", params={"access_token": tok}, timeout=30)
+    if r.ok: print("권한:", ", ".join(p["permission"] for p in r.json().get("data", []) if p.get("status") == "granted"))
+    t = requests.get(f"https://{ig_host()}/{GV}/{uid}/media", params={"fields": "permalink,like_count,comments_count,caption,timestamp", "limit": 50, "access_token": tok}, timeout=30)
+    if t.ok:  # 자체 반응(좋아요+댓글) 순위: 다음 주제 고를 때 '터진' 영상 관련 주제 우선
+        rows = sorted(t.json().get("data", []), key=lambda x: -(x.get("like_count", 0) + 3 * x.get("comments_count", 0)))
+        for x in rows[:10]: print(f"반응 {x.get('like_count',0)}♥ {x.get('comments_count',0)}💬 {x.get('timestamp','')[:10]} {x.get('permalink')} {(x.get('caption') or '').splitlines()[0][:50]}")
+    m = requests.get(f"https://{ig_host()}/{GV}/{uid}/media", params={"fields": "id", "limit": 1, "access_token": tok}, timeout=30)
+    if m.ok and m.json().get("data"):  # 댓글 읽기 시험(쓰기 없음): 커뮤니티 활동 권한 확인
+        c = requests.get(f"https://{ig_host()}/{GV}/{m.json()['data'][0]['id']}/comments", params={"fields": "text", "access_token": tok}, timeout=30)
+        print("댓글 읽기:", "OK", len(c.json().get("data", [])), "개" if c.ok else f"실패 {c.status_code} {c.text[:200]}")
 
 def ig_limit():
     j = ig("GET", f"{os.environ['IG_USER_ID']}/content_publishing_limit",
@@ -197,9 +233,39 @@ def stock(root="queue"):
     taken = {r["date"] for r in rows}; nxt = today + dt.timedelta(days=1)
     while nxt.isoformat() in taken: nxt += dt.timedelta(days=1)
     missing_yt = [r["item"] for r in rows if r["date"] >= today.isoformat() and not r["yt"]]
+    igq = ig_queue(root); days = (len(igq) - IG_LOW_STOCK) / IG_PER_DAY
     summary = dict(today=today.isoformat(), stock_after_today=len(future), next_free_date=nxt.isoformat(),
-                   needs_youtube_upload=missing_yt, needs_production=len(future) <= 5)
+                   needs_youtube_upload=missing_yt, ig_stock=len(igq),
+                   ig_low_stock_in_days=max(0, days), ig_runs_out_in_days=len(igq) / IG_PER_DAY,
+                   low_stock_alert=len(igq) <= IG_LOW_STOCK,
+                   needs_production=today.isoformat() >= FIRST_BATCH_DATE and len(igq) <= BATCH_START_STOCK, new_batch=NEW_BATCH)
     print(json.dumps(summary, ensure_ascii=False)); return summary
+
+IG_PER_DAY = 2          # 인스타 하루 게시 수(2026-12-15 사용자 결정)
+IG_LOW_STOCK = 5        # 인스타 미게시 편수가 이 값 이하면 사용자 알림 + 새 영상 10편 제작
+NEW_BATCH = 10
+FIRST_BATCH_DATE = "2026-12-19"  # 첫 10편 묶음 제작 시작일(사용자 결정)
+BATCH_START_STOCK = 10           # 그 뒤 회차: 인스타 미게시 ≤10편(약 5일분)이면 다음 묶음 시작 → 소진 전 완료
+
+def ig_queue(root="queue"):
+    """인스타 대기열: approved, youtube.publishAt 있음, 아직 인스타 미게시 → publishAt 순."""
+    rows = []
+    for m in pathlib.Path(root).glob("*/meta.json"):
+        j = json.loads(m.read_text(encoding="utf-8")); pa = (j.get("youtube") or {}).get("publishAt")
+        if j.get("approved") and pa and "instagram" not in published(m.parent): rows.append((pa, str(m.parent)))
+    return [d for _, d in sorted(rows)]
+
+def ig_next(item="", slot_guard=False):
+    """게시할 다음 항목 경로를 출력(없으면 빈 줄). slot_guard: 최근 5시간 안에 인스타 게시가 있으면 건너뜀(늦은 예약 실행·수동 보충과 겹침 방지)."""
+    if item: print(f"queue/{item}" if not item.startswith("queue/") else item); return
+    if slot_guard:
+        import datetime as dt
+        now = dt.datetime.now(dt.timezone.utc)
+        for p in pathlib.Path("queue").glob("*/published.json"):
+            at = (json.loads(p.read_text()).get("instagram") or {}).get("at")
+            if at and (now - dt.datetime.fromisoformat(at.replace("Z", "+00:00"))).total_seconds() < 5 * 3600:
+                print("", end=""); sys.stderr.write(f"최근 게시 있음({p.parent.name} {at}) → 이번 슬롯 건너뜀\n"); return
+    q = ig_queue(); print(q[0] if q else "")
 
 def record(d, platform, info):
     p = d / "published.json"; j = json.loads(p.read_text()) if p.exists() else {}
@@ -216,5 +282,7 @@ if __name__ == "__main__":
     elif cmd == "ig-refresh": ig_refresh()
     elif cmd == "ig-limit": ig_limit()
     elif cmd == "ig-whoami": ig_whoami()
+    elif cmd == "ig-comment": ig_comment(a[1], go)
+    elif cmd == "ig-next": ig_next(a[1] if len(a) > 1 and a[1] != "--slot-guard" else "", "--slot-guard" in sys.argv)
     elif cmd == "stock": stock(a[1] if len(a) > 1 else "queue")
     else: die(f"알 수 없는 명령 {cmd}")

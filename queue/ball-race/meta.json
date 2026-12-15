@@ -5,7 +5,13 @@
   "youtube": {
     "title": "Which ball wins? The shortest path loses.",
     "description": "Three balls, same start, same finish. The straight line is the shortest path, but not the fastest. The winner rides a cycloid: a steep start means speed early.\n\nSimulated with real physics (rolling balls, 1.0 m across, 0.5 m drop).",
-    "tags": ["math", "physics", "brachistochrone", "cycloid", "science"],
+    "tags": [
+      "math",
+      "physics",
+      "brachistochrone",
+      "cycloid",
+      "science"
+    ],
     "categoryId": 28,
     "privacy": "public",
     "publishAt": null,
@@ -14,8 +20,8 @@
     "lang": "en"
   },
   "instagram": {
-    "caption": "Shortest ≠ fastest.\n\n#math #physics #science",
-    "trial": "MANUAL",
+    "caption": "Same start. Same finish. Which ball wins? 🏁\n\nThe straight line is the shortest path, but the cycloid is the fastest: a steep start means speed early.\n\n#math #physics #brachistochrone #cycloid #science",
+    "trial": null,
     "share_to_feed": true,
     "cover_offset_ms": 0,
     "video_url": null

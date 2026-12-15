@@ -1,0 +1,45 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "Stay or switch? Most people get this wrong.",
+  "description": "Monty Hall problem: you pick 1 of 3 doors, the host opens a goat door. Staying wins 1/3, switching wins 2/3. Shown with 100 doors and 1,000 simulated games (342 vs 658 wins).\n\n문을 바꾸면 이길 확률이 1/3에서 2/3로 두 배가 돼요.",
+  "tags": [
+   "math",
+   "monty hall problem",
+   "probability",
+   "paradox",
+   "puzzle"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2026-12-27T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Stay or switch? 1,000 games don't lie. 🚪🐐🚗\n\n문을 바꾸면 이길 확률이 1/3에서 2/3로 두 배가 돼요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #montyhall #probability #puzzle",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/shorts/yofZs5qlEBc",
+    "views": 4900000,
+    "published": "2026-09-04"
+   },
+   {
+    "url": "https://www.youtube.com/shorts/uPrjsyldkMk",
+    "views": 1930000,
+    "published": "2026-01-07"
+   }
+  ],
+  "search_query": "monty hall problem explained / should you switch doors",
+  "checked": "2026-12-15"
+ },
+ "note": "2026-12-15 제작(인스타 하루 2편 비축). 2026-12-27 예약"
+}

@@ -1,13 +1,15 @@
-# 매일 09:00 KST(00:00 UTC)경: 오늘 유튜브 공개 예약(publishAt)된 영상을 인스타 릴스로도 게시.
-# GitHub 예약 실행은 수 분~수십 분 늦을 수 있음. IG 비밀값이 없으면 아무것도 하지 않음.
+# 인스타 하루 2편(2026-12-15 사용자 결정): 08:00 KST, 21:00 KST. 예약 실행 지연(보통 5~30분)을 감안해 15분 일찍 걸어 둠(22:45·11:45 UTC).
+# 순서: approved 이고 youtube.publishAt 이 있는 항목 중 아직 인스타에 안 올린 것을 publishAt 순으로 하나씩.
+# (유튜브는 하루 1편이라 인스타가 앞서 나감.) GitHub 예약 실행은 늦거나 빠질 수 있음 → 일일 점검이 보충.
 name: instagram-daily
 on:
-  schedule: [ { cron: "0 0 * * *" } ]
+  schedule: [ { cron: "45 22 * * *" }, { cron: "45 11 * * *" } ]
   workflow_dispatch:
     inputs:
-      date: { description: "YYYY-MM-DD (비우면 오늘 UTC 날짜)", required: false, default: "" }
-      confirm: { description: "실제 게시하려면 PUBLISH (예약 실행은 자동 게시)", required: false, default: "" }
+      item: { description: "queue 폴더 이름(비우면 인스타 대기열의 다음 편)", required: false, default: "" }
+      confirm: { description: "실제 게시하려면 PUBLISH (예약 실행은 자동 게시). 비우면 토큰 확인·드라이런만", required: false, default: "" }
 permissions: { contents: write }
+concurrency: { group: instagram-post, cancel-in-progress: false }
 jobs:
   post:
     runs-on: ubuntu-latest
@@ -20,21 +22,11 @@ jobs:
       - name: Check token (게시 안 함)
         if: env.IG_ACCESS_TOKEN != ''
         run: pip install -q requests && python3 publish.py ig-whoami
-      - name: Pick today's item
+      - name: Pick next item
         id: pick
         run: |
-          D="${{ inputs.date }}"; [ -z "$D" ] && D=$(date -u +%F)
-          ITEM=$(python3 - "$D" <<'PY'
-          import json,glob,os,sys
-          d=sys.argv[1]
-          for m in sorted(glob.glob("queue/*/meta.json")):
-              j=json.load(open(m)); pa=(j.get("youtube") or {}).get("publishAt") or ""
-              pub=os.path.join(os.path.dirname(m),"published.json")
-              done="instagram" in (json.load(open(pub)) if os.path.exists(pub) else {})
-              if pa.startswith(d) and j.get("approved") and not done: print(os.path.dirname(m)); break
-          PY
-          )
-          echo "date=$D item=$ITEM"; echo "item=$ITEM" >> "$GITHUB_OUTPUT"
+          ITEM=$(python3 publish.py ig-next "${{ inputs.item }}" ${{ github.event_name == 'schedule' && '--slot-guard' || '' }})
+          echo "item=$ITEM"; echo "item=$ITEM" >> "$GITHUB_OUTPUT"
       - name: Instagram
         if: steps.pick.outputs.item != '' && env.IG_ACCESS_TOKEN != ''
         run: |

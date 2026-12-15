@@ -1,0 +1,45 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "1,000 pendulums start 0.00000001° apart. Watch.",
+  "description": "1,000 double pendulums (1 m arms, equal masses, no friction) start 10^-8 degrees apart and move as one for about 8 seconds, then split into chaos. Simulated with RK4 (energy error about 10^-10), shown in real time.\n\n1억분의 1도 차이로 시작한 진자 1,000개가 8초 만에 전부 갈라져요.",
+  "tags": [
+   "physics",
+   "double pendulum",
+   "chaos theory",
+   "butterfly effect",
+   "simulation"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2026-12-29T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Same physics. Almost the same start. 🦋\n\n1억분의 1도 차이로 시작한 진자 1,000개가 8초 만에 전부 갈라져요.\n\nSend this to a friend who'd get it wrong 👀\n\n#physics #chaos #doublependulum #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/shorts/oJ7WXVdDQI4",
+    "views": 3430000,
+    "published": "2026-07-22"
+   },
+   {
+    "url": "https://www.youtube.com/shorts/V0b9S1fztW4",
+    "views": 2390000,
+    "published": "2026-03-05"
+   }
+  ],
+  "search_query": "double pendulum simulation",
+  "checked": "2026-12-15"
+ },
+ "note": "2026-12-15 제작(인스타 하루 2편 비축). 2026-12-29 예약"
+}

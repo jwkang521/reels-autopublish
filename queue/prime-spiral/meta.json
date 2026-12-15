@@ -3,7 +3,7 @@
   "approved": true,
   "youtube": {
     "title": "I plotted only prime numbers. Then I zoomed out.",
-    "description": "Each prime p sits at distance p and angle p radians. The spirals and rays come from 44 rad ≈ 7 turns and 710 rad ≈ 113 turns (π ≈ 355/113), not from a secret in the primes.",
+    "description": "Each prime p sits at distance p and angle p radians. The spirals and rays come from 44 rad ≈ 7 turns and 710 rad ≈ 113 turns (π ≈ 355/113), not from a secret in the primes.\n\n소수만 찍었을 뿐인데, 멀리서 보면 나선이 보여요.",
     "tags": [
       "math",
       "prime numbers",
@@ -19,8 +19,8 @@
     "lang": "en"
   },
   "instagram": {
-    "caption": "Only primes. Distance p, angle p. Wait for the zoom. 🌀\n\n#math #primes #pi #science",
-    "trial": "MANUAL",
+    "caption": "Only primes. Distance p, angle p. Wait for the zoom. 🌀\n\n소수만 찍었을 뿐인데, 멀리서 보면 나선이 보여요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #primes #pi #science",
+    "trial": null,
     "share_to_feed": true,
     "cover_offset_ms": 0,
     "video_url": null
