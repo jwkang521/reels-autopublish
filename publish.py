@@ -199,7 +199,7 @@ def ig_whoami():
     """토큰·계정 ID 확인(게시 안 함)."""
     tok = os.environ["IG_ACCESS_TOKEN"].strip(); uid = os.environ.get("IG_USER_ID", "").strip() or "me"
     print("host:", ig_host())
-    print(json.dumps(ig("GET", uid, params={"fields": "id,username", "access_token": tok}), ensure_ascii=False))
+    print(json.dumps(ig("GET", uid, params={"fields": "id,username,biography", "access_token": tok}), ensure_ascii=False))
     r = requests.get(f"https://{ig_host()}/{GV}/me/permissions", params={"access_token": tok}, timeout=30)
     if r.ok: print("권한:", ", ".join(p["permission"] for p in r.json().get("data", []) if p.get("status") == "granted"))
     m = requests.get(f"https://{ig_host()}/{GV}/{uid}/media", params={"fields": "id", "limit": 1, "access_token": tok}, timeout=30)
