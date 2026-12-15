@@ -1,0 +1,45 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "0.999… = 1. True or false?",
+  "description": "Zoom into the number line: after n nines the gap to 1 is exactly 1/10^n. If the 9s never stop, the gap is smaller than every 1/10^n, so it is 0. Check: 1/3 = 0.333…, times 3 gives 0.999… = 1.\n\n0.999…는 1에 '거의' 가까운 게 아니라, 정확히 1이에요.",
+  "tags": [
+   "math",
+   "0.999 equals 1",
+   "infinity",
+   "number line",
+   "proof"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2026-12-28T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Zoom in. There's always a gap… right? 🔍\n\n0.999…는 1에 '거의' 가까운 게 아니라, 정확히 1이에요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #infinity #proof #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/shorts/ZZdeyQpghL4",
+    "views": 2290000,
+    "published": "2026-11-24"
+   },
+   {
+    "url": "https://www.youtube.com/shorts/4dkqtsqnuy0",
+    "views": 1420000,
+    "published": "2026-11-05"
+   }
+  ],
+  "search_query": "why is 0.999 equal to 1",
+  "checked": "2026-12-15"
+ },
+ "note": "2026-12-15 제작(인스타 하루 2편 비축). 2026-12-28 예약"
+}

@@ -48,13 +48,103 @@
   {
    "slug": "prime-spiral",
    "topic": "소수 극좌표 나선"
+  },
+  {
+   "slug": "deck-52-factorial",
+   "topic": "Shuffle a deck. This order has never existed.",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/shorts/L0nmxIQWefA",
+     "views": 13440000,
+     "published": "2026-02-11"
+    },
+    {
+     "url": "https://www.youtube.com/shorts/XWcko4-IFS4",
+     "views": 3570000,
+     "published": "2026-11-28"
+    }
+   ]
+  },
+  {
+   "slug": "fourier-circles",
+   "topic": "Can spinning circles draw this?",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/shorts/1YQgoq-Kjzg",
+     "views": 18200000,
+     "published": "2026-08-20"
+    },
+    {
+     "url": "https://www.youtube.com/shorts/wbVIycdOacY",
+     "views": 830000,
+     "published": "2026-08-26"
+    }
+   ]
+  },
+  {
+   "slug": "monty-hall",
+   "topic": "Stay or switch? Most people get this wrong.",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/shorts/yofZs5qlEBc",
+     "views": 4900000,
+     "published": "2026-09-04"
+    },
+    {
+     "url": "https://www.youtube.com/shorts/uPrjsyldkMk",
+     "views": 1930000,
+     "published": "2026-01-07"
+    }
+   ]
+  },
+  {
+   "slug": "point-nine-repeating",
+   "topic": "0.999… = 1. True or false?",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/shorts/ZZdeyQpghL4",
+     "views": 2290000,
+     "published": "2026-11-24"
+    },
+    {
+     "url": "https://www.youtube.com/shorts/4dkqtsqnuy0",
+     "views": 1420000,
+     "published": "2026-11-05"
+    }
+   ]
+  },
+  {
+   "slug": "double-pendulum",
+   "topic": "1,000 pendulums start 0.00000001° apart. Watch.",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/shorts/oJ7WXVdDQI4",
+     "views": 3430000,
+     "published": "2026-07-22"
+    },
+    {
+     "url": "https://www.youtube.com/shorts/V0b9S1fztW4",
+     "views": 2390000,
+     "published": "2026-03-05"
+    }
+   ]
+  },
+  {
+   "slug": "birthday-paradox",
+   "topic": "23 people. What are the odds two share a birthday?",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/shorts/Qt9dcuWwQBI",
+     "views": 710000,
+     "published": "2026-10-07",
+     "note": "최근 12개월 최고 71만(100만 미달), 사용자 요청으로 제작"
+    }
+   ]
   }
  ],
  "reserve": [
   "무한 호텔(힐베르트)",
   "π 회전 막대(원주율 굴리기)",
-  "이중 진자 카오스",
-  "몬티 홀 문제",
   "슬링키 낙하",
   "원숭이 사냥꾼",
   "지구 밧줄 1m(조회수 근거 없음)"

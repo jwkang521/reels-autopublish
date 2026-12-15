@@ -1,0 +1,45 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "Shuffle a deck. This order has never existed.",
+  "description": "52 cards can be ordered 52! ≈ 8.07 × 10^67 ways (68 digits). Even if all ~117 billion humans who ever lived had shuffled once a second since the Big Bang (13.8 billion years), that's about 5.1 × 10^28 shuffles, and the chance that any two ever matched is about 1 in 62 billion.\n\n카드를 한 번 섞으면, 그 순서는 거의 확실히 인류 역사상 처음이에요.",
+  "tags": [
+   "math",
+   "52 factorial",
+   "probability",
+   "cards",
+   "big numbers"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2026-12-25T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "52 cards. 52 × 51 × 50 × … = 8 × 10⁶⁷ orders. 🃏\n\n카드를 한 번 섞으면, 그 순서는 거의 확실히 인류 역사상 처음이에요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #probability #cards #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/shorts/L0nmxIQWefA",
+    "views": 13440000,
+    "published": "2026-02-11"
+   },
+   {
+    "url": "https://www.youtube.com/shorts/XWcko4-IFS4",
+    "views": 3570000,
+    "published": "2026-11-28"
+   }
+  ],
+  "search_query": "how many ways to shuffle a deck of cards",
+  "checked": "2026-12-15"
+ },
+ "note": "2026-12-15 제작(인스타 하루 2편 비축). 2026-12-25 예약"
+}

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<!-- 52! : 수치는 data.json(physics.py 정수 계산). render(t) 결정적, 루프. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script>
+<script>
+const T=25.0, GOLD='#f4c76a';
+let D=null;
+const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'], SUITS=['♠','♥','♦','♣'];
+const CW=96,CH=134, COLS=9, GX=(W-COLS*CW-(COLS-1)*10)/2, GY=600;
+const slot=i=>({x:GX+(i%COLS)*(CW+10)+CW/2, y:GY+Math.floor(i/COLS)*(CH+12)+CH/2});
+// 카드 배치 시각: 처음 3장 느리게, 이후 가속
+const dealT=[];{let t=2.9;for(let i=0;i<52;i++){dealT.push(t);t+=i<3?0.75:Math.max(0.055,0.42*Math.pow(0.86,i-3));}}
+function bg(){const g=ctx.createRadialGradient(W/2,1000,60,W/2,1000,1150);g.addColorStop(0,'#1b2a1f');g.addColorStop(0.55,'#0b130e');g.addColorStop(1,'#030504');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
+function card(x,y,rot,c,s=1,alpha=1,glow=0){
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.rotate(rot);ctx.scale(s,s);
+  ctx.shadowColor=glow?'rgba(244,199,106,0.9)':'rgba(0,0,0,0.6)';ctx.shadowBlur=glow?30:14;ctx.shadowOffsetY=glow?0:5;
+  ctx.fillStyle='#f6f1e7';ctx.beginPath();ctx.roundRect(-CW/2,-CH/2,CW,CH,10);ctx.fill();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  const r=RANKS[c%13], su=SUITS[Math.floor(c/13)], red=su==='♥'||su==='♦';
+  ctx.fillStyle=red?'#c8283a':'#15171c';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font=`800 30px ${FONT}`;ctx.fillText(r,-CW/2+22,-CH/2+24);
+  ctx.font=`26px "DejaVu Sans"`;ctx.fillText(su,-CW/2+22,-CH/2+52);
+  ctx.font=`58px "DejaVu Sans"`;ctx.fillText(su,6,14);
+  ctx.restore();
+}
+function back(x,y,rot,s=1,alpha=1){
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.rotate(rot);ctx.scale(s,s);
+  ctx.shadowColor='rgba(0,0,0,0.6)';ctx.shadowBlur=14;ctx.shadowOffsetY=5;
+  ctx.fillStyle='#7a1f2b';ctx.beginPath();ctx.roundRect(-CW/2,-CH/2,CW,CH,10);ctx.fill();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  ctx.strokeStyle='rgba(244,199,106,0.8)';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(-CW/2+8,-CH/2+8,CW-16,CH-16,6);ctx.stroke();
+  ctx.restore();
+}
+// 소용돌이(섞는 중) 위치: 루프를 위해 각속도는 2π·정수/T
+function swirl(i,u){const a=i/52*Math.PI*2+u/T*Math.PI*2*3, r=250+60*Math.sin(i*2.3+u/T*Math.PI*2*2);
+  return {x:W/2+Math.cos(a)*r, y:1040+Math.sin(a)*r*0.9, rot:a+Math.PI/2};}
+function counter(u){
+  let k=0;for(let i=0;i<52;i++) if(u>=dealT[i]) k=i+1;
+  return k;
+}
+function bigNum(s){ // 숫자 문자열을 콤마 형식으로(길면 지수 표기)
+  if(s.length<=15) return BigInt(s).toLocaleString('en-US');
+  return s[0]+'.'+s.slice(1,3)+' × 10'+sup(s.length-1);
+}
+const sup=n=>String(n).split('').map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[+c]).join('');
+window.setData=d=>{D=d;initGrain();window.ready=true;};
+window.render=function(t){
+  const u=((t%T)+T)%T;
+  ctx.setTransform(1,0,0,1,0,0);bg();
+  const gather=ph(u,2.0,2.9), scatter=eio(ph(u,23.0,25.0));
+  const k=counter(u), dim=1-0.86*ph(u,9.3,10.0)*(1-ph(u,22.6,23.2));
+  // 카드
+  for(let j=51;j>=0;j--){
+    const c=D.order[j], s=swirl(j,u);
+    if(u<2.9||u>=23.0){ // 섞는 중 / 다시 섞기
+      let x=s.x,y=s.y,r=s.rot;
+      if(u>=23.0){const sl=slot(j);x=lerp(sl.x,s.x,scatter);y=lerp(sl.y,s.y,scatter);r=lerp(0,s.rot,scatter);back(x,y,r,1,1);if(scatter<0.5)card(x,y,r,c,1,1-scatter*2);continue;}
+      const dk={x:W/2,y:1040,rot:0};x=lerp(s.x,dk.x,eio(gather));y=lerp(s.y,dk.y-j*0.6,eio(gather));r=lerp(s.rot,0,eio(gather));
+      back(x,y,r);continue;
+    }
+    if(u<dealT[j]){back(W/2,1040-j*0.6,0);continue;}
+  }
+  for(let j=0;j<52&&u>=2.9&&u<23.0;j++){
+    if(u<dealT[j])break;
+    const c=D.order[j], sl=slot(j), dur=j<3?0.5:0.22, p=eio(ph(u,dealT[j],dealT[j]+dur));
+    const x=lerp(W/2,sl.x,p), y=lerp(1040,sl.y,p), fl=Math.abs(Math.cos(p*Math.PI)); // 뒤집기
+    ctx.save();ctx.globalAlpha=dim;
+    if(p<0.5) back(x,y,0,1,dim); else { ctx.translate(x,y);ctx.scale(fl,1);ctx.translate(-x,-y);card(x,y,0,c,1,dim,j===k-1&&u<9.3?1:0);}
+    ctx.restore();
+  }
+  // ---- 훅 0~2.6 (+루프)
+  const hookA=Math.max(1-ph(u,2.3,2.8),ph(u,24.2,25));
+  caption('Shuffle a deck.',330,hookA,56);
+  text('Has this exact order',W/2,470,74,hookA,{nodrift:true});
+  text('EVER existed before?',W/2,560,74,hookA,{color:GOLD,nodrift:true});
+  // ---- 세기 2.9~9.3
+  const ca=win(u,2.9,9.4,0.2,0.3);
+  if(ca>0&&k>0){
+    text(k<=3?['1st card: 52 choices','2nd card: 51 left','3rd card: 50 left'][k-1]:`card ${k}: ${53-k} left`,W/2,330,52,ca,{weight:800,color:'rgba(255,255,255,0.85)',nodrift:true});
+    const chain=k<=3?['52','52 × 51','52 × 51 × 50'][k-1]:`52 × 51 × … × ${53-k}`;
+    text(chain,W/2,410,46,ca,{weight:700,color:GOLD,nodrift:true});
+    text('= '+bigNum(D.partial[k-1])+' orders',W/2,490,k<10?62:58,ca,{nodrift:true});
+  }
+  // ---- 52! 전체 9.4~12.6
+  const fa=win(u,9.5,12.6,0.3,0.4);
+  if(fa>0){
+    text('52!  =',W/2,420,80,fa,{color:GOLD});
+    const s=D.fact;for(let r=0;r<4;r++) text(s.slice(r*17,r*17+17),W/2,600+r*100,74,fa*ph(u,9.8+r*0.25,10.2+r*0.25),{weight:800,font:'"DejaVu Sans Mono"',nodrift:true});
+    caption('68 digits. That many possible orders.',1080,fa*ph(u,10.8,11.2),52);
+  }
+  // ---- 비교 12.7~19.2
+  const ba=win(u,12.7,19.3,0.3,0.4);
+  caption('Every human who ever lived (117 billion)\nshuffling once a second\nsince the Big Bang…',440,win(u,12.8,15.6),50);
+  if(ba>0){
+    text('= 5.1 × 10²⁸ shuffles',W/2,700,78,ba*ph(u,14.2,14.6),{color:GOLD});
+    text('Share of all orders ever seen (at most):',W/2,900,48,ba*ph(u,15.6,16.0),{weight:800,color:'rgba(255,255,255,0.85)'});
+    const z='0.'+'0'.repeat(37)+'63%';
+    text(z.slice(0,22),W/2,1000,60,ba*ph(u,16.0,16.5),{weight:800,font:'"DejaVu Sans Mono"',nodrift:true});
+    text(z.slice(22),W/2,1080,60,ba*ph(u,16.4,16.9),{weight:800,font:'"DejaVu Sans Mono"',nodrift:true});
+    caption('We\'ve barely scratched the surface.',1260,ba*ph(u,17.0,17.4),52);
+  }
+  // ---- 결론 19.3~23.0
+  const ea=win(u,19.4,23.2,0.3,0.4);
+  caption('Chance that ANY two of those\nshuffles ever matched:',440,ea,52);
+  text('1 in '+Math.round(D.one_in/1e9)+' billion',W/2,700,96,ea*ph(u,19.9,20.3),{color:GOLD});
+  text('Your shuffle is almost',W/2,960,66,ea*ph(u,20.8,21.2));
+  text('certainly a first in history.',W/2,1050,66,ea*ph(u,20.9,21.3));
+  finishFrame(u);
+};
+</script></body></html>

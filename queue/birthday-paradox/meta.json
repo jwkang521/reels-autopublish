@@ -1,0 +1,41 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "23 people. What are the odds two share a birthday?",
+  "description": "With 365 equally likely birthdays, 23 people share a birthday with probability 50.7% and 70 people with 99.9%. The reason: 23 people make 253 pairs. 1,000 simulated rooms of 23: 520 had a match.\n\n23명만 모여도 생일이 같은 두 사람이 있을 확률이 50%를 넘어요.",
+  "tags": [
+   "math",
+   "birthday paradox",
+   "probability",
+   "statistics",
+   "paradox"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2026-12-30T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "23 people → 50.7%. 70 people → 99.9%. 🎂\n\n23명만 모여도 생일이 같은 두 사람이 있을 확률이 50%를 넘어요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #birthdayparadox #probability #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/shorts/Qt9dcuWwQBI",
+    "views": 710000,
+    "published": "2026-10-07",
+    "note": "최근 12개월 최고 71만(100만 미달), 사용자 요청으로 제작"
+   }
+  ],
+  "search_query": "birthday paradox explained / calculator",
+  "checked": "2026-12-15"
+ },
+ "note": "2026-12-15 제작(인스타 하루 2편 비축). 2026-12-30 예약"
+}

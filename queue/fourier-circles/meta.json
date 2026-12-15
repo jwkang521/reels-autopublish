@@ -1,0 +1,45 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "Can spinning circles draw this?",
+  "description": "A chain of circles, each spinning at a fixed whole-number speed, traces the outline of a music note. 1 circle gives a circle, 5 a blob, 20 a rough shape, 200 match it within 1% of its size. Coefficients come from a discrete Fourier transform of 1,024 points on the outline.\n\n원 200개를 정해진 속도로 돌리기만 하면 음표가 그려져요.",
+  "tags": [
+   "math",
+   "fourier series",
+   "fourier transform",
+   "epicycles",
+   "animation"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2026-12-26T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "1 circle. 5. 20. 200. Each one just spins. 🎵\n\n원 200개를 정해진 속도로 돌리기만 하면 음표가 그려져요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #fourier #animation #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/shorts/1YQgoq-Kjzg",
+    "views": 18200000,
+    "published": "2026-08-20"
+   },
+   {
+    "url": "https://www.youtube.com/shorts/wbVIycdOacY",
+    "views": 830000,
+    "published": "2026-08-26"
+   }
+  ],
+  "search_query": "fourier transform drawing",
+  "checked": "2026-12-15"
+ },
+ "note": "2026-12-15 제작(인스타 하루 2편 비축). 2026-12-26 예약"
+}
