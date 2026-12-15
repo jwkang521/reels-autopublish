@@ -57,31 +57,44 @@ def _walk(o):
     elif isinstance(o, list):
         for v in o: yield from _walk(v)
 
+def _txt(o):
+    if not isinstance(o, dict): return ""
+    return o.get("simpleText") or "".join(r.get("text", "") for r in o.get("runs", []))
+
+def _ago(t, now):
+    """'3 months ago' → 대략 날짜. 'Streamed' 접두 허용. 1년 이상은 연 단위라 보수적으로 상한(최대) 쪽으로 계산."""
+    m = re.search(r"(\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago", t or "")
+    if not m: return ""
+    n, u = int(m.group(1)), m.group(2)
+    days = {"second": 0, "minute": 0, "hour": 0, "day": n, "week": 7 * n, "month": 30.44 * (n + 1) - 1, "year": 365.25 * (n + 1) - 1}[u]
+    if u in ("second", "minute", "hour"): days = 1
+    return (now - dt.timedelta(days=days)).strftime("%Y-%m-%d")
+
+def _secs(t):
+    p = [int(x) for x in re.findall(r"\d+", t or "")]
+    return sum(v * 60 ** i for i, v in enumerate(reversed(p))) if p else None
+
 def via_scrape(queries, after):
-    s = requests.Session(); s.headers.update(UA); ids = {}
+    """유튜브 검색 결과 페이지의 videoRenderer 값(정확한 조회수 '1,234,567 views', 상대 게시일, 길이)을 쓴다.
+    GitHub 러너에서 영상 페이지는 봇 확인으로 막히므로 검색 결과만 사용. 게시일은 '보수적 추정'(n개월 전 → n+1개월 전으로 간주)."""
+    s = requests.Session(); s.headers.update(UA); now = dt.datetime.now(dt.timezone.utc); out = {}
     for q in queries:
-        # sp=EgIQAQ%3D%3D: 영상만. 검색 결과 + 쇼츠 선반 모두에서 id 수집
-        try: html = s.get("https://www.youtube.com/results", params={"search_query": q + " #shorts", "sp": "EgIQAQ=="}, timeout=30).text
-        except Exception as e: print("검색 실패", q, e); continue
-        data = _initial(html, r"var ytInitialData") or {}
-        for o in _walk(data):
-            v = o.get("videoId") or ((o.get("onTap") or {}).get("innertubeCommand", {}).get("reelWatchEndpoint", {}) or {}).get("videoId")
-            if isinstance(v, str) and len(v) == 11: ids.setdefault(v, q)
-        time.sleep(1.5)
-    print("후보 영상", len(ids)); out = []
-    for v, q in list(ids.items())[:250]:
-        try: html = s.get(f"https://www.youtube.com/watch?v={v}", timeout=30).text
-        except Exception as e: print("영상 실패", v, e); continue
-        pr = _initial(html, r"var ytInitialPlayerResponse")
-        if not pr or "videoDetails" not in pr:
-            if "confirm you" in html: print("유튜브가 봇 확인을 요구함 → YT_API_KEY 사용 권장"); break
-            continue
-        vd = pr["videoDetails"]; mf = pr.get("microformat", {}).get("playerMicroformatRenderer", {})
-        out.append(dict(id=v, url=f"https://www.youtube.com/shorts/{v}", title=vd.get("title"), channel=vd.get("author"),
-                        published=(mf.get("publishDate") or "")[:10], views=int(vd.get("viewCount") or 0),
-                        seconds=int(vd.get("lengthSeconds") or 0), query=q, source="youtube-watch-page"))
-        time.sleep(0.7)
-    return out
+        for sp in ("CAMSAhAB", "EgIQAQ=="):  # 조회수순+영상, 관련도순+영상
+            try: html = s.get("https://www.youtube.com/results", params={"search_query": q, "sp": sp}, timeout=30).text
+            except Exception as e: print("검색 실패", q, e); continue
+            data = _initial(html, r"var ytInitialData") or {}
+            for o in _walk(data):
+                vr = o.get("videoRenderer")
+                if not isinstance(vr, dict) or "videoId" not in vr: continue
+                vc = _txt(vr.get("viewCountText")); m = re.match(r"([\d,]+) views?", vc)
+                if not m: continue
+                v = vr["videoId"]
+                out.setdefault(v, dict(id=v, url=f"https://www.youtube.com/watch?v={v}", title=_txt(vr.get("title")),
+                    channel=_txt(vr.get("ownerText")), published=_ago(_txt(vr.get("publishedTimeText")), now),
+                    published_text=_txt(vr.get("publishedTimeText")), views=int(m.group(1).replace(",", "")),
+                    seconds=_secs(_txt(vr.get("lengthText"))), query=q, source="youtube-search-page"))
+            time.sleep(1.2)
+    return list(out.values())
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--out", required=True)
