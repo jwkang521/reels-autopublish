@@ -202,6 +202,10 @@ def ig_whoami():
     print(json.dumps(ig("GET", uid, params={"fields": "id,username", "access_token": tok}), ensure_ascii=False))
     r = requests.get(f"https://{ig_host()}/{GV}/me/permissions", params={"access_token": tok}, timeout=30)
     if r.ok: print("권한:", ", ".join(p["permission"] for p in r.json().get("data", []) if p.get("status") == "granted"))
+    m = requests.get(f"https://{ig_host()}/{GV}/{uid}/media", params={"fields": "id", "limit": 1, "access_token": tok}, timeout=30)
+    if m.ok and m.json().get("data"):  # 댓글 읽기 시험(쓰기 없음): 커뮤니티 활동 권한 확인
+        c = requests.get(f"https://{ig_host()}/{GV}/{m.json()['data'][0]['id']}/comments", params={"fields": "text", "access_token": tok}, timeout=30)
+        print("댓글 읽기:", "OK", len(c.json().get("data", [])), "개" if c.ok else f"실패 {c.status_code} {c.text[:200]}")
 
 def ig_limit():
     j = ig("GET", f"{os.environ['IG_USER_ID']}/content_publishing_limit",
