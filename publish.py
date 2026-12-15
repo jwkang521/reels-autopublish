@@ -21,7 +21,7 @@
   IG_MODE = url(기본: Instagram 로그인, 공개 URL 필요) | resumable(페이스북 페이지 연결 계정, 파일 직접 업로드)
   GRAPH_VERSION (기본 v23.0)
 """
-import json, os, sys, time, subprocess, pathlib
+import re, json, os, sys, time, subprocess, pathlib
 import requests
 
 GV = os.environ.get("GRAPH_VERSION", "v23.0")
@@ -55,6 +55,8 @@ def check(item):
     print(f"• {video.name}: {p['w']}x{p['h']} {p['codec']} {p['fps']}fps {p['dur']:.1f}s {p['mb']:.1f}MB")
     print(f"• 검수 승인: {'예' if meta.get('approved') else '아니오 (approved:true 필요)'}")
     for e in errs: print("  ⚠", e)
+    # 캡션 형식(2026-12-15 사용자 결정): 영어 캡션 → 빈 줄 → 한글 한 줄 → 빈 줄 → 해시태그. 게시는 막지 않고 알림만.
+    if ig and not re.search("[\uac00-\ud7a3]", ig.get("caption", "")): print("  ⚠ 인스타 캡션에 한글 한 줄이 없습니다(영어 → 한글 한 줄 → 해시태그)")
     return d, meta, video, not errs
 
 def gate(meta, go, what):
