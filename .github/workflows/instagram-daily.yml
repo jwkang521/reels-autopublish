@@ -1,9 +1,9 @@
-# 인스타 하루 2편(2026-12-15 사용자 결정): 09:00 KST(00:00 UTC), 21:00 KST(12:00 UTC).
+# 인스타 하루 2편(2026-12-15 사용자 결정): 08:00 KST, 21:00 KST. 예약 실행 지연(보통 5~30분)을 감안해 15분 일찍 걸어 둠(22:45·11:45 UTC).
 # 순서: approved 이고 youtube.publishAt 이 있는 항목 중 아직 인스타에 안 올린 것을 publishAt 순으로 하나씩.
 # (유튜브는 하루 1편이라 인스타가 앞서 나감.) GitHub 예약 실행은 늦거나 빠질 수 있음 → 일일 점검이 보충.
 name: instagram-daily
 on:
-  schedule: [ { cron: "0 0 * * *" }, { cron: "0 12 * * *" } ]
+  schedule: [ { cron: "45 22 * * *" }, { cron: "45 11 * * *" } ]
   workflow_dispatch:
     inputs:
       item: { description: "queue 폴더 이름(비우면 인스타 대기열의 다음 편)", required: false, default: "" }

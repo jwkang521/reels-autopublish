@@ -6,7 +6,7 @@
 
 ## 이미 자동으로 돌아가는 것 (사람·Claude 불필요)
 - 유튜브: 업로드 때 `publishAt`(예약일 00:00Z = 09:00 KST)을 걸어 두면 유튜브가 그 시각 공개.
-- 인스타(2026-12-15 사용자 결정: 하루 2편): `instagram-daily` 가 매일 00:00 UTC(09:00 KST)·12:00 UTC(21:00 KST)에 인스타 대기열
+- 인스타(2026-12-15 사용자 결정: 하루 2편): `instagram-daily` 가 매일 08:00 KST·21:00 KST(지연 감안해 cron 22:45·11:45 UTC)에 인스타 대기열
   (approved + youtube.publishAt 있음 + 인스타 미게시, publishAt 순)의 다음 편을 일반 릴스로 게시하고 첫 댓글을 단 뒤 `published.json` 에 기록.
   유튜브는 하루 1편 유지라 인스타가 앞서 나간다. 예약 실행은 최근 5시간 안 게시가 있으면 건너뛴다(중복 방지). GitHub 예약 실행은 빠질 수 있다(12/15 실제로 안 돎).
 
@@ -15,7 +15,7 @@
    게시·조회 API 호출은 `gh api` 로만 한다(컨테이너는 youtube.com·graph.facebook.com 접속 불가, Actions가 대신 실행).
 1. 현황: `python3 publish.py stock` → `ig_stock`(인스타 미게시 편수), `ig_low_stock_in_days`, `stock_after_today`(유튜브 예약), `next_free_date`, `needs_youtube_upload`, `needs_production`(ig_stock ≤ 5).
 2. 오늘 게시 확인:
-   - 인스타: 오늘 09:00 KST 슬롯 게시 여부를 `published.json` 의 `instagram.at`(오늘 00:00Z 이후)로 확인. 없으면
+   - 인스타: 오늘 08:00 KST 슬롯 게시 여부를 `published.json` 의 `instagram.at`(전날 22:00Z 이후)로 확인. 없으면
      `gh api repos/jwkang521/reels-autopublish/actions/workflows/instagram-daily.yml/runs?per_page=3` 로 실행 결과·로그 확인.
      실행이 없거나 실패했으면 원인을 적고 한 번만 보충: `gh api -X POST .../actions/workflows/instagram-daily.yml/dispatches -f ref=main -f inputs[confirm]=PUBLISH`
      (item 비우면 대기열 다음 편). 어제 21:00 슬롯이 빠졌으면 같은 방법으로 한 편 더(하루 2편 초과 금지).
