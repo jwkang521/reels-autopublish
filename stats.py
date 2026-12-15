@@ -6,6 +6,11 @@ from publish import yt_token, ig_host, GV
 def yt():
     h = {"Authorization": f"Bearer {yt_token()}"}
     g = lambda p, **q: requests.get(f"https://www.googleapis.com/youtube/v3/{p}", headers=h, params=q, timeout=30).json()
+    r0 = g("videos", part="snippet,status,statistics,contentDetails", id="Qf9r2N3pTo8,dz-nzq9td_o,0xRQTJa-_Sg,5mgoBuZzpXM")
+    print("## VIDEOS-BY-ID", json.dumps(r0, ensure_ascii=False)[:6000])
+    print("## TOKENINFO", requests.get("https://oauth2.googleapis.com/tokeninfo", params={"access_token": h["Authorization"][7:]}, timeout=30).json().get("scope"))
+    c0 = g("channels", part="snippet,statistics,contentDetails,status,brandingSettings", mine="true")
+    if "items" not in c0: print("## CHANNEL-ERR", json.dumps(c0)[:800])
     ch = g("channels", part="snippet,statistics,contentDetails,status,brandingSettings", mine="true")["items"][0]
     print("## CHANNEL", json.dumps({k: ch[k] for k in ("statistics", "status")}, ensure_ascii=False))
     print("   title:", ch["snippet"]["title"], "| country:", ch["snippet"].get("country"), "| customUrl:", ch["snippet"].get("customUrl"),
