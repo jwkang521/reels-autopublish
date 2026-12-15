@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<!-- 루로 삼각형 드릴 (Quiet Proof). 1080x1920, 24s 루프. 기하는 정확식(지지함수)으로 매 프레임 계산, 구멍 모양은 physics.py 결과(data.json). -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const W=1080,H=1920,T=24,TAU=Math.PI*2,R3=Math.sqrt(3),S=640;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t;
+const eio=t=>{t=clamp(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2};
+const ph=(u,a,b)=>clamp((u-a)/(b-a));
+const fade=(u,a,b,f=.35)=>Math.min(ph(u,a,a+f),1-ph(u,b-f,b));
+let D=null;
+// ---------- exact geometry ----------
+function verts(th){return [90,210,330].map(d=>{const a=th+d*Math.PI/180;return [Math.cos(a)/R3,Math.sin(a)/R3];});}
+function support(th,phi){const V=verts(th),u=[Math.cos(phi),Math.sin(phi)];
+  for(const v of V){const ai=Math.atan2(v[1],v[0]);let d=((phi-(ai+Math.PI)+Math.PI)%TAU+TAU)%TAU-Math.PI;
+    if(Math.abs(d)<=Math.PI/6+1e-12)return [v[0]*u[0]+v[1]*u[1]+1,[v[0]+u[0],v[1]+u[1]]];}
+  let best=-1e9,bp=null;for(const v of V){const h=v[0]*u[0]+v[1]*u[1];if(h>best){best=h;bp=v;}}return [best,bp];}
+function center(th){return [support(th,Math.PI)[0],support(th,-Math.PI/2)[0]];}
+function outline(th,n=72){const V=verts(th),c=center(th),P=[];
+  for(const v of V){const ai=Math.atan2(v[1],v[0])+Math.PI;for(let k=0;k<n;k++){const a=ai-Math.PI/6+k/n*Math.PI/3;P.push([c[0]+v[0]+Math.cos(a),c[1]+v[1]+Math.sin(a)]);}}
+  // 순서: 호 i는 꼭짓점 V_{i+1}→V_{i+2} 사이. 각 호를 이어붙이면 닫힌 경로.
+  return P;}
+// ---------- rotation schedule θ(t): integrate ω, then scale so θ(T) is a multiple of 2π/3 (seamless loop) ----------
+const NS=24*240;let THT=[];
+function omega(t){const fast=3.4,slow=1.05;
+  if(t<4.4)return fast; if(t<6.2)return lerp(fast,0.6,eio(ph(t,4.4,6.2)));
+  if(t<8.2)return lerp(0.6,slow,eio(ph(t,6.2,8.2))); if(t<20.4)return slow; if(t<22.2)return lerp(slow,fast,eio(ph(t,20.4,22.2))); return fast;}
+function buildTheta(){let a=0;THT=[0];for(let i=0;i<NS;i++){a+=omega((i+.5)*T/NS)*T/NS;THT.push(a);}
+  const k=Math.round(a/(TAU/3)),sc=k*(TAU/3)/a;THT=THT.map(x=>x*sc);}
+const theta=t=>{t=((t%T)+T)%T;const x=t/T*NS,i=Math.floor(x);return lerp(THT[i],THT[Math.min(i+1,NS)],x-i);};
+// ---------- camera ----------
+let CAM={fx:.5,fy:.5,z:1};const OX=540,OY=900;
+const w2s=(x,y)=>[OX+(x-CAM.fx)*CAM.z*S,OY-(y-CAM.fy)*CAM.z*S];
+function camAt(t){const K=[[0,.5,.5,1.06],[4.4,.5,.5,1.06],[6.2,.5,.5,1.0],[15.0,.5,.5,1.0],[16.6,.07,.93,5.0],[18.0,.07,.93,5.0],[19.2,.5,.5,1.0],[21.8,.5,.5,1.0],[23.4,.5,.5,1.06],[24,.5,.5,1.06]];
+  let k=0;while(k<K.length-2&&t>K[k+1][0])k++;const a=K[k],b=K[k+1],e=eio(ph(t,a[0],b[0]));
+  const z=Math.exp(lerp(Math.log(a[3]),Math.log(b[3]),e));
+  // 확대 중 초점이 화면에서 직선으로 움직이도록 (초점·배율 보간)
+  return {fx:lerp(a[1],b[1],e),fy:lerp(a[2],b[2],e),z};}
+// ---------- textures ----------
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+let brushed,grain;
+function initTex(){brushed=document.createElement('canvas');brushed.width=1024;brushed.height=1024;const g=brushed.getContext('2d');
+  const d=g.createImageData(1024,1024);const row=[...Array(1024)].map(()=>rnd());
+  for(let y=0;y<1024;y++)for(let x=0;x<1024;x++){const i=(y*1024+x)*4;const v=0.6*row[y]+0.4*rnd();d.data[i]=d.data[i+1]=d.data[i+2]=v*255;d.data[i+3]=22;}
+  g.putImageData(d,0,0);
+  grain=document.createElement('canvas');grain.width=grain.height=512;const q=grain.getContext('2d'),e=q.createImageData(512,512);
+  for(let i=0;i<e.data.length;i+=4){const v=rnd()*255;e.data[i]=e.data[i+1]=e.data[i+2]=v;e.data[i+3]=12;}q.putImageData(e,0,0);}
+// chips: deterministic particles emitted from wall contact points
+let CHIPS=[];
+function initChips(){for(let i=0;i<520;i++)CHIPS.push({te:rnd()*T,w:Math.floor(rnd()*4),sp:0.35+rnd()*0.9,sd:(rnd()-.5)*1.3,life:.35+rnd()*.5,sz:1.5+rnd()*3.5,hue:rnd()});}
+function drillOn(t){return 1-ph(t,4.4,4.9)+ph(t,21.4,22.2);} // 절삭(칩 발생) 세기
+// ---------- text ----------
+function text(str,x,y,size,alpha,o={}){if(alpha<=0)return;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=alpha;
+  ctx.font=`${o.weight||800} ${size}px "Inter"`;ctx.textAlign=o.align||'center';ctx.textBaseline='middle';ctx.letterSpacing=(o.track||0)+'px';
+  ctx.shadowColor=o.glow||'rgba(0,0,0,0.9)';ctx.shadowBlur=o.blur||22;ctx.fillStyle=o.color||'#fff';ctx.fillText(str,x,y+(1-alpha)*12);ctx.restore();}
+function pathW(P,close=true){ctx.beginPath();P.forEach((p,i)=>{const s=w2s(p[0],p[1]);i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]);});if(close)ctx.closePath();}
+// ---------- scene pieces ----------
+function drawPlate(t){let g=ctx.createRadialGradient(330,560,50,540,900,1400);g.addColorStop(0,'#3a3d47');g.addColorStop(.45,'#1c1e25');g.addColorStop(1,'#07080b');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.save();const z=CAM.z;const o=w2s(0,0);ctx.translate(o[0],o[1]);ctx.scale(z,z);ctx.fillStyle=ctx.createPattern(brushed,'repeat');ctx.fillRect(-o[0]/z-50,-o[1]/z-50,W/z+100,H/z+100);ctx.restore();
+  g=ctx.createRadialGradient(200,300,0,200,300,1100);g.addColorStop(0,'rgba(255,175,90,0.20)');g.addColorStop(1,'rgba(255,175,90,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  g=ctx.createRadialGradient(980,1650,0,980,1650,1100);g.addColorStop(0,'rgba(60,160,255,0.14)');g.addColorStop(1,'rgba(60,160,255,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
+function holeDepth(t){return 0.12+0.88*ph(t,4.6,6.4)-0.88*ph(t,21.6,23.6);}
+function drawHole(t){const dep=holeDepth(t);
+  // 바닥(깊이에 따라 어두워짐)
+  ctx.save();pathW(D.hole);ctx.clip();
+  const c=w2s(.5,.5),r=S*CAM.z*0.75;let g=ctx.createRadialGradient(c[0]+r*.15,c[1]+r*.2,0,c[0],c[1],r);
+  g.addColorStop(0,`rgba(10,12,16,${dep})`);g.addColorStop(1,`rgba(0,0,0,${dep})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // 안쪽 벽 그림자(왼쪽 위 빛)
+  ctx.lineWidth=40*CAM.z*dep;ctx.strokeStyle=`rgba(0,0,0,${0.7*dep})`;ctx.shadowColor='#000';ctx.shadowBlur=30;ctx.translate(-8*dep,-10*dep);pathW(D.hole);ctx.stroke();
+  ctx.restore();
+  // 테두리: 오른쪽 아래 모서리 반사광
+  ctx.save();ctx.lineJoin='round';ctx.lineWidth=Math.max(2,2.2*Math.min(CAM.z,2));ctx.strokeStyle=`rgba(255,226,180,${0.7*dep*dep})`;ctx.shadowColor='rgba(255,200,140,0.6)';ctx.shadowBlur=12;
+  ctx.translate(1.5,2);pathW(D.hole);ctx.stroke();ctx.restore();}
+function drawDrillSolid(th,lift,alpha){ // lift: 0(구멍 안)→1(위로 들림)
+  if(alpha<=0)return;const P=outline(th),c=center(th);const ce=w2s(c[0],c[1]);
+  const zl=1+0.10*lift,dy=-1500*eio(ph(lift,0.35,1)),sh=10+60*lift;
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(ce[0],ce[1]+dy);ctx.scale(zl,zl);ctx.translate(-ce[0],-ce[1]);
+  // 그림자
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.85)';ctx.shadowBlur=30+40*lift;ctx.shadowOffsetX=sh*.6;ctx.shadowOffsetY=sh;ctx.fillStyle='#000';pathW(P);ctx.fill();ctx.restore();
+  // 몸체: 고정 조명 금속 그라디언트
+  const r=S*CAM.z/R3;let g=ctx.createLinearGradient(ce[0]-r,ce[1]-r,ce[0]+r,ce[1]+r);
+  g.addColorStop(0,'#f4f6fa');g.addColorStop(.35,'#a9b0bd');g.addColorStop(.7,'#5b616e');g.addColorStop(1,'#23262d');ctx.fillStyle=g;pathW(P);ctx.fill();
+  ctx.save();pathW(P);ctx.clip();
+  // 회전하는 연삭 무늬(동심원)와 플루트(홈) 3개
+  ctx.translate(ce[0],ce[1]);ctx.rotate(-th);
+  for(let k=1;k<26;k++){ctx.beginPath();ctx.arc(0,0,k*r/22,0,TAU);ctx.strokeStyle=k%2?'rgba(255,255,255,0.05)':'rgba(0,0,0,0.07)';ctx.lineWidth=r/44;ctx.stroke();}
+  for(let i=0;i<3;i++){const a=(90+i*120)*Math.PI/180;ctx.save();ctx.rotate(-a+Math.PI/2);
+    // 꼭짓점 방향의 절삭날과 그 앞의 오목한 홈
+    ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(r*.25,-r*.55,r*.05,-r*1.02);ctx.lineTo(-r*.12,-r*1.02);ctx.quadraticCurveTo(r*.02,-r*.5,0,0);
+    let fg=ctx.createLinearGradient(-r*.2,0,r*.3,0);fg.addColorStop(0,'rgba(10,12,16,0.85)');fg.addColorStop(1,'rgba(40,44,52,0.25)');ctx.fillStyle=fg;ctx.fill();
+    ctx.strokeStyle='rgba(255,240,220,0.55)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(r*.25,-r*.55,r*.05,-r*1.02);ctx.stroke();ctx.restore();}
+  ctx.restore();
+  // 고정 반사광
+  g=ctx.createRadialGradient(ce[0]-r*.5,ce[1]-r*.55,0,ce[0]-r*.5,ce[1]-r*.55,r*1.3);g.addColorStop(0,'rgba(255,250,240,0.40)');g.addColorStop(.5,'rgba(255,250,240,0.06)');g.addColorStop(1,'rgba(255,250,240,0)');
+  ctx.fillStyle=g;pathW(P);ctx.fill();
+  ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,0.35)';pathW(P);ctx.stroke();
+  // 축(척) 원
+  ctx.beginPath();ctx.arc(ce[0],ce[1],r*.16,0,TAU);g=ctx.createRadialGradient(ce[0]-r*.05,ce[1]-r*.05,0,ce[0],ce[1],r*.16);g.addColorStop(0,'#d9dde5');g.addColorStop(1,'#3b3f48');ctx.fillStyle=g;ctx.fill();
+  ctx.restore();}
+function drawChips(t){const on=drillOn(t);if(on<=0.01)return;const th=theta(t);
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(const p of CHIPS){let age=((t-p.te)%T+T)%T;if(age>p.life)continue;const te=t-age;if(drillOn(te)<0.5)continue;
+    const th0=theta(te),c=center(th0),dirs=[Math.PI,0,-Math.PI/2,Math.PI/2],ph0=dirs[p.w];const sp=support(th0,ph0)[1];
+    const q=[c[0]+sp[0],c[1]+sp[1]];// 벽 접점
+    const nx=Math.cos(ph0),ny=Math.sin(ph0);const tx=-ny,ty=nx;// 접선(회전 방향)
+    const v=p.sp,x=q[0]+(tx*v-nx*0.25*v+p.sd*0.3*nx*0)*age+p.sd*0.25*tx*age,y=q[1]+(ty*v-ny*0.25*v)*age-0.0*age*age;
+    const s=w2s(x,y),a=(1-age/p.life)*on;const hot=p.hue<.45;
+    ctx.fillStyle=hot?`rgba(255,${170+70*p.hue|0},90,${a})`:`rgba(210,220,235,${a*.8})`;ctx.shadowColor=hot?'#ff9a3a':'#9fb4ff';ctx.shadowBlur=10;
+    ctx.beginPath();ctx.arc(s[0],s[1],p.sz*(hot?1:.8),0,TAU);ctx.fill();}
+  ctx.restore();}
+function drawGhost(t,a){if(a<=0)return;const th=theta(t),P=outline(th),c=center(th);
+  ctx.save();ctx.globalAlpha=a;ctx.fillStyle='rgba(80,200,255,0.10)';pathW(P);ctx.fill();
+  ctx.lineWidth=4;ctx.strokeStyle='#7fe3ff';ctx.shadowColor='#2ad0ff';ctx.shadowBlur=18;pathW(P);ctx.stroke();ctx.restore();}
+function drawCaliper(t,a){if(a<=0)return;const th=theta(t),c=center(th);const phi=0.55*t+0.6;
+  const u=[Math.cos(phi),Math.sin(phi)],n=[-u[1],u[0]];const h1=support(th,phi)[0],h2=support(th,phi+Math.PI)[0];
+  ctx.save();ctx.globalAlpha=a;ctx.lineWidth=5;ctx.strokeStyle='#ffd166';ctx.shadowColor='#ffb020';ctx.shadowBlur=16;
+  for(const [h,sg] of [[h1,1],[h2,-1]]){const p=[c[0]+sg*h*u[0],c[1]+sg*h*u[1]];const A=w2s(p[0]-n[0]*.62,p[1]-n[1]*.62),B=w2s(p[0]+n[0]*.62,p[1]+n[1]*.62);
+    ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke();}
+  // 폭 화살표(옆으로 비켜서)
+  const o=.52,p1=w2s(c[0]+h1*u[0]+n[0]*o,c[1]+h1*u[1]+n[1]*o),p2=w2s(c[0]-h2*u[0]+n[0]*o,c[1]-h2*u[1]+n[1]*o);
+  ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(p1[0],p1[1]);ctx.lineTo(p2[0],p2[1]);ctx.stroke();ctx.restore();
+  const m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2];text((h1+h2).toFixed(3),m[0],m[1],46,a,{color:'#ffe3a0',weight:800});}
+function drawContacts(t,a){if(a<=0)return;const th=theta(t),c=center(th);
+  for(const phi of [0,Math.PI/2,Math.PI,-Math.PI/2]){const sp=support(th,phi)[1],s=w2s(c[0]+sp[0],c[1]+sp[1]);
+    ctx.save();ctx.globalAlpha=a;ctx.fillStyle='#fff';ctx.shadowColor='#ffcf5a';ctx.shadowBlur=28;ctx.beginPath();ctx.arc(s[0],s[1],11,0,TAU);ctx.fill();
+    ctx.strokeStyle='rgba(255,207,90,0.8)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(s[0],s[1],22+4*Math.sin(t*8),0,TAU);ctx.stroke();ctx.restore();}}
+function drawCenter(t,a,t0){if(a<=0)return;const pts=[];const n=90;const span=Math.min(t-t0,4.0);
+  for(let i=0;i<=n;i++){const tt=t-span*(1-i/n);pts.push(center(theta(tt)));}
+  ctx.save();ctx.globalAlpha=a;ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#ff6bd5';ctx.shadowColor='#ff2bc0';ctx.shadowBlur=16;ctx.lineWidth=5;pathW(pts,false);ctx.stroke();
+  const c=center(theta(t)),s=w2s(c[0],c[1]);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s[0],s[1],9,0,TAU);ctx.fill();
+  // 기준: 정사각형 중심
+  const o=w2s(.5,.5);ctx.shadowBlur=0;ctx.strokeStyle='rgba(255,255,255,0.5)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(o[0]-14,o[1]);ctx.lineTo(o[0]+14,o[1]);ctx.moveTo(o[0],o[1]-14);ctx.lineTo(o[0],o[1]+14);ctx.stroke();ctx.restore();}
+function drawSquareRef(a){if(a<=0)return;ctx.save();ctx.globalAlpha=a;ctx.setLineDash([14,10]);ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,0.85)';
+  pathW([[0,0],[1,0],[1,1],[0,1]]);ctx.stroke();ctx.restore();}
+function drawCornerGap(a){if(a<=0)return; // 정사각형 − 구멍 = 드릴이 못 깎는 네 모서리(짝홀 채우기)
+  ctx.save();ctx.globalAlpha=a;ctx.beginPath();for(const P of [[[0,0],[1,0],[1,1],[0,1]],D.hole]){P.forEach((p,i)=>{const s=w2s(p[0],p[1]);i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]);});ctx.closePath();}
+  ctx.fillStyle='rgba(255,80,100,0.6)';ctx.shadowColor='#ff3050';ctx.shadowBlur=20;ctx.fill('evenodd');ctx.restore();}
+function shapeIcon(kind,x,y,r,col,a,glow){if(a<=0)return;ctx.save();ctx.globalAlpha=a;ctx.lineWidth=7;ctx.strokeStyle=col;ctx.shadowColor=glow||'rgba(0,0,0,0.8)';ctx.shadowBlur=glow?26:12;ctx.beginPath();
+  if(kind==='o')ctx.arc(x,y,r,0,TAU);else if(kind==='t'){for(let i=0;i<3;i++){const q=-Math.PI/2+i*TAU/3;ctx.lineTo(x+r*1.1*Math.cos(q),y+r*1.1*Math.sin(q)+r*.15);}ctx.closePath();}
+  else ctx.rect(x-r*.9,y-r*.9,r*1.8,r*1.8);ctx.stroke();ctx.restore();}
+
+window.setData=d=>{D=d;initTex();initChips();buildTheta();window.ready=true;};
+window.render=function(t){
+  ctx.setTransform(1,0,0,1,0,0);CAM=camAt(t);
+  // 미세 진동(절삭 중)
+  const sh=drillOn(t)*1.6;CAM.fx+=sh*Math.sin(t*93)/S;CAM.fy+=sh*Math.cos(t*71)/S;
+  drawPlate(t);drawHole(t);
+  const th=theta(t);
+  // 드릴: 0~4.4 절삭, 4.6~6.2 들어 올림, 21.2~22.6 다시 내려옴
+  const lift=eio(ph(t,4.6,6.2))*(1-eio(ph(t,21.0,22.4)));
+  drawDrillSolid(th,lift,lift<0.999?1:0);
+  drawChips(t);
+  // 엑스레이(유령 드릴) 구간
+  const ga=fade(t,7.4,20.9,.6);drawGhost(t,ga);
+  drawCaliper(t,fade(t,8.4,11.6,.4));
+  drawContacts(t,fade(t,11.2,15.2,.4));
+  drawCenter(t,fade(t,12.6,15.4,.4),12.6);
+  drawSquareRef(fade(t,15.4,20.6,.5));drawCornerGap(fade(t,16.4,20.6,.5));
+  // ---------- 자막 ----------
+  const q=fade(t,0.15,6.4,.25);
+  text('What shape is the hole?',540,360,62,q);
+  const icy=1395,ia=fade(t,0.9,8.6,.35),rev=ph(t,6.0,6.5);
+  shapeIcon('o',340,icy,50,'#fff',ia*(1-0.75*rev));shapeIcon('t',540,icy,50,'#fff',ia*(1-0.75*rev));
+  shapeIcon('s',740,icy,50,rev>0?'#ffd166':'#fff',ia,rev>0?'rgba(255,190,60,'+rev+')':null);
+    text('A square hole.',540,360,66,fade(t,6.5,8.4,.35),{color:'#ffe3a0'});
+  text('Same width in every direction',540,360,54,fade(t,8.6,11.6,.35));
+  text('So it touches all 4 walls',540,360,58,fade(t,11.6,13.0,.3));
+  text('…while its center wobbles',540,360,58,fade(t,13.0,15.2,.3));
+  text('3 loops per turn',540,1395,48,fade(t,13.3,15.2,.3),{color:'#ffb3ec',weight:700});
+  text('Not quite perfect',540,360,58,fade(t,15.6,18.2,.35));
+  text('The corners stay slightly round',540,1395,44,fade(t,16.6,18.2,.35),{color:'#ffc2ca',weight:700});
+  const pc=fade(t,18.8,21.2,.4);
+  text('98.77%',540,360,104,pc,{color:'#ffe3a0',weight:900});
+  text('of a perfect square',540,450,44,pc,{weight:700,color:'#e8ecf5'});
+  text('Reuleaux triangle',540,1395,46,fade(t,19.0,21.6,.4),{color:'#bfe9ff',weight:700,track:2});
+  // 마감: 그레인·비네트
+  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(grain,(t*997)%512-512,(t*613)%512-512,W+1024,H+1024);
+  const v=ctx.createRadialGradient(540,900,500,540,900,1350);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,0.6)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+};
+</script></body></html>

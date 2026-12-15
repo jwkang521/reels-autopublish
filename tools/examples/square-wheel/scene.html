@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;background:#000;overflow:hidden}
+#wrap{position:relative;width:1080px;height:1920px}
+canvas{display:block}
+.cap{position:absolute;left:0;right:0;text-align:center;color:#fff;font-family:"Inter Display",Inter,sans-serif;
+  font-weight:700;letter-spacing:-0.01em;text-shadow:0 4px 30px rgba(0,0,0,.65);opacity:0;white-space:pre-line}
+#c1{top:230px;font-size:84px}
+#c2{top:230px;font-size:84px}
+#c3{top:230px;font-size:70px}
+#lab{position:absolute;font-family:"Inter Display",Inter,sans-serif;font-weight:600;color:#ffcf7a;font-size:46px;opacity:0;
+  transform:translate(-50%,-50%);text-shadow:0 2px 18px rgba(0,0,0,.8);white-space:nowrap}
+#lab2{position:absolute;font-family:"Inter Display",Inter,sans-serif;font-weight:600;color:#9fe9ff;font-size:42px;opacity:0;
+  transform:translate(-50%,-50%);text-shadow:0 2px 18px rgba(0,0,0,.8);white-space:nowrap}
+#vig{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 75% 60% at 50% 50%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
+.it{font-style:italic;font-family:"Inter Display",Inter,serif}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body><div id="wrap">
+<canvas id="c" width="1080" height="1920"></canvas>
+<div id="vig"></div>
+<div class="cap" id="c1"></div><div class="cap" id="c2"></div><div class="cap" id="c3"></div>
+<div id="lab"></div><div id="lab2"></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+const W=1080,H=1920;
+const DATA=await (await fetch('data.json')).json();
+const I=DATA.info, FR=DATA.frames, EV=DATA.events;
+const {P,N,M,D,L,T,FPS}=I; const HH=I.H; const R2=Math.SQRT2;
+const GROUND=-2.05, WR=2.15; // ground height, road half-width
+const ZW=1.55, WT=0.5;       // wheel z (centre of wheel slab), thickness
+
+// ---------- exact road / wheel functions (same as physics.py) ----------
+function wheel(x){const c=Math.floor(x/D),xm=x-c*D,base=c*(N+M);
+  if(xm<HH){const k=Math.floor(xm/P),u=xm-(k+0.5)*P;return [0,base+0.5+k+(Math.atan(Math.sinh(u))+Math.PI/4)/(Math.PI/2),1];}
+  const xf=xm-HH,j=Math.round(xf/2),al=Math.acos(Math.max(-1,Math.min(1,(xf-2*j)/R2)));
+  return [-R2+R2*Math.sin(al),base+N+j+(3*Math.PI/4-al)/(Math.PI/2),0];}
+
+// ---------- renderer ----------
+const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(1);renderer.setSize(W,H,false);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+{ const cv=document.createElement('canvas');cv.width=4;cv.height=512;const g=cv.getContext('2d');
+  const gr=g.createLinearGradient(0,0,0,512);gr.addColorStop(0,'#03060d');gr.addColorStop(0.55,'#0d1a2c');gr.addColorStop(0.78,'#2a2c3a');gr.addColorStop(1,'#0a0b10');
+  g.fillStyle=gr;g.fillRect(0,0,4,512);const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;scene.background=tx;}
+scene.fog=new THREE.Fog(0x101826,22,70);
+const camera=new THREE.PerspectiveCamera(38,W/H,0.1,300);
+
+// lights
+scene.add(new THREE.HemisphereLight(0x8fb4ff,0x1a1410,0.55));
+const key=new THREE.DirectionalLight(0xffd2a1,2.6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
+Object.assign(key.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:60});key.shadow.bias=-0.0004;key.shadow.normalBias=0.02;
+scene.add(key);scene.add(key.target);
+const rim=new THREE.DirectionalLight(0x6fb8ff,1.6);scene.add(rim);scene.add(rim.target);
+
+// ---------- ground ----------
+{ const g=new THREE.PlaneGeometry(600,200);g.rotateX(-Math.PI/2);
+  const m=new THREE.ShaderMaterial({uniforms:{fogC:{value:new THREE.Color(0x101826)}},transparent:false,
+    vertexShader:`varying vec3 wp;void main(){vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader:`varying vec3 wp;uniform vec3 fogC;void main(){vec2 g=abs(fract(wp.xz/2.0-.5)-.5)/fwidth(wp.xz/2.0);float l=1.-min(min(g.x,g.y),1.);
+      vec3 base=vec3(0.035,0.04,0.05);vec3 c=base+l*vec3(0.06,0.10,0.14);float d=length(wp-cameraPosition);float f=smoothstep(18.,70.,d);
+      gl_FragColor=vec4(mix(c,fogC*0.55,f),1.);
+      #include <colorspace_fragment>
+    }`});
+  const gm=new THREE.Mesh(g,m);gm.position.y=GROUND;scene.add(gm);
+  const sh=new THREE.Mesh(g.clone(),new THREE.ShadowMaterial({opacity:0.45}));sh.position.y=GROUND+0.002;sh.receiveShadow=true;scene.add(sh);}
+
+// ---------- road ----------
+const X0=-50, X1=2*D+40;
+const humpMat=new THREE.MeshStandardMaterial({color:0xcdc3b2,roughness:0.62,metalness:0.05});
+const humpSide=new THREE.MeshStandardMaterial({color:0x8a8174,roughness:0.85});
+const flatMat=new THREE.MeshStandardMaterial({color:0x26282e,roughness:0.9});
+const flatSide=new THREE.MeshStandardMaterial({color:0x1b1c21,roughness:0.95});
+function quadStrip(pts,nrm,z0,z1){ // pts [[x,y]], normals [[nx,ny]] -> top surface between z0..z1
+  const pos=[],nor=[],idx=[];
+  pts.forEach((p,i)=>{pos.push(p[0],p[1],z0,p[0],p[1],z1);nor.push(nrm[i][0],nrm[i][1],0,nrm[i][0],nrm[i][1],0);
+    if(i>0){const a=2*(i-1);idx.push(a,a+1,a+2,a+1,a+3,a+2);}});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setIndex(idx);return g;}
+function sideFace(pts,z,flip){ // polygon from profile down to ground
+  const pos=[],idx=[];pts.forEach((p,i)=>{pos.push(p[0],p[1],z,p[0],GROUND,z);
+    if(i>0){const a=2*(i-1); if(flip) idx.push(a,a+2,a+1,a+1,a+2,a+3); else idx.push(a,a+1,a+2,a+1,a+3,a+2);}});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;}
+const humpTop=[],humpSides=[],flatTop=[],flatSides=[],edgePts=[];
+for(let c=-1;c<=2;c++){
+  const o=c*D;
+  for(let k=0;k<N;k++){const cx=o+(k+0.5)*P; if(cx<X0||cx>X1) continue;
+    const pts=[],nr=[];for(let i=0;i<=48;i++){const u=-P/2+P*i/48;const n=Math.hypot(Math.sinh(u),1);pts.push([cx+u,-Math.cosh(u)]);nr.push([Math.sinh(u)/n,1/n]);}
+    humpTop.push(quadStrip(pts,nr,WR,-WR));humpSides.push(sideFace(pts,WR,false));humpSides.push(sideFace(pts,-WR,true));
+    edgePts.push(pts);}
+  const fa=o+HH, fb=o+D; if(fb>X0&&fa<X1){const pts=[[fa,-R2],[fb,-R2]];
+    flatTop.push(quadStrip(pts,[[0,1],[0,1]],WR,-WR));flatSides.push(sideFace(pts,WR,false));flatSides.push(sideFace(pts,-WR,true));}
+}
+function addMerged(list,mat){const m=new THREE.Mesh(mergeGeometries(list),mat);m.receiveShadow=true;m.castShadow=true;scene.add(m);return m;}
+addMerged(humpTop,humpMat);addMerged(humpSides,humpSide);addMerged(flatTop,flatMat);addMerged(flatSides,flatSide);
+// glowing edge line along the catenary profile (near edge) + flat road edge dashes
+const edgeMat=new THREE.MeshBasicMaterial({color:0xff9a3c,transparent:true,opacity:0.9,toneMapped:false});
+{ const gs=[];for(const pts of edgePts){const pos=[],idx=[];pts.forEach((p,i)=>{pos.push(p[0],p[1]+0.002,WR+0.01,p[0],p[1]-0.06,WR+0.01);
+    if(i>0){const a=2*(i-1);idx.push(a,a+1,a+2,a+1,a+3,a+2);}});const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);gs.push(g);}
+  scene.add(new THREE.Mesh(mergeGeometries(gs),edgeMat));}
+{ const gs=[];for(let c=-1;c<=2;c++){for(let x=c*D+HH+0.5;x<(c+1)*D-0.5;x+=2){if(x<X0||x>X1)continue;
+    const b=new THREE.BoxGeometry(1.0,0.01,0.08);b.translate(x,-R2+0.006,0);gs.push(b);}}
+  scene.add(new THREE.Mesh(mergeGeometries(gs),new THREE.MeshBasicMaterial({color:0x8a8a80})));}
+// background posts for parallax (spacing divides D so the world is periodic)
+{ const gs=[],gl=[];const sp=D/12;for(let x=X0;x<X1;x+=sp){const p=new THREE.CylinderGeometry(0.06,0.06,4.6,8);p.translate(x,GROUND+2.3,-7.5);gs.push(p);
+    const s=new THREE.SphereGeometry(0.16,12,8);s.translate(x,GROUND+4.65,-7.5);gl.push(s);}
+  scene.add(new THREE.Mesh(mergeGeometries(gs),new THREE.MeshStandardMaterial({color:0x2a2e36,roughness:0.6})));
+  scene.add(new THREE.Mesh(mergeGeometries(gl),new THREE.MeshBasicMaterial({color:0xffc27a,toneMapped:false})));}
+
+// ---------- car ----------
+const car=new THREE.Group();scene.add(car);           // origin at axle midpoint, rotated by pitch
+const body=new THREE.Group();car.add(body);
+const paint=new THREE.MeshPhysicalMaterial({color:0xd9482b,roughness:0.32,metalness:0.1,clearcoat:1,clearcoatRoughness:0.15});
+const cream=new THREE.MeshPhysicalMaterial({color:0xf1e6cf,roughness:0.4,clearcoat:0.6});
+const dark=new THREE.MeshStandardMaterial({color:0x15171b,roughness:0.7});
+const chrome=new THREE.MeshStandardMaterial({color:0xdadada,roughness:0.18,metalness:1});
+const glassMat=new THREE.MeshPhysicalMaterial({color:0x223548,roughness:0.08,metalness:0.2,clearcoat:1,emissive:0x0a1a2a});
+function mesh(g,m,x,y,z,parent=body){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
+mesh(new RoundedBoxGeometry(5.2,0.95,2.3,4,0.3),paint,0,0.55,0);
+mesh(new RoundedBoxGeometry(3.0,0.9,2.0,4,0.3),cream,-0.35,1.45,0);
+mesh(new RoundedBoxGeometry(2.6,0.62,2.04,2,0.12),glassMat,-0.35,1.47,0);
+mesh(new RoundedBoxGeometry(5.3,0.18,2.36,2,0.08),dark,0,0.1,0);
+mesh(new RoundedBoxGeometry(0.12,0.25,2.0,2,0.05),chrome,2.62,0.38,0);
+const headMat=new THREE.MeshBasicMaterial({color:0xfff1c8,toneMapped:false});
+for(const z of[-0.75,0.75]){const h=mesh(new THREE.CylinderGeometry(0.17,0.17,0.08,20),headMat,2.6,0.75,z);h.rotation.z=Math.PI/2;
+  const t=mesh(new THREE.BoxGeometry(0.06,0.16,0.34),new THREE.MeshBasicMaterial({color:0xff2a2a,toneMapped:false}),-2.6,0.78,z);}
+// headlight spot
+const spot=new THREE.SpotLight(0xfff0d0,60,22,0.42,0.6,1.4);spot.position.set(2.7,0.75,0);body.add(spot);
+const spotT=new THREE.Object3D();spotT.position.set(9,-1.5,0);body.add(spotT);spot.target=spotT;
+// axles
+for(const x of[-L/2,L/2]){const a=mesh(new THREE.CylinderGeometry(0.09,0.09,2*ZW+0.2,12),chrome,x,0,0,car);a.rotation.x=Math.PI/2;}
+// GLB hook: scene.html?glb=car.glb replaces the stylized body (Meshy export). Fit: length 5.2 along +x.
+const qp=new URLSearchParams(location.search);
+if(qp.get('glb')){const g=await new GLTFLoader().loadAsync(qp.get('glb'));const m=g.scene;const bb=new THREE.Box3().setFromObject(m);
+  const sz=bb.getSize(new THREE.Vector3());const s=5.2/Math.max(sz.x,sz.z);m.scale.setScalar(s);
+  if(sz.z>sz.x)m.rotation.y=Math.PI/2;const bb2=new THREE.Box3().setFromObject(m);const c=bb2.getCenter(new THREE.Vector3());
+  m.position.sub(c);m.position.y+=-bb2.min.y+c.y+0.05;m.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;}});
+  body.children.filter(o=>o.isMesh).forEach(o=>o.visible=false);body.add(m);}
+// glass + water on roof
+const GLX=I.GL[0],GLY=I.GL[1];
+const glass=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.26,0.75,32,1,true),
+  new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:0.05,transparent:true,opacity:0.28,side:THREE.DoubleSide,clearcoat:1}));
+glass.position.set(GLX,GLY,0.0);body.add(glass);
+const rimRing=new THREE.Mesh(new THREE.TorusGeometry(0.3,0.012,8,40),new THREE.MeshBasicMaterial({color:0xcfefff,transparent:true,opacity:0.6}));
+rimRing.rotation.x=Math.PI/2;rimRing.position.set(GLX,GLY+0.375,0);body.add(rimRing);
+const WSEG=40;const waterGeo=new THREE.BufferGeometry();
+{const pos=new Float32Array((WSEG*2+2+WSEG*2)*3);waterGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ const idx=[];for(let i=0;i<WSEG;i++){const a=2*i,b=2*((i+1)%WSEG);idx.push(a,b,a+1,b,b+1,a+1);}
+ const cTop=2*WSEG;for(let i=0;i<WSEG;i++){idx.push(cTop,2*((i+1)%WSEG),2*i);}
+ waterGeo.setIndex(idx);}
+const waterMat=new THREE.MeshPhysicalMaterial({color:0x4fc3ff,roughness:0.05,transparent:true,opacity:0.78,emissive:0x0b3a5a,side:THREE.DoubleSide});
+const water=new THREE.Mesh(waterGeo,waterMat);water.position.set(GLX,GLY,0);body.add(water);
+function setWater(tilt,ripple,t){const pos=waterGeo.attributes.position.array;const r=0.255,h0=0.12,yb=-0.36;
+  for(let i=0;i<WSEG;i++){const a=i/WSEG*Math.PI*2,x=Math.cos(a)*r,z=Math.sin(a)*r;
+    const y=h0+Math.tan(tilt)*x+ripple*Math.sin(3*a+t*40)*0.5;pos.set([x,y,z],6*i);pos.set([x*0.93,yb,z*0.93],6*i+3);}
+  pos.set([0,h0+ripple*0.2,0],6*WSEG);waterGeo.attributes.position.needsUpdate=true;waterGeo.computeVertexNormals();}
+// droplets
+const DROPS=[];const dropGeo=new THREE.SphereGeometry(0.035,10,8);
+for(let i=0;i<60;i++){const d=new THREE.Mesh(dropGeo,waterMat);d.visible=false;scene.add(d);DROPS.push(d);}
+// wheels
+function makeWheel(){const g=new THREE.Group();
+  const tire=new THREE.Mesh(new RoundedBoxGeometry(2,2,WT,4,0.14),new THREE.MeshStandardMaterial({color:0x1a1b1f,roughness:0.85}));
+  tire.castShadow=tire.receiveShadow=true;g.add(tire);
+  const plate=new THREE.Mesh(new RoundedBoxGeometry(1.25,1.25,WT+0.06,2,0.08),new THREE.MeshStandardMaterial({color:0x7fe0d2,roughness:0.35,metalness:0.3}));g.add(plate);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,WT+0.14,24),chrome);hub.rotation.x=Math.PI/2;g.add(hub);
+  const mark=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.3,WT+0.1),new THREE.MeshBasicMaterial({color:0xffd34a,toneMapped:false}));mark.position.set(0.62,0.62,0);g.add(mark);
+  scene.add(g);return g;}
+const WH={fn:makeWheel(),ff:makeWheel(),rn:makeWheel(),rf:makeWheel()};
+
+// axle trace ribbon (near front hub) + reference line
+const TR_N=260, TR_LEN=16;
+const trGeo=new THREE.BufferGeometry();trGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(TR_N*2*3),3));
+trGeo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(TR_N*2*3),3));
+{const idx=[];for(let i=0;i<TR_N-1;i++){const a=2*i;idx.push(a,a+1,a+2,a+1,a+3,a+2);}trGeo.setIndex(idx);}
+const trace=new THREE.Mesh(trGeo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,side:THREE.DoubleSide}));
+scene.add(trace);
+const refLine=new THREE.Mesh(new THREE.BoxGeometry(1,0.025,0.01),new THREE.MeshBasicMaterial({color:0x9fe9ff,transparent:true,opacity:0,toneMapped:false}));scene.add(refLine);
+// square outline overlays for reveal (one per visible hump, drawn at near face)
+const outMat=new THREE.LineDashedMaterial({color:0xffcf7a,dashSize:0.12,gapSize:0.08,transparent:true,opacity:0,toneMapped:false});
+
+// ---------- post ----------
+const composer=new EffectComposer(renderer);composer.setPixelRatio(1);composer.setSize(W,H);
+composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(W/2,H/2),0.55,0.6,0.85);composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// ---------- timeline helpers ----------
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>{t=clamp(t,0,1);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;};
+const win=(t,a,b,fi=0.35,fo=0.35)=>(t<a||t>b)?0:Math.min(clamp((t-a)/fi,0,1),clamp((b-t)/fo,0,1));
+function frameAt(t){const f=t*FPS,i=Math.floor(f),u=f-i;const a=FR[clamp(i,0,FR.length-1)],b=FR[clamp(i+1,0,FR.length-1)];
+  return a.map((v,k)=>(k===3||k===7)?a[k]:lerp(v,b[k],u));}
+// ---------- time remap: slow motion during the reveal (physics time tau vs video time t) ----------
+const SR=[12.2,13.0,17.4,18.2], SLO=0.25;
+function rate(t){if(t<SR[0]||t>SR[3])return 1;if(t<SR[1])return lerp(1,SLO,ease((t-SR[0])/(SR[1]-SR[0])));
+  if(t<SR[2])return SLO;return lerp(SLO,1,ease((t-SR[2])/(SR[3]-SR[2])));}
+const TAU=[0];const DT=1/600;{let a=0;for(let i=1;i<=60*600;i++){a+=0.5*(rate((i-1)*DT)+rate(i*DT))*DT;TAU.push(a);}}
+function tau(t){const f=t/DT,i=Math.floor(f);return lerp(TAU[i],TAU[i+1],f-i);}
+let TV=0;{let i=0;while(TAU[i]<T)i++;TV=(i-1+(T-TAU[i-1])/(TAU[i]-TAU[i-1]))*DT;}
+window.TV=TV;window.tau=tau;
+// camera keys: offsets relative to car midpoint (dx, y, z) and look (dx,y), fov
+const C0={px:7.0,py:0.9,pz:11.2,lx:-0.2,ly:0.2,fov:42};
+const CK=[[0,C0],
+ [4.2,{px:4.2,py:0.9,pz:10.6,lx:1.4,ly:0.3,fov:40}],
+ [6.4,{px:3.0,py:1.3,pz:12.5,lx:1.0,ly:0.5,fov:38}],
+ [10.4,{px:-1.5,py:2.6,pz:13.0,lx:0.2,ly:0.6,fov:38}],
+ [12.8,{px:0,py:0.4,pz:27,lx:0,ly:-1.7,fov:40}],
+ [18.4,{px:0,py:0.4,pz:26,lx:0,ly:-1.7,fov:40}],
+ [21.2,{px:6.0,py:1.1,pz:11.5,lx:0.4,ly:0.3,fov:42}],
+ [TV,C0]];
+function camAt(t){let i=0;while(i<CK.length-2&&t>CK[i+1][0])i++;const [ta,a]=CK[i],[tb,b]=CK[i+1];const u=ease((t-ta)/(tb-ta));
+  const c={};for(const k in a)c[k]=lerp(a[k],b[k],u);return c;}
+function shakeAt(t){let s=0;for(const e of EV){for(const sh of[0,-T,T]){const dt=t-(e.t+sh);if(dt>=0&&dt<0.35)s+=Math.exp(-dt/0.07)*Math.sin(dt*70)*(e.w?0.6:1);}}return s;}
+
+const capEls=[c1,c2,c3];
+const CAPS=[
+ [0.5,3.4,'c1','Square wheels.'],
+ [3.7,6.6,'c2','Will it ever\nride smooth?'],
+ [8.0,11.6,'c3','Watch the axle.\nIt never moves.'],
+ [12.9,15.3,'c1','The secret\nis the road.'],
+ [15.5,18.3,'c1','An upside-down\nhanging chain.'],
+ [18.6,20.8,'c2','Each hump =\none side.'],
+];
+const v3=new THREE.Vector3();
+// ---------- hanging chain that flips into the road ----------
+const chain=new THREE.Group();scene.add(chain);
+const pegM=new THREE.MeshBasicMaterial({color:0xbfc6cf,transparent:true,opacity:0,depthTest:false,toneMapped:false});
+const beadM=new THREE.MeshBasicMaterial({color:0xfff2b8,transparent:true,opacity:0,depthTest:false,toneMapped:false});
+{const nb=46;const bg=new THREE.SphereGeometry(0.05,10,8);
+ for(let i=0;i<=nb;i++){const u=-P/2+P*i/nb;const b=new THREE.Mesh(bg,beadM);b.position.set(u,Math.cosh(u)-1,0);b.renderOrder=10;chain.add(b);}
+ const pg=new THREE.CylinderGeometry(0.035,0.035,0.5,10);for(const u of[-P/2,P/2]){const p=new THREE.Mesh(pg,pegM);p.position.set(u,R2-1+0.25,0);
+   const k=new THREE.Mesh(new THREE.SphereGeometry(0.09,12,8),pegM);k.position.set(u,R2-1+0.5,0);k.renderOrder=10;chain.add(k);p.renderOrder=10;chain.add(p);}}
+
+function toScreen(x,y,z){v3.set(x,y,z).project(camera);return [(v3.x*0.5+0.5)*W,(-v3.y*0.5+0.5)*H];}
+
+window.render=function(t){
+  const tv=t; t=tau(tv);
+  const f=frameAt(t);const [xf,yf,qf,sf,xr,yr,qr,sr,th,sl,slv]=f;
+  const mx=(xf+xr)/2,my=(yf+yr)/2;
+  car.position.set(mx,my,0);car.rotation.z=th;
+  const wset=(g,x,y,q,z)=>{g.position.set(x,y,z);g.rotation.set(0,0,-q*Math.PI/2);};
+  wset(WH.fn,xf,yf,qf,ZW);wset(WH.ff,xf,yf,qf,-ZW);wset(WH.rn,xr,yr,qr,ZW);wset(WH.rf,xr,yr,qr,-ZW);
+  // water: physical slosh angle (exaggerated x2.5 for legibility) + impact ripple
+  let rip=0;for(const e of EV){for(const sh of[0,-T,T]){const dt=t-(e.t+sh);if(dt>=0&&dt<0.6)rip+=0.05*Math.exp(-dt/0.12)*(e.w?0.7:1);}}
+  setWater(clamp(sl*2.5,-0.6,0.6),rip,t);
+  // droplets: ballistic from each impact
+  let di=0;for(const d of DROPS)d.visible=false;
+  for(const e of EV){for(const sh of[0,-T,T]){const te=e.t+sh,dt=t-te;if(dt<0||dt>0.7)continue;
+      const fe=frameAt(clamp(te,0,T));const ex=(fe[0]+fe[4])/2+GLX,ey=(fe[1]+fe[5])/2+GLY+0.15;
+      for(let k=0;k<5&&di<DROPS.length;k++){const s=Math.sin(e.t*91.7+k*12.9)*43758.5;const r1=s-Math.floor(s),r2=(s*1.7)-Math.floor(s*1.7),r3=(s*3.1)-Math.floor(s*3.1);
+        const vx=I.V+(r1-0.5)*2.2,vy=1.6+r2*2.2,vz=(r3-0.5)*1.6;const d=DROPS[di++];d.visible=true;
+        d.position.set(ex+(r1-0.5)*0.3+vx*dt,ey+vy*dt-0.5*I.G*0.45*dt*dt,(r3-0.5)*0.3+vz*dt);d.scale.setScalar(1-dt/0.8);}}}
+  // trace (near front hub)
+  const pa=trGeo.attributes.position.array,ca=trGeo.attributes.color.array;const zt=ZW+WT/2+0.1;
+  const trA=win(t,1.2,T+5,1.2,0.1);
+  for(let i=0;i<TR_N;i++){const s=i/(TR_N-1);const x=xf-TR_LEN*(1-s);const y=wheel(x)[0];
+    pa.set([x,y+0.035,zt,x,y-0.035,zt],6*i);const hump=wheel(x)[2];const a=Math.pow(s,1.4)*trA;
+    const c=hump?[0.55,0.95,1.0]:[1.0,0.45,0.35];ca.set([c[0]*a,c[1]*a,c[2]*a,c[0]*a,c[1]*a,c[2]*a],6*i);}
+  trGeo.attributes.position.needsUpdate=true;trGeo.attributes.color.needsUpdate=true;trGeo.computeBoundingSphere();
+  // reference line through axles in reveal
+  const ra=win(tv,8.4,18.4,0.8,0.6);refLine.material.opacity=0.85*ra;refLine.scale.x=60;refLine.position.set(xf,0,ZW+WT/2+0.12);
+  edgeMat.opacity=0.55+0.45*win(tv,15.8,18.4,0.6,0.6);
+
+  // camera
+  const c=camAt(tv);const shk=shakeAt(t)*(1-win(tv,12.3,18.4,0.3,0.3));
+  camera.fov=c.fov;camera.position.set(mx+c.px,c.py+shk*0.05,c.pz);camera.lookAt(mx+c.lx,c.ly+shk*0.03,0);camera.updateProjectionMatrix();
+  key.position.set(mx+6,12,10);key.target.position.set(mx,0,0);rim.position.set(mx-6,5,-10);rim.target.position.set(mx,0,0);
+  {const tc=tau(16.8);const mc=(FR[Math.round(tc*FPS)][0]+FR[Math.round(tc*FPS)][4])/2;  // car centre when chain lands
+   const xt=mc-2.0*P;const c0=Math.floor(xt/D)*D;const k=Math.round(((xt-c0)-0.5*P)/P);const hc=c0+(k+0.5)*P;
+   const fl=ease((tv-15.4)/1.4);const sc=lerp(2.2,1,fl);chain.scale.setScalar(sc);chain.position.set(hc,lerp(-6.0,-1.0,fl),WR+0.02);chain.rotation.x=Math.PI*fl;
+   const ca=win(tv,13.4,18.4,0.6,0.6);pegM.opacity=ca*(1-clamp(fl*3,0,1));beadM.opacity=ca*(fl<1?1:Math.max(0.35,1-(tv-16.8)*0.4));
+   const lab=document.getElementById('lab');lab.style.opacity=win(tv,13.6,18.3,0.5,0.5);
+   lab.innerHTML=fl<0.5?'hanging chain':'<span class="it">y</span> = −cosh <span class="it">x</span>';
+   const s=toScreen(hc,fl<0.5?-6.0+0.6:-2.75,WR);lab.style.left=s[0]+'px';lab.style.top=(s[1]+30)+'px';}
+  // captions
+  for(const el of capEls)el.style.opacity=0;
+  for(const [a,b,id,txt] of CAPS){const o=win(tv,a,b);if(o>0){const el=document.getElementById(id);el.textContent=txt;el.style.opacity=o;
+      el.style.transform=`translateY(${(1-o)*18}px)`;}}
+  // reveal labels
+  const lb2=document.getElementById('lab2');lb2.style.opacity=win(tv,8.4,12.4,0.8,0.5);lb2.textContent='axle height: constant';
+  {const s=toScreen(xr-1.6,0,ZW+WT/2+0.12);lb2.style.left=s[0]+'px';lb2.style.top=(s[1]-50)+'px';}
+  composer.render();
+};
+window.ready=true;
+</script></body></html>

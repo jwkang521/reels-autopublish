@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+</head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const W=1080,H=1920,U=72,T=24;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const TH=Math.atan2(5,13);
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const eio=t=>{t=clamp(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2};
+const eout=t=>{t=clamp(t);return 1-Math.pow(1-t,3)};
+const ein=t=>{t=clamp(t);return t*t*t};
+const ph=(u,a,b)=>clamp((u-a)/(b-a));
+const fade=(u,a,b,f=.3)=>Math.min(ph(u,a,a+f),1-ph(u,b-f,b));
+
+// ---------- pieces (exact geometry, world units, y up) ----------
+const cellsY=[[0,0],[0,1],[1,0],[1,1],[2,0],[3,0],[4,0]];
+const cellsG=[[0,1],[1,1],[2,0],[2,1],[3,0],[3,1],[4,0],[4,1]];
+const P=[
+ {id:'red',col:['#ff5a5f','#d81e3a','#7a0d22'],poly:[[0,0],[8,0],[8,3]],A:[0,0],B:[5,2],S:[-1.6,-3.4,-.5]},
+ {id:'blue',col:['#4f9bff','#1d5df0','#0b2a7a'],poly:[[0,0],[5,0],[5,2]],A:[8,3],B:[0,0],S:[1.2,3.8,.6]},
+ {id:'yel',col:['#ffd84a','#f5a300','#7a4d00'],cells:cellsY,A:[8,0],B:[5,0],S:[0.6,-3.8,.45]},
+ {id:'grn',col:['#3dfcae','#0fb877','#04583a'],cells:cellsG,A:[8,1],B:[8,0],S:[1.4,3.0,-.55]},
+];
+// outline polygon for cell pieces (boundary edges)
+function cellOutline(cells){
+  const set=new Set(cells.map(c=>c+''));const E=[];
+  for(const [x,y] of cells){
+    if(!set.has([x,y-1]+''))E.push([[x,y],[x+1,y]]);
+    if(!set.has([x+1,y]+''))E.push([[x+1,y],[x+1,y+1]]);
+    if(!set.has([x,y+1]+''))E.push([[x+1,y+1],[x,y+1]]);
+    if(!set.has([x-1,y]+''))E.push([[x,y+1],[x,y]]);
+  }
+  const poly=[E[0][0]];let cur=E[0][1];E.splice(0,1);
+  while(E.length){const i=E.findIndex(e=>e[0][0]==cur[0]&&e[0][1]==cur[1]);poly.push(cur);cur=E[i][1];E.splice(i,1);}
+  // drop collinear
+  return poly.filter((p,i)=>{const a=poly[(i+poly.length-1)%poly.length],b=poly[(i+1)%poly.length];return (p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0])!==0});
+}
+for(const p of P){ if(p.cells) p.poly=cellOutline(p.cells); }
+const bbox=p=>{const xs=p.poly.map(v=>v[0]),ys=p.poly.map(v=>v[1]);return [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};
+for(const p of P){const b=bbox(p);p.cx=(b[0]+b[2])/2;p.cy=(b[1]+b[3])/2;}
+
+// ---------- choreography ----------
+function pose(p,i,u){
+  const A={x:p.A[0],y:p.A[1],r:0,l:0}, B={x:p.B[0],y:p.B[1],r:0,l:0};
+  const S={x:p.A[0]+p.S[0],y:p.A[1]+p.S[1],r:p.S[2],l:1};
+  const mix=(a,b,e,le)=>({x:lerp(a.x,b.x,e),y:lerp(a.y,b.y,e),r:lerp(a.r,b.r,e),l:le});
+  if(u<2.2){ // scatter -> A
+    const a=i*0.16, e=eio(ph(u,a,a+1.25)); return mix(S,A,e,1-eio(ph(u,a+0.5,a+1.25)));
+  }
+  if(u<6.4){ // A -> B : lift, shuffle, slam
+    const la=3.6+i*0.1, lift=eout(ph(u,la,la+0.4));
+    const ma=4.0+[0,0.08,0.22,0.3][i], e=eio(ph(u,ma,ma+1.25));
+    const da=5.35+[0.0,0.14,0.28,0.42][i], drop=ein(ph(u,da,da+0.22));
+    const sw=Math.sin(Math.PI*ph(u,ma,ma+1.25))*[0.18,-0.22,0.12,-0.15][i];
+    return {x:lerp(A.x,B.x,e),y:lerp(A.y,B.y,e),r:sw,l:lift*(1-drop)};
+  }
+  if(u<21.6) return B;
+  const e=eout(ph(u,21.6,24)); return mix(B,S,e,eout(ph(u,21.6,22.2)));
+}
+// landing times (for flashes) in u
+const LAND=[];
+P.forEach((p,i)=>{LAND.push(i*0.16+1.25); LAND.push(5.35+[0,0.14,0.28,0.42][i]+0.22);});
+
+// ---------- camera ----------
+const CK=[ // u, cx, cy, zoom, rot
+ [0,6.5,2.4,0.92,0],[1.6,6.5,2.5,1.0,0],[3.6,6.5,2.5,1.1,0.025],[4.2,6.5,2.5,1.0,0],
+ [6.0,6.5,2.5,1.0,0],[10.3,7.3,1.8,1.32,-0.02],[11.2,6.5,2.5,1.02,0],
+ [12.2,6.5,2.5,1.08,TH],[13.3,6.5,2.5,1.08,TH],[14.8,5,1.82,8.5,TH],[16.9,5,1.82,8.5,TH],
+ [17.6,6.6,2.3,1.15,0],[21.3,6.5,2.5,1.05,0],[24,6.5,2.4,0.92,0]];
+function cam(u){
+  let k=0;while(k<CK.length-2&&u>CK[k+1][0])k++;
+  const a=CK[k],b=CK[k+1],e=eio(ph(u,a[0],b[0]));
+  // zoom in log space
+  return {cx:lerp(a[1],b[1],e),cy:lerp(a[2],b[2],e),z:Math.exp(lerp(Math.log(a[3]),Math.log(b[3]),e)),r:lerp(a[4],b[4],e)};
+}
+let C;const OX=540,OY=880;
+function setCam(){ // world->screen as canvas transform (uniform scale + rotation only: straight lines stay straight)
+  ctx.setTransform(1,0,0,1,0,0);ctx.translate(OX,OY);ctx.scale(C.z*U,-C.z*U);ctx.rotate(-C.r);ctx.translate(-C.cx,-C.cy);
+}
+function w2s(x,y){const dx=x-C.cx,dy=y-C.cy,c=Math.cos(-C.r),s=Math.sin(-C.r);
+  return [OX+(dx*c-dy*s)*C.z*U, OY-(dx*s+dy*c)*C.z*U];}
+const px=()=>1/(C.z*U); // one screen px in world units
+
+// ---------- noise / particles ----------
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const grain=document.createElement('canvas');grain.width=grain.height=512;
+{const g=grain.getContext('2d'),d=g.createImageData(512,512);for(let i=0;i<d.data.length;i+=4){const v=rnd()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=22;}g.putImageData(d,0,0);}
+const dust=[...Array(70)].map(()=>({x:rnd()*W,y:rnd()*H,s:0.6+rnd()*2.2,v:0.2+rnd()*0.8,p:rnd()*6.28}));
+
+// ---------- drawing helpers ----------
+function pathPoly(poly){ctx.beginPath();poly.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();}
+function tPoly(p,ps){ // piece poly transformed by pose (rotation about piece center)
+  const c=Math.cos(ps.r),s=Math.sin(ps.r),sc=1+0.07*ps.l;
+  return p.poly.map(([x,y])=>{const dx=(x-p.cx)*sc,dy=(y-p.cy)*sc;return [ps.x+p.cx+dx*c-dy*s, ps.y+p.cy+dx*s+dy*c];});
+}
+function drawPiece(p,ps,u,honest){
+  const poly=tPoly(p,ps);
+  const lift=ps.l, k=px();
+  // shadow
+  ctx.save();
+  ctx.shadowColor='rgba(0,0,0,'+(0.55+0.2*lift)+')';ctx.shadowBlur=(10+60*lift)*(1);
+  ctx.shadowOffsetX=0;ctx.shadowOffsetY=(6+50*lift);
+  // extrusion (thickness) – faded out during the close-up so edges are exact
+  const th=(1-honest)*(7+10*lift)*k;
+  ctx.fillStyle=p.col[2];
+  pathPoly(poly.map(([x,y])=>[x,y-th]));ctx.fill();
+  ctx.restore();
+  // face gradient (screen-ish diagonal)
+  const b=[Math.min(...poly.map(v=>v[0])),Math.min(...poly.map(v=>v[1])),Math.max(...poly.map(v=>v[0])),Math.max(...poly.map(v=>v[1]))];
+  const gr=ctx.createLinearGradient(b[0],b[3],b[2],b[1]);
+  gr.addColorStop(0,p.col[0]);gr.addColorStop(1,p.col[1]);
+  ctx.fillStyle=gr;pathPoly(poly);ctx.fill();
+  // grid lines inside piece
+  ctx.save();pathPoly(poly);ctx.clip();
+  const c=Math.cos(ps.r),s=Math.sin(ps.r),sc=1+0.07*ps.l;
+  ctx.translate(ps.x+p.cx,ps.y+p.cy);ctx.rotate(ps.r);ctx.scale(sc,sc);ctx.translate(-p.cx,-p.cy);
+  ctx.strokeStyle='rgba(0,0,0,0.28)';ctx.lineWidth=2*k;ctx.beginPath();
+  for(let x=0;x<=8;x++){ctx.moveTo(x,-1);ctx.lineTo(x,6);}for(let y=0;y<=5;y++){ctx.moveTo(-1,y);ctx.lineTo(14,y);}
+  ctx.stroke();
+  // top sheen
+  ctx.setTransform(1,0,0,1,0,0);
+  const sh=ctx.createLinearGradient(0,0,W,H);sh.addColorStop(0,'rgba(255,255,255,0.18)');sh.addColorStop(0.5,'rgba(255,255,255,0)');
+  ctx.fillStyle=sh;ctx.fillRect(0,0,W,H);
+  ctx.restore();
+  // rim
+  ctx.strokeStyle='rgba(255,255,255,'+(0.35+0.25*lift)+')';ctx.lineWidth=1.6*k;ctx.lineJoin='round';pathPoly(poly);ctx.stroke();
+}
+function text(str,x,y,size,alpha,opts={}){
+  if(alpha<=0)return;
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=alpha;
+  ctx.font=(opts.font||'900 '+size+'px "Inter"');ctx.textAlign='center';ctx.textBaseline='middle';
+  const sp=opts.track||0; if(ctx.letterSpacing!==undefined) ctx.letterSpacing=sp+'px';
+  ctx.shadowColor=opts.glow||'rgba(0,0,0,0.8)';ctx.shadowBlur=opts.blur||24;
+  ctx.fillStyle=opts.color||'#fff';
+  const dy=(1-alpha)*14;ctx.fillText(str,x,y+dy);
+  ctx.restore();
+}
+
+// ---------- frame ----------
+function render(t){
+  const u=((t+0.5)%T+T)%T;
+  C=cam(u);
+  const honest=fade(u,11.6,21.4,0.8); // 1 during the reveal: no extrusion, thin lines
+  // background
+  ctx.setTransform(1,0,0,1,0,0);
+  const bg=ctx.createRadialGradient(540,780,80,540,900,1250);
+  bg.addColorStop(0,'#1b2140');bg.addColorStop(0.45,'#0b0e1d');bg.addColorStop(1,'#020308');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  // colored key lights
+  const l1=ctx.createRadialGradient(140,300,0,140,300,900);l1.addColorStop(0,'rgba(255,60,110,0.20)');l1.addColorStop(1,'rgba(255,60,110,0)');
+  ctx.fillStyle=l1;ctx.fillRect(0,0,W,H);
+  const l2=ctx.createRadialGradient(980,1500,0,980,1500,1000);l2.addColorStop(0,'rgba(40,140,255,0.22)');l2.addColorStop(1,'rgba(40,140,255,0)');
+  ctx.fillStyle=l2;ctx.fillRect(0,0,W,H);
+  // world grid board
+  setCam();
+  const k=px();
+  ctx.strokeStyle='rgba(140,170,255,0.07)';ctx.lineWidth=1.5*k;ctx.beginPath();
+  for(let x=-12;x<=26;x++){ctx.moveTo(x,-14);ctx.lineTo(x,19);}for(let y=-14;y<=19;y++){ctx.moveTo(-12,y);ctx.lineTo(26,y);}ctx.stroke();
+  ctx.strokeStyle='rgba(140,170,255,0.16)';ctx.lineWidth=2*k;ctx.globalAlpha=1-honest;ctx.strokeRect(0,0,13,5);ctx.globalAlpha=1;
+  // hole glow (B)
+  const holeOn=fade(u,6.0,21.55,0.25);
+  if(holeOn>0){
+    const pulse=0.6+0.4*Math.sin(u*6);
+    ctx.save();ctx.shadowColor='rgba(255,255,255,0.9)';ctx.shadowBlur=40*holeOn*pulse;
+    ctx.fillStyle='rgba(2,3,10,'+(0.85*holeOn)+')';ctx.fillRect(7,1,1,1);
+    ctx.strokeStyle='rgba(255,255,255,'+holeOn*(0.6+0.4*pulse)+')';ctx.lineWidth=3*k;ctx.strokeRect(7+1.5*k,1+1.5*k,1-3*k,1-3*k);
+    ctx.restore();
+  }
+  // pieces (lifted ones on top)
+  const ps=P.map((p,i)=>({p,i,s:pose(p,i,u)})).sort((a,b)=>a.s.l-b.s.l);
+  for(const o of ps){setCam();drawPiece(o.p,o.s,u,honest);}
+  setCam();
+  // landing flashes
+  for(const L of LAND){const a=1-ph(u,L,L+0.35);if(u>=L&&a>0){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=a*0.10;ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.restore();}}
+  // ----- reveal: true straight line -----
+  const lineP=eio(ph(u,12.3,13.3)), lineA=fade(u,12.3,21.5,0.4);
+  if(lineP>0&&lineA>0){
+    ctx.save();ctx.globalAlpha=lineA;
+    ctx.shadowColor='#7ff';ctx.shadowBlur=18;ctx.strokeStyle='#e9ffff';ctx.lineWidth=2.2*k;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(-0.6*13/13.93,-0.6*5/13.93);const L=lineP*(13.93+1.2)-0.6;ctx.lineTo(L*13/13.93,L*5/13.93);ctx.stroke();
+    ctx.restore();
+  }
+  // B outline (current hypotenuse) and ghost A outline
+  const ghost=fade(u,15.3,21.5,0.5);
+  if(ghost>0){
+    ctx.save();ctx.globalAlpha=ghost;ctx.setLineDash([10*k,8*k]);ctx.lineWidth=2.4*k;ctx.strokeStyle='#ffd84a';ctx.shadowColor='#ffd84a';ctx.shadowBlur=12;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(8,3);ctx.lineTo(13,5);ctx.stroke();ctx.restore();
+  }
+  // bend markers
+  const bm=fade(u,14.6,17.0,0.3);
+  if(bm>0){
+    for(const [x,y,c] of [[5,2,'#fff'],[8,3,'#ffd84a']]){ if(x==8&&ghost<=0)continue;
+      const a=x==8?Math.min(bm,ghost):bm;
+      ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=c;ctx.lineWidth=2*k;ctx.shadowColor=c;ctx.shadowBlur=14;
+      ctx.beginPath();ctx.arc(x,y,(9+3*Math.sin(u*8))*k,0,7);ctx.stroke();ctx.restore();}
+  }
+  // sliver (exact: polygon between the two "hypotenuses", area = 1) and morph into the hole
+  const sl=fade(u,16.0,21.5,0.5), m=eio(ph(u,17.4,19.2));
+  if(sl>0){
+    const S=[[0,0],[8,3],[13,5],[5,2]], Q=[[7,1],[8,1],[8,2],[7,2]];
+    const poly=S.map((v,i)=>[lerp(v[0],Q[i][0],m),lerp(v[1],Q[i][1],m)]);
+    ctx.save();ctx.globalAlpha=sl;ctx.shadowColor='#fff';ctx.shadowBlur=30;
+    ctx.fillStyle='rgba(255,255,255,'+(0.55+0.35*m)+')';pathPoly(poly);ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=1.5*k;ctx.stroke();ctx.restore();
+    const flash=1-ph(u,19.2,19.9); if(u>19.2&&flash>0){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=flash*0.35;ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.restore();}
+  }
+  // slope labels (anchored to pieces in world, drawn in screen space)
+  const sa=fade(u,14.4,17.0,0.35);
+  if(sa>0){
+    text('SLOPE',270,560,30,sa,{font:'700 30px "JetBrains Mono"',color:'#9cc6ff',track:6});
+    text('2/5 = 0.400',270,615,50,sa,{font:'800 50px "JetBrains Mono"',color:'#cfe3ff',glow:'rgba(30,90,255,0.9)'});
+    text('SLOPE',810,560,30,sa,{font:'700 30px "JetBrains Mono"',color:'#ff9aa0',track:6});
+    text('3/8 = 0.375',810,615,50,sa,{font:'800 50px "JetBrains Mono"',color:'#ffd6d8',glow:'rgba(255,30,60,0.9)'});
+    text('≠',540,600,70,sa,{color:'#fff'});
+  }
+  // ----- captions (screen) -----
+  const ty=1390;
+  text('SAME 4 PIECES.',540,ty,74,fade(u,7.0,10.4,0.3),{track:2});
+  text('SO WHERE DID THE HOLE COME FROM?',540,ty+96,42,fade(u,8.0,10.4,0.3),{color:'#ffe9a8',track:1});
+  text('LOOK CLOSER.',540,ty,86,fade(u,10.6,12.3,0.25),{track:4,color:'#bff'});
+  text('THE "STRAIGHT" EDGE BENDS.',540,ty+40,56,fade(u,15.0,17.3,0.3));
+  text('THIS THIN SLIVER',540,ty,64,fade(u,17.5,21.4,0.3));
+  text('= 1 SQUARE',540,ty+86,86,fade(u,18.6,21.4,0.3),{color:'#fff',glow:'rgba(255,255,255,0.7)',blur:30});
+  text('IT WAS NEVER A TRIANGLE.',540,470,50,fade(u,19.6,21.5,0.3),{color:'#ffd84a',glow:'rgba(255,170,0,0.7)'});
+  // dust
+  ctx.setTransform(1,0,0,1,0,0);
+  for(const d of dust){const y=((d.y-u*d.v*40)%H+H)%H,x=d.x+Math.sin(u*0.7+d.p)*20;
+    ctx.globalAlpha=0.25+0.25*Math.sin(u*2+d.p);ctx.fillStyle='#cfe0ff';ctx.beginPath();ctx.arc(x,y,d.s,0,7);ctx.fill();}
+  ctx.globalAlpha=1;
+  // vignette
+  const vg=ctx.createRadialGradient(540,900,500,540,960,1250);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,0.75)');
+  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  // grain
+  const gx=Math.floor((t*997)%512),gy=Math.floor((t*613)%512);
+  ctx.fillStyle=ctx.createPattern(grain,'repeat');ctx.save();ctx.translate(-gx,-gy);ctx.fillRect(gx,gy,W,H);ctx.restore();
+}
+window.render=render;
+render(0);
+</script></body></html>

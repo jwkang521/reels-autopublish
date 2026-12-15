@@ -1,0 +1,62 @@
+{
+ "note": "사용한 주제(중복 제작 금지)와 예비 후보. 새 영상 만들 때 used 에 추가하고 근거(조회수 영상 URL·조회수·게시일)를 남긴다.",
+ "used": [
+  {
+   "slug": "ball-race",
+   "topic": "최단강하선(사이클로이드) 공 경주"
+  },
+  {
+   "slug": "missing-square",
+   "topic": "사라진 한 칸 넓이 착시"
+  },
+  {
+   "slug": "paper-fold",
+   "topic": "종이 42번 접어 달까지"
+  },
+  {
+   "slug": "coin-rotation",
+   "topic": "동전 회전 역설"
+  },
+  {
+   "slug": "pendulum-wave",
+   "topic": "진자 15개 파동"
+  },
+  {
+   "slug": "square-wheel",
+   "topic": "네모 바퀴 자동차(현수선 도로)"
+  },
+  {
+   "slug": "galton-board",
+   "topic": "골턴 보드 정규분포"
+  },
+  {
+   "slug": "langtons-ant",
+   "topic": "랭턴의 개미"
+  },
+  {
+   "slug": "reuleaux-drill",
+   "topic": "루로 삼각형 드릴(사각 구멍)"
+  },
+  {
+   "slug": "dragon-curve",
+   "topic": "종이띠 접기 드래곤 커브"
+  },
+  {
+   "slug": "tower-of-hanoi",
+   "topic": "하노이의 탑 64개"
+  },
+  {
+   "slug": "prime-spiral",
+   "topic": "소수 극좌표 나선"
+  }
+ ],
+ "reserve": [
+  "무한 호텔(힐베르트)",
+  "π 회전 막대(원주율 굴리기)",
+  "이중 진자 카오스",
+  "몬티 홀 문제",
+  "슬링키 낙하",
+  "원숭이 사냥꾼",
+  "지구 밧줄 1m(조회수 근거 없음)"
+ ]
+}

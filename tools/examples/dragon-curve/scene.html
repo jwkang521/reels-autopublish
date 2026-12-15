@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<!-- Dragon curve from a folded paper strip. 1080x1920. window.render(t) draws frame at t seconds (deterministic).
+     Geometry is exact: fold phase = rigid 180° rotations of the strip (seen edge-on) about the packet's middle crease;
+     unfold phase = S_{k+1} = S_k + reversed copy rotated 90° about the end point (verified against a physical
+     fold simulation for n = 1..12 in physics.py). -->
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const W=1080,H=1920,T_END=25.5;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const off=document.createElement('canvas');off.width=W/2;off.height=H/2;const octx=off.getContext('2d');
+const FONT='"Inter Display", Inter, sans-serif';
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t;
+const eio=t=>{t=clamp(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;};
+const sm=t=>{t=clamp(t);return t*t*(3-2*t);};
+const win=(t,a,b,fi=.3,fo=.3)=>(t<a||t>b)?0:Math.min(clamp((t-a)/fi),clamp((b-t)/fo));
+
+// ---------------- timeline ----------------
+const NF=4;                         // folds animated with "real" paper
+const FOLD=[[-0.25,0.70],[0.60,0.68],[1.42,0.64],[2.20,0.62]];  // [start,dur]
+const COLLAPSE=[3.55,4.35];         // layers pressed flat
+const NMAX=15;
+const ST=[];                        // unfold stages 1..15: [start,dur]
+{ let t=5.55;
+  for(let k=1;k<=4;k++){ST.push([t,0.78]);t+=0.78+0.12;}
+  t+=0.75;                          // hold on 16 segments
+  for(let k=5;k<=NMAX;k++){const d=lerp(0.85,0.52,(k-5)/10);ST.push([t,d]);t+=d+0.05;if(k===12)t+=1.25;}
+}
+const REVEAL=ST[NMAX-1][0]+ST[NMAX-1][1];
+const RW=[23.45,25.05];   // rewind; then fold 1 restarts at T_END-0.25 so the loop is seamless             // rewind
+window.EVENTS={FOLD,ST,REVEAL,RW,T_END};
+
+function Pof(t){ // 0..4 folding, 4..19 unfolding
+  if(t>=T_END+FOLD[0][0]) return eio((t-(T_END+FOLD[0][0]))/FOLD[0][1]);
+  if(t>=RW[0]){ const e=eio((t-RW[0])/(RW[1]-RW[0])); return (NF+NMAX)*(1-e); }
+  let P=0;
+  for(let j=0;j<NF;j++){const [s,d]=FOLD[j]; if(t>=s) P=j+eio((t-s)/d);}
+  if(t<ST[0][0]) return Math.min(P,NF);
+  P=NF;
+  for(let k=0;k<NMAX;k++){const [s,d]=ST[k]; if(t>=s) P=NF+k+eio((t-s)/d);}
+  return P;
+}
+function gapFactor(t,P){
+  if(t>=RW[0]) return clamp(NF-P);           // re-open the layers when rewinding back into the fold phase
+  return 1-sm((t-COLLAPSE[0])/(COLLAPSE[1]-COLLAPSE[0]));
+}
+
+// ---------------- palette (colour = position along the strip) ----------------
+const PAL=[[246,239,224],[255,214,140],[255,150,90],[240,84,120],[150,96,230],[70,190,230]];
+const PAPER=[246,239,224];
+function palette(s){s=clamp(s)*(PAL.length-1);const i=Math.min(PAL.length-2,Math.floor(s)),f=s-i;
+  return PAL[i].map((v,j)=>lerp(v,PAL[i+1][j],f));}
+function col(s,w,a=1){const p=palette(s);const c=PAPER.map((v,j)=>Math.round(lerp(v,p[j],w)));return `rgba(${c[0]},${c[1]},${c[2]},${a})`;}
+
+// ---------------- fold phase geometry ----------------
+const X0=100,Y0=1000,L0=880,NC=1<<NF,CW=L0/NC,GAP=3.4;
+// membership: does cell i swing at fold j? (computed with all earlier folds complete)
+const swing=[];  // swing[j][i]
+const creaseAt=[]; // creaseAt[j] = list of crease indices (between cell i and i+1) made at fold j
+{
+  // track each cell's centre x after complete folds (gap irrelevant for x)
+  let cx=[...Array(NC)].map((_,i)=>X0+(i+.5)*CW);
+  const made=new Set();
+  for(let j=0;j<NF;j++){
+    const Lj=L0/Math.pow(2,j), mx=X0+Lj/2;
+    swing[j]=cx.map(x=>x>mx); creaseAt[j]=[];
+    for(let i=0;i<NC-1;i++) if(swing[j][i]!==swing[j][i+1]&&!made.has(i)){made.add(i);creaseAt[j].push(i);}
+    cx=cx.map((x,i)=>swing[j][i]?2*mx-x:x);
+  }
+}
+const rot=(p,c,a)=>{const dx=p[0]-c[0],dy=p[1]-c[1],C=Math.cos(a),S=Math.sin(a);return [c[0]+dx*C-dy*S,c[1]+dx*S+dy*C];};
+function foldGeom(P,g){
+  // cells as lines, creases as arcs. y grows downward; new layers go on top (smaller y).
+  const cells=[...Array(NC)].map((_,i)=>({a:[X0+i*CW,Y0],b:[X0+(i+1)*CW,Y0],s:(i+.5)/NC}));
+  const arcs=[]; // {c,r,a0,a1,s}
+  const sideOf={}; // which cell of each crease swings
+  for(let j=0;j<NF;j++){
+    const th=Math.PI*clamp(P-j); if(th<=0) break;
+    const layers=Math.pow(2,j), Lj=L0/layers, mx=X0+Lj/2;
+    const top=Y0-(layers-1)*g, piv=[mx,top-g/2];
+    // new crease arcs: anchored at the non-swinging cell's end at x=mx
+    for(const i of creaseAt[j]){
+      const fixed=swing[j][i]?cells[i+1]:cells[i];
+      const pt=Math.abs(fixed.a[0]-mx)<Math.abs(fixed.b[0]-mx)?fixed.a:fixed.b;
+      const r=pt[1]-piv[1];
+      arcs.push({c:piv.slice(),r,a0:Math.PI/2-th,a1:Math.PI/2,s:(i+1)/NC,j});
+    }
+    for(let i=0;i<NC;i++) if(swing[j][i]){cells[i].a=rot(cells[i].a,piv,-th);cells[i].b=rot(cells[i].b,piv,-th);}
+    for(const A of arcs) if(A.j<j && A.c[0]>mx+1e-6){A.c=rot(A.c,piv,-th);A.a0-=th;A.a1-=th;}
+  }
+  return {cells,arcs};
+}
+
+// ---------------- unfold phase geometry (integer lattice, exact) ----------------
+const DR=[];  // DR[k] = Int32Array of points (x,y pairs) for order k, unit segments
+{ let pts=[0,0,1,0];
+  DR[0]=Int32Array.from(pts);
+  for(let k=1;k<=NMAX;k++){
+    const n=pts.length/2, ex=pts[2*n-2], ey=pts[2*n-1], add=[];
+    for(let i=n-2;i>=0;i--){const px=pts[2*i],py=pts[2*i+1]; add.push(ex+(py-ey), ey-(px-ex));} // +90° screen-CCW
+    pts=pts.concat(add); DR[k]=Int32Array.from(pts);
+  }
+}
+// self-check exposed to the capture script
+window.CHECK=(()=>{const n=DR[NMAX].length/2-1;const seen=new Set();let dup=0;const P=DR[NMAX];
+  for(let i=0;i<n;i++){const a=P[2*i]*100000+P[2*i+1],b=P[2*i+2]*100000+P[2*i+3];const key=a<b?a+'_'+b:b+'_'+a;if(seen.has(key))dup++;seen.add(key);}
+  return {segments:n,dupEdges:dup};})();
+
+// ---------------- background ----------------
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+const dust=[...Array(70)].map(()=>({x:rnd()*W,y:rnd()*H,s:0.6+rnd()*1.8,v:0.15+rnd()*0.5,p:rnd()*6.28}));
+const grain=[...Array(4)].map(()=>{const g=document.createElement('canvas');g.width=540;g.height=960;const gx=g.getContext('2d'),im=gx.createImageData(540,960);
+  for(let i=0;i<im.data.length;i+=4){const v=rnd()*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}gx.putImageData(im,0,0);return g;});
+function background(t,glowA){
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#07080d');g.addColorStop(.5,'#0b0d16');g.addColorStop(1,'#050509');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const r=ctx.createRadialGradient(W/2,860,40,W/2,860,760);r.addColorStop(0,`rgba(255,190,120,${0.07+0.07*glowA})`);r.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
+  for(const d of dust){const y=(d.y-t*d.v*22+H*4)%H;ctx.fillStyle=`rgba(255,235,200,${0.05+0.05*Math.sin(t*1.3+d.p)})`;ctx.beginPath();ctx.arc(d.x+Math.sin(t*.4+d.p)*8,y,d.s,0,7);ctx.fill();}
+}
+function finish(t){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.save();ctx.globalAlpha=0.05;ctx.globalCompositeOperation='overlay';ctx.drawImage(grain[Math.floor(t*30)%4],0,0,W,H);ctx.restore();
+  const v=ctx.createRadialGradient(W/2,H*0.45,H*0.25,W/2,H*0.45,H*0.78);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,0.6)');
+  ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+}
+function text(str,x,y,size,alpha,o={}){
+  if(alpha<=0)return; ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=clamp(alpha);
+  ctx.font=`${o.weight||800} ${size}px ${FONT}`;ctx.textAlign=o.align||'center';ctx.textBaseline='middle';
+  if(ctx.letterSpacing!==undefined)ctx.letterSpacing=(o.track||0)+'px';
+  ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=24;ctx.fillStyle=o.color||'#fff';
+  ctx.fillText(str,x,y+(1-clamp(alpha))*12);ctx.restore();
+}
+
+// ---------------- camera ----------------
+const CX=540,CY=860;              // screen point the camera centres on (inside the safe zone)
+function applyCam(c,cam){c.setTransform(1,0,0,1,0,0);c.translate(cam.sx??CX,cam.sy??CY);c.scale(cam.k??1,cam.k??1);c.rotate(cam.rot);c.scale(cam.z,cam.z);c.translate(-cam.x,-cam.y);}
+const ZF=P=>Math.pow(2,0.62*clamp(P,0,NF));
+function foldCam(P,gf){const Lc=L0/Math.pow(2,clamp(P,0,NF));const layers=Math.pow(2,clamp(P,0,NF));
+  return {x:X0+Lc/2,y:Y0-(layers-1)*GAP*gf/2,z:ZF(P),rot:0};}
+// unfold camera: fit the current shape (in camera-rotated frame) into a box; never zoom in past the fold-phase zoom
+const BOXW=840,BOXH=820;
+function unfoldCam(s,pts,n,cut){
+  const rotA=-Math.PI/4*s; const C=Math.cos(rotA),S=Math.sin(rotA);
+  let minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
+  const step=Math.max(1,(n>>12));
+  const upd=(x,y)=>{const u=x*C-y*S,v=x*S+y*C;if(u<minx)minx=u;if(u>maxx)maxx=u;if(v<miny)miny=v;if(v>maxy)maxy=v;};
+  for(let i=0;i<pts.length;i+=2*step) upd(pts[i],pts[i+1]);
+  upd(pts[pts.length-2],pts[pts.length-1]);
+  const wu=(maxx-minx)*CW, hv=(maxy-miny)*CW;
+  const z=Math.min(ZF(NF), BOXW/Math.max(wu,1e-6), BOXH/Math.max(hv,1e-6));
+  // centre in rotated frame -> back to world (world = X0 + CW*lattice)
+  const cu=(minx+maxx)/2,cv_=(miny+maxy)/2; const x=cu*C+cv_*S, y=-cu*S+cv_*C;
+  return {x:X0+x*CW,y:Y0+y*CW,z,rot:rotA};
+}
+
+// ---------------- drawing the strip ----------------
+function strokeFold(c,G,cam,w){
+  const lw=Math.min(11,Math.max(5,0.8*GAP*cam.z))/cam.z;
+  c.lineCap='round';c.lineWidth=lw;
+  for(const A of G.arcs){if(A.r<0.05)continue;c.strokeStyle=col(A.s,0);c.beginPath();c.arc(A.c[0],A.c[1],A.r,A.a0,A.a1);c.stroke();}
+  for(const L of G.cells){c.strokeStyle=col(L.s,0);c.beginPath();c.moveTo(L.a[0],L.a[1]);c.lineTo(L.b[0],L.b[1]);c.stroke();}
+}
+// current unfold shape: order k plus reversed copy rotated by f*90° about the end point
+function unfoldPts(s){
+  const k=Math.min(NMAX-1,Math.floor(s)), f=s-k;
+  if(s>=NMAX) return {pts:DR[NMAX],k:NMAX,f:0,split:DR[NMAX].length/2};
+  const A=DR[k], n=A.length/2, ex=A[2*n-2], ey=A[2*n-1], th=Math.PI/2*f, C=Math.cos(th), S=Math.sin(th);
+  const pts=new Float64Array(2*(2*n-1));
+  for(let i=0;i<2*n;i++)pts[i]=A[i];
+  for(let i=n-2,o=2*n;i>=0;i--,o+=2){const dx=A[2*i]-ex,dy=A[2*i+1]-ey; pts[o]=ex+dx*C+dy*S; pts[o+1]=ey-dx*S+dy*C;}
+  return {pts,k,f,split:n};
+}
+function strokeCurve(c,U,cam,colorW,alphaMul=1){
+  const pts=U.pts, nseg=pts.length/2-1, segPx=CW*cam.z;
+  const lw=clamp(segPx*0.34,1.5,11)/(cam.z);
+  c.lineCap='round';c.lineJoin='round';c.lineWidth=lw;
+  const chunks=Math.min(nseg,384), per=Math.ceil(nseg/chunks);
+  const k=U.k,f=U.f,n=U.split;  // colour param: first half compresses to [0,.5], copy takes the mirrored [.5,1]
+  const sparam=i=>{ if(i<n-1) return (i+.5)/(n-1)*(1-f/2); const j=nseg-1-i; return 1-(j+.5)/(n-1)*(1-f/2); };
+  const cut=0.5; // rounded corners: path through segment midpoints, curving through each vertex
+  const X=i=>X0+pts[2*i]*CW, Y=i=>Y0+pts[2*i+1]*CW;
+  // draw the copy first (under), then the original, so the overlap at f=0 is invisible
+  const order=[];
+  for(let a=n-1;a<nseg;a+=per)order.push([a,Math.min(nseg,a+per)]);
+  for(let a=0;a<n-1;a+=per)order.push([a,Math.min(n-1,a+per)]);
+  for(const [a,b] of order){
+    c.strokeStyle=col(sparam((a+b)/2),colorW,alphaMul);c.beginPath();
+    const cc=clamp(10/segPx,0.06,0.5);
+    const Q=(i,u)=>[X(i)+(X(i+1)-X(i))*u, Y(i)+(Y(i+1)-Y(i))*u];
+    let p=a===0?[X(0),Y(0)]:Q(a,cc); c.moveTo(p[0],p[1]);
+    for(let i=a;i<b;i++){
+      if(i+1<nseg){p=Q(i,1-cc);c.lineTo(p[0],p[1]);const q=Q(i+1,cc);c.quadraticCurveTo(X(i+1),Y(i+1),q[0],q[1]);}
+      else c.lineTo(X(i+1),Y(i+1));
+    }
+    c.stroke();
+  }
+}
+
+// ---------------- frame ----------------
+const fmt=n=>n.toLocaleString('en-US');
+window.render=function(t){
+  t=((t%T_END)+T_END)%T_END;
+  const P=Pof(t), gf=gapFactor(t,P), inFold=P<=NF;
+  const s=P-NF;
+  const colorW=inFold?0:clamp((s-3)/5);
+  const reveal=win(t,REVEAL,RW[0]+0.2,0.8,0.5);
+  ctx.setTransform(1,0,0,1,0,0);background(t,reveal);
+
+  let cam,G,U;
+  if(inFold){G=foldGeom(P,GAP*gf);cam=foldCam(P,gf);}
+  else{U=unfoldPts(s);cam=unfoldCam(s,U.pts,U.pts.length/2);}
+  // slow cinematic drift (uniform: rotation + scale only)
+  cam.k=1+0.025*Math.sin(t*0.35); cam.rot+=0.012*Math.sin(t*0.27);
+
+  // glow pass on half-res offscreen
+  octx.setTransform(1,0,0,1,0,0);octx.clearRect(0,0,off.width,off.height);
+  const camH=Object.assign({},cam,{sx:CX/2,sy:CY/2,k:cam.k/2});
+  applyCam(octx,camH);
+  if(inFold)strokeFold(octx,G,camH);else strokeCurve(octx,U,camH,colorW);
+  ctx.setTransform(1,0,0,1,0,0);ctx.save();ctx.filter='blur(14px)';ctx.globalAlpha=0.55+0.25*reveal;ctx.globalCompositeOperation='lighter';
+  ctx.drawImage(off,0,0,W,H);ctx.restore();
+  // sharp pass
+  ctx.save();applyCam(ctx,cam);
+  if(inFold)strokeFold(ctx,G,cam);else strokeCurve(ctx,U,cam,colorW);
+  ctx.restore();
+
+  // ---------- text (top safe zone ~ y 300-460, HUD ~ y 1380-1520) ----------
+  const TOP=330;
+  text('Fold a paper strip in half.',W/2,TOP,58,Math.max(win(t,-0.5,3.35,0.25,0.3),clamp((t-(T_END-0.5))/0.25)),{weight:800});
+  text('Again. And again.',W/2,TOP+78,48,win(t,0.95,3.35,0.3,0.3),{weight:600,color:'#d9d2c3'});
+  text('Now open every crease to 90°.',W/2,TOP,56,win(t,3.45,6.4,0.3,0.4),{weight:800});
+  text('What shape do you get?',W/2,TOP+80,50,win(t,4.25,6.4,0.3,0.4),{weight:600,color:'#ffd68c'});
+  const e4=ST[3][0]+ST[3][1];
+  text('4 folds → 16 segments',W/2,TOP,56,win(t,e4-0.1,ST[4][0]+0.6,0.3,0.4));
+  const e12=ST[11][0]+ST[11][1];
+  text('12 folds: the real-paper record',W/2,TOP,54,win(t,e12-0.05,e12+1.45,0.25,0.35),{weight:800,color:'#ffd68c'});
+  text('Guinness · a 1.2 km strip of paper',W/2,TOP+70,36,win(t,e12+0.1,e12+1.45,0.25,0.35),{weight:600,color:'#ece5d6'});
+  text('Past that, only math can fold.',W/2,TOP,52,win(t,e12+1.3,ST[13][0]+0.3,0.3,0.4),{weight:700});
+  text('THE DRAGON CURVE',W/2,TOP,76,reveal,{weight:900,track:6});
+  text('One strip. Every crease 90°. It never overlaps itself.',W/2,TOP+82,34,win(t,REVEAL+1.0,RW[0]+0.2,0.6,0.5),{weight:500,color:'#d9d2c3'});
+
+  // HUD: folds + segments
+  let folds,segs;
+  if(t>=RW[0]){folds=null;}
+  else if(inFold){folds=Math.round(Math.min(P,NF)+0.0001-0.5+0.5)|0; folds=Math.floor(P+0.02); segs=null;}
+  else{const k=Math.floor(s+0.02); folds=Math.max(NF,k); segs=Math.pow(2,k);}
+  const hudA=t<RW[0]?Math.min(win(t,0.15,RW[0],0.3,0.3),1):0;
+  if(folds!==null&&hudA>0){
+    text('FOLDS',300,1400,30,hudA*0.8,{weight:600,color:'#bdb6a8',track:4});
+    text(String(folds),300,1462,84,hudA,{weight:900});
+    if(!inFold){
+      text('SEGMENTS',740,1400,30,hudA*0.8,{weight:600,color:'#bdb6a8',track:4});
+      text(fmt(segs),740,1462,84,hudA,{weight:900,color:col(0.6,colorW)});
+    }else{
+      text('LAYERS',740,1400,30,hudA*0.8,{weight:600,color:'#bdb6a8',track:4});
+      text(fmt(Math.pow(2,folds)),740,1462,84,hudA,{weight:900});
+    }
+  }
+  finish(t);
+};
+document.fonts.load('900 40px "Inter Display"').then(()=>{window.ready=true;});
+window.setData=()=>{};
+</script></body></html>

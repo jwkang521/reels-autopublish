@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<!-- Tower of Hanoi reel. Moves come from data.json (physics.py, verified optimal & legal). render(t) is deterministic. -->
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const W=1080,H=1920,T=26.0;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const FONT='"Inter Display", Inter, sans-serif';
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), lerp=(a,b,t)=>a+(b-a)*t;
+const eio=t=>{t=clamp(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2};
+const eout=t=>{t=clamp(t);return 1-Math.pow(1-t,3)};
+const ph=(u,a,b)=>clamp((u-a)/(b-a));
+const win=(u,a,b,fi=.3,fo=.3)=>(u<a||u>b)?0:Math.min(clamp((u-a)/fi),clamp((b-u)/fo));
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+let D=null;
+const GOLD='#f2c766';
+const PX=[230,540,850];
+
+// ---------- grain ----------
+let grain=[];
+function initGrain(){const R=rng(11);for(let k=0;k<4;k++){const g=document.createElement('canvas');g.width=540;g.height=960;
+  const gx=g.getContext('2d'),im=gx.createImageData(540,960);
+  for(let i=0;i<im.data.length;i+=4){const v=R()*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}
+  gx.putImageData(im,0,0);grain.push(g);}}
+const dust=(()=>{const R=rng(7);return [...Array(70)].map(()=>({x:R()*W,y:R()*H,s:0.6+R()*2.2,v:4+R()*12,p:R()*6.28}));})();
+
+function text(str,x,y,size,alpha,o={}){
+  if(alpha<=0.001)return;
+  ctx.save();ctx.globalAlpha=clamp(alpha);
+  ctx.font=`${o.weight||900} ${size}px ${FONT}`;ctx.textAlign=o.align||'center';ctx.textBaseline='middle';
+  if(ctx.letterSpacing!==undefined) ctx.letterSpacing=(o.track||0)+'px';
+  ctx.shadowColor=o.glow||'rgba(0,0,0,0.9)';ctx.shadowBlur=o.blur??24;
+  ctx.fillStyle=o.color||'#fff';
+  const dy=o.nodrift?0:(1-clamp(alpha))*12;ctx.fillText(str,x,y+dy);ctx.restore();
+}
+const fmt=n=>n.toLocaleString('en-US');
+
+// ---------- background ----------
+function background(u){
+  const g=ctx.createRadialGradient(W/2,1050,60,W/2,1050,1100);
+  g.addColorStop(0,'#2a1d10');g.addColorStop(0.45,'#120c08');g.addColorStop(1,'#040305');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // light shaft
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  const s=ctx.createLinearGradient(0,0,0,1500);s.addColorStop(0,'rgba(255,200,120,0.05)');s.addColorStop(1,'rgba(255,200,120,0)');
+  ctx.fillStyle=s;ctx.beginPath();ctx.moveTo(380,0);ctx.lineTo(700,0);ctx.lineTo(1000,1500);ctx.lineTo(80,1500);ctx.fill();
+  for(const d of dust){const y=((d.y-u*d.v)%H+H)%H,x=d.x+Math.sin(u*0.6+d.p)*14;
+    ctx.globalAlpha=0.10+0.12*Math.sin(u*1.3+d.p)**2;ctx.fillStyle='#ffd9a0';ctx.beginPath();ctx.arc(x,y,d.s,0,7);ctx.fill();}
+  ctx.restore();
+}
+
+// ---------- tower pieces ----------
+function diskColor(k,n){ // k=1 smallest
+  const t=n>1?(k-1)/(n-1):0;
+  return {h:lerp(46,22,t),s:lerp(78,68,t),l:lerp(62,44,t)};
+}
+function drawDisk(cx,yb,w,h,c,glow=0){
+  const rx=w/2, ry=Math.min(w*0.075,26), yt=yb-h;
+  const g=ctx.createLinearGradient(cx-rx,0,cx+rx,0);
+  g.addColorStop(0,`hsl(${c.h},${c.s}%,${c.l*0.38}%)`);g.addColorStop(0.28,`hsl(${c.h},${c.s}%,${Math.min(92,c.l*1.35)}%)`);
+  g.addColorStop(0.5,`hsl(${c.h},${c.s}%,${c.l}%)`);g.addColorStop(0.85,`hsl(${c.h},${c.s}%,${c.l*0.55}%)`);g.addColorStop(1,`hsl(${c.h},${c.s}%,${c.l*0.3}%)`);
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(cx-rx,yt);ctx.lineTo(cx-rx,yb);ctx.ellipse(cx,yb,rx,ry,0,Math.PI,0,true);ctx.lineTo(cx+rx,yt);
+  ctx.ellipse(cx,yt,rx,ry,0,0,Math.PI,false);ctx.fill();
+  const tg=ctx.createLinearGradient(cx-rx,yt-ry,cx+rx,yt+ry);
+  tg.addColorStop(0,`hsl(${c.h},${c.s}%,${Math.min(90,c.l*1.25)}%)`);tg.addColorStop(1,`hsl(${c.h},${c.s}%,${c.l*0.7}%)`);
+  ctx.fillStyle=tg;ctx.beginPath();ctx.ellipse(cx,yt,rx,ry,0,0,7);ctx.fill();
+  ctx.strokeStyle=`hsla(${c.h},90%,85%,0.35)`;ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(cx,yt,rx-1,ry-0.5,0,Math.PI*1.05,Math.PI*1.95);ctx.stroke();
+  if(glow>0){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=glow;ctx.shadowColor='rgba(255,210,120,1)';ctx.shadowBlur=40;
+    ctx.fillStyle='rgba(255,200,110,0.25)';ctx.beginPath();ctx.ellipse(cx,yt,rx,ry,0,0,7);ctx.fill();ctx.restore();}
+  return {yt,ry};
+}
+function peg(x,base,top){
+  const g=ctx.createLinearGradient(x-8,0,x+8,0);g.addColorStop(0,'#3d2a12');g.addColorStop(0.35,'#c9a15a');g.addColorStop(1,'#2a1c0c');
+  ctx.fillStyle=g;ctx.fillRect(x-7,top,14,base-top);
+  ctx.fillStyle='#e2c07a';ctx.beginPath();ctx.ellipse(x,top,7,3,0,0,7);ctx.fill();
+}
+function slab(base){
+  ctx.fillStyle='#1c130b';ctx.fillRect(40,base,1000,56);
+  const g=ctx.createLinearGradient(0,base-34,0,base+6);g.addColorStop(0,'#4a3520');g.addColorStop(1,'#2b1d10');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(90,base-30);ctx.lineTo(990,base-30);ctx.lineTo(1040,base+4);ctx.lineTo(40,base+4);ctx.fill();
+  ctx.fillStyle='rgba(255,200,130,0.15)';ctx.fillRect(40,base+3,1000,2);
+}
+// configuration: n disks, thickness, width range, base y
+function cfg(n,base,th,wmin,wmax){return {n,base,th,wid:k=>n>1?lerp(wmin,wmax,(k-1)/(n-1)):wmax,pegTop:base-n*th-70};}
+function stateAfter(n,moves,cnt){const p=[[],[],[]];for(let k=n;k>=1;k--)p[0].push(k);
+  for(let i=0;i<cnt;i++){const [d,f,t]=moves[i];p[t].push(p[f].pop());}return p;}
+// draw tower; mov={d,f,t,p} in-flight disk with progress p
+function drawTower(C,pegs,mov,glowTop=0){
+  slab(C.base);
+  for(let i=0;i<3;i++){
+    peg(PX[i],C.base-4,C.pegTop);
+    // shadow on slab
+    ctx.fillStyle='rgba(0,0,0,0.35)';ctx.beginPath();ctx.ellipse(PX[i]+8,C.base-6,C.wid(C.n)/2*0.9,12,0,0,7);ctx.fill();
+    let y=C.base-6, last=null;
+    pegs[i].forEach((k,j)=>{last=drawDisk(PX[i],y,C.wid(k),C.th,diskColor(k,C.n),(j==pegs[i].length-1)?glowTop:0);y-=C.th;});
+    if(last){ // peg above top disk
+      const g=ctx.createLinearGradient(PX[i]-8,0,PX[i]+8,0);g.addColorStop(0,'#3d2a12');g.addColorStop(0.35,'#c9a15a');g.addColorStop(1,'#2a1c0c');
+      ctx.fillStyle='#0b0704';ctx.beginPath();ctx.ellipse(PX[i],last.yt,10,Math.min(4,last.ry*0.4),0,0,7);ctx.fill();
+      ctx.fillStyle=g;ctx.fillRect(PX[i]-7,C.pegTop,14,last.yt-C.pegTop);
+      ctx.fillStyle='#e2c07a';ctx.beginPath();ctx.ellipse(PX[i],C.pegTop,7,3,0,0,7);ctx.fill();
+    }
+  }
+  if(mov){
+    const {d,f,t,p}=mov, w=C.wid(d);
+    const y0=C.base-6-pegs[f].length*C.th, y1=C.base-6-pegs[t].length*C.th, yl=C.pegTop-24;
+    const a=y0-yl, b=Math.abs(PX[t]-PX[f]), c=y1-yl, L=a+b+c, s=eio(p)*L;
+    let x,y;
+    if(s<a){x=PX[f];y=y0-s;}else if(s<a+b){x=lerp(PX[f],PX[t],(s-a)/b);y=yl-Math.sin(Math.PI*(s-a)/b)*18;}else{x=PX[t];y=yl+(s-a-b);}
+    drawDisk(x,y,w,C.th,diskColor(d,C.n),0.6);
+  }
+}
+// solve animation: moves evenly spaced in [t0,t1], each move occupies `fill` of its slot
+function solveFrame(C,moves,u,t0,t1,fill=0.85){
+  const N=moves.length, s=clamp((u-t0)/(t1-t0))*N;
+  let i=Math.floor(s), f=(s-i)/fill;
+  if(i>=N){drawTower(C,stateAfter(C.n,moves,N),null);return N;}
+  if(f>=1){drawTower(C,stateAfter(C.n,moves,i+1),null);return i+1;}
+  const st=stateAfter(C.n,moves,i);const [d,fr,to]=moves[i];st[fr].pop();
+  drawTower(C,st,{d,f:fr,t:to,p:f});return i;
+}
+
+// ---------- scenes ----------
+const C64=cfg(64,1420,10.5,46,290), C3=cfg(3,1330,78,150,300), C5=cfg(5,1330,62,110,300), C10=cfg(10,1330,46,70,300);
+let M64=null;
+// 64-disk real-time: move k (1-based) motion in [k-1.35, k-0.55]: 0.8 s motion, 1 move per second
+function scene64(u,showCount,countAlpha){
+  const N=3, k=Math.floor(u+1.35)+1; // current slot
+  let done=0, mov=null;
+  for(let i=1;i<=N;i++){const a=i-1.35,b=i-0.55; if(u>=b) done=i; else if(u>=a){mov={i,p:(u-a)/(b-a)};break;} else break;}
+  const st=stateAfter(64,M64,done);
+  let m=null; if(mov){const [d,f,t]=M64[mov.i-1];st[f].pop();m={d,f,t,p:mov.p};}
+  drawTower(C64,st,m);
+  return Math.max(1,done+(mov?1:0)); // current move number
+}
+
+function hud(label,num,alpha,numColor='#fff',sub=null){
+  text(label,W/2,300,44,alpha,{track:10,color:GOLD,weight:800});
+  text(num,W/2,405,150,alpha,{color:numColor,nodrift:true});
+  if(sub) text(sub,W/2,505,40,alpha,{weight:700,color:'rgba(255,255,255,0.8)'});
+}
+
+window.setData=d=>{D=d;M64=[];const m=[[1,0,1],[2,0,2],[1,1,2]];M64=m; // first 3 optimal moves of 64 disks (even n: smallest goes A->B)
+  if(JSON.stringify(D.first64)!==JSON.stringify(m[0])) console.log('first move mismatch');
+  initGrain();window.ready=true;};
+
+window.render=function(t){
+  const u=((t%T)+T)%T;
+  ctx.setTransform(1,0,0,1,0,0);
+  background(u);
+  // camera breathing
+  const zoom=1+0.012*Math.sin(u/T*2*Math.PI*2);
+  ctx.save();ctx.translate(W/2,1000);ctx.scale(zoom,zoom);ctx.translate(-W/2,-1000);
+
+  // ===== A: 0-3.0 and loop tail 24.6-26 (64 disks, real-time) =====
+  let uA=null; if(u<3.15) uA=u; else if(u>24.4) uA=u-T;
+  if(uA!==null){
+    const a=uA<0?ph(uA,-1.6,-1.0):1-ph(uA,2.9,3.15);
+    ctx.save();ctx.globalAlpha=a;const done=scene64(uA);ctx.restore();
+    ctx.restore();ctx.save();
+    text('64 DISKS',W/2,300,46,a*(uA<0?ph(uA,-1.3,-0.9):1),{track:12,color:GOLD,weight:800,nodrift:true});
+    text('MOVE '+done,W/2,400,120,a*(uA<0?ph(uA,-1.3,-0.9):1),{nodrift:true});
+    text('of  ???',W/2,495,46,a*(uA<0?ph(uA,-1.0,-0.6):1),{weight:700,color:'rgba(255,255,255,0.75)',nodrift:true});
+    text('Never a bigger disk on a smaller one',W/2,590,36,a*(uA<0?0:win(uA,0.6,3.05,0.4,0.15)),{weight:600,color:'rgba(255,235,200,0.75)'});
+  }
+  // ===== B: 3 disks =====
+  if(u>=3.0&&u<6.35){
+    const a=Math.min(ph(u,3.0,3.2),1-ph(u,6.15,6.35));
+    ctx.save();ctx.globalAlpha=a;const k=solveFrame(C3,D.m3,u,3.25,6.05,0.8);ctx.restore();
+    ctx.restore();ctx.save();
+    const fin=u>=6.05; hud('3 DISKS',fmt(k),a,fin?GOLD:'#fff',fin?'MOVES':'moves');
+  }
+  // ===== C: 5 disks =====
+  if(u>=6.2&&u<9.05){
+    const a=Math.min(ph(u,6.2,6.4),1-ph(u,8.85,9.05));
+    ctx.save();ctx.globalAlpha=a;const k=solveFrame(C5,D.m5,u,6.4,8.6,0.85);ctx.restore();
+    ctx.restore();ctx.save();
+    const fin=u>=8.6; hud('5 DISKS',fmt(k),a,fin?GOLD:'#fff',fin?'MOVES':'moves');
+  }
+  // ===== D: 10 disks =====
+  if(u>=8.9&&u<12.2){
+    const a=Math.min(ph(u,8.9,9.1),1-ph(u,11.95,12.2));
+    ctx.save();ctx.globalAlpha=a;const k=solveFrame(C10,D.m10,u,9.1,11.55,0.6);ctx.restore();
+    ctx.restore();ctx.save();
+    const fin=u>=11.55; hud('10 DISKS',fmt(k),a,fin?GOLD:'#fff',fin?'MOVES':'moves');
+  }
+  // ===== S: summary 12.0-14.4 =====
+  if(u>=12.0&&u<14.5){
+    ctx.restore();ctx.save();
+    const rows=[['3 disks','7'],['5 disks','31'],['10 disks','1,023'],['20 disks','1,048,575']];
+    rows.forEach((r,i)=>{const a=Math.min(ph(u,12.1+i*0.32,12.4+i*0.32),1-ph(u,14.2,14.45));
+      text(r[0],180,560+i*125,58,a,{align:'left',weight:700,color:'rgba(255,255,255,0.8)'});
+      text(r[1],900,560+i*125,70,a,{align:'right',color:i==3?GOLD:'#fff'});});
+    const a2=Math.min(ph(u,13.35,13.6),1-ph(u,14.2,14.45));
+    text('+1 disk = ×2 moves',W/2,1140,64,a2,{color:GOLD});
+  }
+  // ===== E: prediction 14.3-17.3 (64 tower) =====
+  if(u>=14.3&&u<20.9){
+    const a=ph(u,14.3,14.7)*(u<17.2?1:lerp(1,0.18,ph(u,17.2,17.6)))*(1-ph(u,20.5,20.9));
+    ctx.save();ctx.globalAlpha=a;drawTower(C64,stateAfter(64,M64,0),null,0.4+0.3*Math.sin(u*4));ctx.restore();
+    ctx.restore();ctx.save();
+    const b=Math.min(ph(u,14.45,14.8),1-ph(u,17.1,17.35));
+    text('64 DISKS',W/2,300,46,b,{track:12,color:GOLD,weight:800});
+    text('1 move per second',W/2,385,56,Math.min(ph(u,14.7,15.0),1-ph(u,17.1,17.35)),{weight:800});
+    text('How long?',W/2,500,110,Math.min(ph(u,15.05,15.35),1-ph(u,17.1,17.35)));
+    ['A DAY?','A YEAR?','A LIFETIME?'].forEach((s,i)=>{const c=Math.min(ph(u,15.6+i*0.35,15.85+i*0.35),1-ph(u,17.1,17.35));
+      if(c<=0)return;const x=[205,500,820][i],w=[250,270,330][i];
+      ctx.save();ctx.globalAlpha=c;ctx.translate(x,640);ctx.scale(lerp(0.7,1,eout(c)),lerp(0.7,1,eout(c)));
+      ctx.fillStyle='rgba(20,14,8,0.85)';ctx.strokeStyle='rgba(242,199,102,0.8)';ctx.lineWidth=3;
+      ctx.beginPath();ctx.roundRect(-w/2,-40,w,80,40);ctx.fill();ctx.stroke();ctx.restore();
+      text(s,x,641,38,c,{weight:800,nodrift:true,blur:0});});
+  }
+  // ===== F: reveal 17.3-20.8 =====
+  if(u>=17.3&&u<20.85){
+    ctx.restore();ctx.save();
+    const fo=1-ph(u,20.55,20.85);
+    text('IT TAKES',W/2,520,44,Math.min(ph(u,17.35,17.6),fo),{track:12,color:GOLD,weight:800});
+    const full=D.N.replace(/\B(?=(\d{3})+(?!\d))/g,','); // 18,446,744,073,709,551,615
+    const R=rng(Math.floor(u*30));
+    const rev=ph(u,17.5,18.6)*full.length;
+    let s='';for(let i=0;i<full.length;i++){const ch=full[i];s+=(i<rev||ch===',')?ch:String(Math.floor(R()*10));}
+    text(s,W/2,620,60,Math.min(ph(u,17.45,17.6),fo),{nodrift:true});
+    text('MOVES',W/2,705,40,Math.min(ph(u,18.5,18.8),fo),{weight:700,color:'rgba(255,255,255,0.8)',track:8});
+    text('At 1 move per second:',W/2,860,46,Math.min(ph(u,18.9,19.2),fo),{weight:700});
+    const bY=Math.round(D.years/1e9); // 585
+    const g=ph(u,19.3,19.45);
+    ctx.save();ctx.translate(W/2,1010);ctx.scale(lerp(1.25,1,eout(g)),lerp(1.25,1,eout(g)));
+    text(bY+' BILLION',0,0,140,Math.min(g,fo),{color:GOLD,nodrift:true,glow:'rgba(255,170,60,0.6)',blur:40});ctx.restore();
+    text('YEARS',W/2,1140,90,Math.min(ph(u,19.45,19.65),fo),{nodrift:true});
+  }
+  // ===== G: bars 20.8-24.6 =====
+  if(u>=20.8&&u<24.8){
+    ctx.restore();ctx.save();
+    const fo=1-ph(u,24.35,24.75), base=1380, HMAX=700, hu=HMAX/D.ratio;
+    ctx.fillStyle=`rgba(255,255,255,${0.25*fo})`;ctx.fillRect(120,base,840,3);
+    const a1=Math.min(ph(u,20.9,21.2),fo);
+    const h1=hu*eout(ph(u,21.0,21.4));
+    ctx.save();ctx.globalAlpha=a1;ctx.fillStyle='#9fc3ff';ctx.shadowColor='#9fc3ff';ctx.shadowBlur=20;ctx.fillRect(250,base-h1,180,h1);ctx.restore();
+    text('13.8 B yrs',340,base-h1-40,44,a1,{color:'#9fc3ff'});
+    text('AGE OF THE',340,base+45,32,a1,{weight:700,color:'rgba(255,255,255,0.75)',track:4});
+    text('UNIVERSE',340,base+85,32,a1,{weight:700,color:'rgba(255,255,255,0.75)',track:4});
+    const a2=Math.min(ph(u,21.5,21.8),fo), g2=eio(ph(u,21.6,23.0)), h2=hu+(HMAX-hu)*g2;
+    if(a2>0){ctx.save();ctx.globalAlpha=a2;const gr=ctx.createLinearGradient(0,base,0,base-h2);gr.addColorStop(0,'#8a5a1c');gr.addColorStop(1,'#ffd27a');
+      ctx.fillStyle=gr;ctx.shadowColor='rgba(255,190,90,0.8)';ctx.shadowBlur=30;ctx.fillRect(650,base-h2,180,h2);ctx.restore();}
+    text(Math.round(lerp(13.8,D.years/1e9,g2))+' B yrs',740,base-h2-40,44,a2,{color:GOLD,nodrift:true});
+    text('THIS TOWER',740,base+45,32,a2,{weight:700,color:'rgba(255,255,255,0.75)',track:4});
+    const a3=Math.min(ph(u,23.05,23.3),fo);
+    ctx.save();ctx.translate(W/2,400);const sc=lerp(1.3,1,eout(ph(u,23.05,23.3)));ctx.scale(sc,sc);
+    text(Math.round(D.ratio)+'×',0,0,170,a3,{color:GOLD,nodrift:true,glow:'rgba(255,170,60,0.6)',blur:40});ctx.restore();
+    text('the age of the universe',W/2,530,52,a3,{weight:800});
+  }
+  ctx.restore();
+  // grain + vignette
+  ctx.save();ctx.globalAlpha=0.06;ctx.globalCompositeOperation='overlay';ctx.drawImage(grain[Math.floor(t*30)%4],0,0,W,H);ctx.restore();
+  const v=ctx.createRadialGradient(W/2,H*0.47,H*0.22,W/2,H*0.47,H*0.78);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,0.6)');
+  ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+};
+</script></body></html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const W=1080,H=1920, LOOP=30.0, OFF=8.0;          // video t=0 shows physics time 8 s; realignment at video 22 s
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+const FONT='"Inter Display", Inter, sans-serif';
+let D=null;
+const PY=0.43, SP=0.035, BR=0.0125, BASE_Y=0.022;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+const mod=(a,m)=>((a%m)+m)%m;
+
+// ---------- physics lookup (exact nonlinear waveform, one period) ----------
+function theta(i,tp){
+  const ph=mod(tp/D.T[i],1)*D.wave.length; const a=Math.floor(ph), u=ph-a;
+  const w=D.wave; return lerp(w[a%w.length],w[(a+1)%w.length],u);
+}
+function zOf(i){return (i-(D.N.length-1)/2)*SP;}
+function ballPos(i,tp){const th=theta(i,tp),L=D.L[i];return [L*Math.sin(th),PY-L*Math.cos(th),zOf(i)];}
+
+// ---------- camera (periodic keyframes, Catmull-Rom) ----------
+// [t, yaw, pitch, dist, targetY, fov]
+const KEYS=[
+ [0.0, 0.45,0.18,0.84,0.23,40],
+ [6.5, 0.22,0.08,0.80,0.25,40],
+ [12.5,-0.55,0.30,0.92,0.22,40],
+ [18.0,-0.30,0.50,0.88,0.21,40],
+ [22.0, 0.30,0.28,0.80,0.23,40],
+ [25.5, 0.32,0.24,0.84,0.23,40],
+];
+function camAt(t){
+  t=mod(t,LOOP); const n=KEYS.length;
+  let i=n-1; for(let k=0;k<n;k++){ if(KEYS[k][0]<=t) i=k; }
+  const k0=KEYS[(i-1+n)%n],k1=KEYS[i],k2=KEYS[(i+1)%n],k3=KEYS[(i+2)%n];
+  const t1=k1[0], t2=(i+1<n)?k2[0]:k2[0]+LOOP; const u=ease((t-t1)/(t2-t1));
+  const c=[]; for(let j=1;j<6;j++){ const p0=k0[j],p1=k1[j],p2=k2[j],p3=k3[j];
+    c.push(0.5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u*u*u)); }
+  const w=2*Math.PI*t/LOOP;             // gentle periodic drift (loop-safe)
+  return {yaw:c[0]+0.012*Math.sin(3*w),pitch:c[1]+0.006*Math.sin(5*w+1),d:c[2],ty:c[3],fov:c[4]};
+}
+let CAM;
+function setCam(c){
+  const cp=Math.cos(c.pitch), T=[0,c.ty,0];
+  const pos=[T[0]+c.d*Math.sin(c.yaw)*cp, T[1]+c.d*Math.sin(c.pitch), T[2]+c.d*Math.cos(c.yaw)*cp];
+  let f=[T[0]-pos[0],T[1]-pos[1],T[2]-pos[2]]; let n=Math.hypot(...f); f=f.map(v=>v/n);
+  let r=[-f[2],0,f[0]]; n=Math.hypot(...r); r=r.map(v=>v/n);
+  const u=[r[1]*f[2]-r[2]*f[1], r[2]*f[0]-r[0]*f[2], r[0]*f[1]-r[1]*f[0]];
+  CAM={pos,f,r,u,focal:(H/2)/Math.tan(c.fov*Math.PI/360)};
+}
+function proj(p){
+  const d=[p[0]-CAM.pos[0],p[1]-CAM.pos[1],p[2]-CAM.pos[2]];
+  const xc=d[0]*CAM.r[0]+d[1]*CAM.r[1]+d[2]*CAM.r[2];
+  const yc=d[0]*CAM.u[0]+d[1]*CAM.u[1]+d[2]*CAM.u[2];
+  const zc=d[0]*CAM.f[0]+d[1]*CAM.f[1]+d[2]*CAM.f[2];
+  return [W/2+CAM.focal*xc/zc, H*0.5-CAM.focal*yc/zc, zc];
+}
+const LIGHT=(()=>{const v=[-0.45,0.85,0.35];const n=Math.hypot(...v);return v.map(x=>x/n);})();
+
+// ---------- colours ----------
+function ballCol(i){ // amber -> rose -> violet -> cyan across the row
+  const stops=[[255,176,64],[255,92,110],[150,110,255],[70,210,255]];
+  const x=i/(D.N.length-1)*(stops.length-1), a=Math.min(Math.floor(x),stops.length-2), u=x-a;
+  return stops[a].map((v,j)=>lerp(v,stops[a+1][j],u));
+}
+const rgba=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+
+// ---------- geometry ----------
+function boxFaces(x0,x1,y0,y1,z0,z1,col){
+  const v=(x,y,z)=>[x,y,z];
+  return [
+   {n:[0,1,0], p:[v(x0,y1,z0),v(x1,y1,z0),v(x1,y1,z1),v(x0,y1,z1)]},
+   {n:[0,-1,0],p:[v(x0,y0,z0),v(x0,y0,z1),v(x1,y0,z1),v(x1,y0,z0)]},
+   {n:[1,0,0], p:[v(x1,y0,z0),v(x1,y0,z1),v(x1,y1,z1),v(x1,y1,z0)]},
+   {n:[-1,0,0],p:[v(x0,y0,z0),v(x0,y1,z0),v(x0,y1,z1),v(x0,y0,z1)]},
+   {n:[0,0,1], p:[v(x0,y0,z1),v(x0,y1,z1),v(x1,y1,z1),v(x1,y0,z1)]},
+   {n:[0,0,-1],p:[v(x0,y0,z0),v(x1,y0,z0),v(x1,y1,z0),v(x0,y1,z0)]},
+  ].map(f=>({...f,col}));
+}
+let FACES=[];
+function buildFrame(){
+  const zE=0.285;
+  FACES=[
+   ...boxFaces(-0.13,0.13,0,BASE_Y,-zE-0.03,zE+0.03,[48,36,29]),        // walnut base
+   ...boxFaces(-0.007,0.007,BASE_Y,PY+0.012,-zE-0.007,-zE+0.007,[78,76,82]), // posts
+   ...boxFaces(-0.007,0.007,BASE_Y,PY+0.012, zE-0.007, zE+0.007,[78,76,82]),
+   ...boxFaces(-0.007,0.007,PY,PY+0.012,-zE-0.007,zE+0.007,[90,88,94]), // top bar
+  ];
+}
+function drawFace(f){
+  const toCam=[CAM.pos[0]-f.p[0][0],CAM.pos[1]-f.p[0][1],CAM.pos[2]-f.p[0][2]];
+  if(toCam[0]*f.n[0]+toCam[1]*f.n[1]+toCam[2]*f.n[2]<=0) return;
+  const pp=f.p.map(proj); if(pp.some(q=>q[2]<0.01)) return;
+  const lam=Math.max(0,f.n[0]*LIGHT[0]+f.n[1]*LIGHT[1]+f.n[2]*LIGHT[2]);
+  const rim=Math.max(0,-f.n[0]*0.6+f.n[2]*0.4)*0.25;
+  const k=0.16+0.75*lam+rim;
+  ctx.beginPath(); pp.forEach((q,j)=>j?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); ctx.closePath();
+  ctx.fillStyle=rgba(f.col.map(v=>Math.min(255,v*k)),1); ctx.fill();
+  ctx.strokeStyle='rgba(255,240,220,0.05)'; ctx.lineWidth=1; ctx.stroke();
+}
+function faceDepth(f){let s=0;for(const p of f.p) s+=proj(p)[2]; return s/f.p.length;}
+
+// ---------- background / floor ----------
+function drawBackground(){
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#07080c'); g.addColorStop(0.55,'#0b0c12'); g.addColorStop(1,'#050506');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // floor plane y=0 : light pool under the rig
+  const c=proj([0,0,0]); if(c[2]>0){
+    const s=CAM.focal/c[2];
+    ctx.save(); ctx.translate(c[0],c[1]);
+    const sy=Math.max(0.12,Math.abs(Math.sin(Math.asin(clamp((CAM.pos[1])/Math.hypot(...CAM.pos),-1,1)))));
+    ctx.scale(1,sy);
+    const rg=ctx.createRadialGradient(0,0,0,0,0,s*0.75);
+    rg.addColorStop(0,'rgba(255,214,170,0.20)'); rg.addColorStop(0.45,'rgba(140,120,110,0.07)'); rg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(0,0,s*0.75,0,7); ctx.fill(); ctx.restore();
+  }
+  // volumetric key light shaft from top-left
+  ctx.save(); ctx.globalCompositeOperation='lighter';
+  const lg=ctx.createRadialGradient(W*0.15,-H*0.05,0,W*0.15,-H*0.05,H*0.9);
+  lg.addColorStop(0,'rgba(255,200,150,0.10)'); lg.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=lg; ctx.fillRect(0,0,W,H); ctx.restore();
+}
+
+// ---------- balls ----------
+function drawShadow(i,tp){
+  const p=ballPos(i,tp); const s=proj([p[0],BASE_Y+0.0005,p[2]]); if(s[2]<0.01) return;
+  const h=p[1]-BASE_Y; const rad=CAM.focal*(BR*1.4+h*0.08)/s[2];
+  const a=0.55*Math.exp(-h*4);
+  ctx.save(); ctx.translate(s[0],s[1]);
+  const sy=clamp(Math.abs(CAM.u[1]===undefined?0.3:(CAM.pos[1]-BASE_Y)/Math.hypot(CAM.pos[0],CAM.pos[1]-BASE_Y,CAM.pos[2])),0.15,1);
+  ctx.scale(1,sy);
+  const g=ctx.createRadialGradient(0,0,0,0,0,rad); g.addColorStop(0,`rgba(0,0,0,${a})`); g.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,rad,0,7); ctx.fill(); ctx.restore();
+}
+function drawStrings(i,tp){
+  const p=ballPos(i,tp), z=zOf(i);
+  const b=proj(p); if(b[2]<0.01) return;
+  for(const dz of [-0.045,0.045]){
+    const a=proj([0,PY,z+dz]);
+    ctx.strokeStyle='rgba(225,225,235,0.42)'; ctx.lineWidth=Math.max(0.8,CAM.focal*0.0007/b[2]);
+    ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+  }
+}
+function drawTrail(i,tp){
+  const col=ballCol(i); const n=14, span=0.16;
+  ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.lineCap='round';
+  let prev=proj(ballPos(i,tp-span));
+  for(let k=1;k<=n;k++){
+    const q=proj(ballPos(i,tp-span+span*k/n)); const a=(k/n)**2*0.22;
+    ctx.strokeStyle=rgba(col,a); ctx.lineWidth=CAM.focal*BR*0.9*(k/n)/q[2];
+    ctx.beginPath(); ctx.moveTo(prev[0],prev[1]); ctx.lineTo(q[0],q[1]); ctx.stroke(); prev=q;
+  }
+  ctx.restore();
+}
+function drawBall(i,tp){
+  const col=ballCol(i);
+  const shutter=[-1/120,-1/240,0];             // 180° shutter at 30 fps, 3 sub-samples
+  shutter.forEach((dt,k)=>{
+    const p=ballPos(i,tp+dt), q=proj(p); if(q[2]<0.01) return;
+    const r=CAM.focal*BR/q[2];
+    // light direction in screen space
+    const lx=-(LIGHT[0]*CAM.r[0]+LIGHT[1]*CAM.r[1]+LIGHT[2]*CAM.r[2]);
+    const ly=(LIGHT[0]*CAM.u[0]+LIGHT[1]*CAM.u[1]+LIGHT[2]*CAM.u[2]);
+    const hx=q[0]-lx*r*0.45, hy=q[1]-ly*r*0.45;
+    ctx.globalAlpha=k===2?1:0.35;
+    const g=ctx.createRadialGradient(hx,hy,r*0.05,q[0],q[1],r);
+    g.addColorStop(0,'rgba(255,252,245,1)');
+    g.addColorStop(0.18,rgba(col.map(v=>Math.min(255,v*1.15+30)),1));
+    g.addColorStop(0.62,rgba(col.map(v=>v*0.55),1));
+    g.addColorStop(0.9,rgba(col.map(v=>v*0.16),1));
+    g.addColorStop(1,rgba(col.map(v=>v*0.35),1));
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(q[0],q[1],r,0,7); ctx.fill();
+    if(k===2){ // rim light (cool, from back-right) + bloom
+      ctx.save(); ctx.globalCompositeOperation='lighter';
+      ctx.strokeStyle='rgba(150,190,255,0.35)'; ctx.lineWidth=r*0.12;
+      ctx.beginPath(); ctx.arc(q[0],q[1],r*0.93,-0.2+Math.atan2(ly,-lx)+Math.PI-0.9,Math.atan2(ly,-lx)+Math.PI+0.9); ctx.stroke();
+      const bg=ctx.createRadialGradient(q[0],q[1],r*0.6,q[0],q[1],r*3.2);
+      bg.addColorStop(0,rgba(col,0.22)); bg.addColorStop(1,rgba(col,0));
+      ctx.fillStyle=bg; ctx.beginPath(); ctx.arc(q[0],q[1],r*3.2,0,7); ctx.fill(); ctx.restore();
+    }
+  });
+  ctx.globalAlpha=1;
+}
+
+// ---------- post ----------
+let GRAIN=[];
+function makeGrain(){
+  for(let s=0;s<6;s++){
+    const c=document.createElement('canvas'); c.width=540; c.height=960; const g=c.getContext('2d');
+    const im=g.createImageData(540,960); let x=(s+1)*2654435761>>>0;
+    for(let k=0;k<im.data.length;k+=4){ x=(x*1664525+1013904223)>>>0; const v=x>>>24; im.data[k]=im.data[k+1]=im.data[k+2]=v; im.data[k+3]=255; }
+    g.putImageData(im,0,0); GRAIN.push(c);
+  }
+}
+function post(t){
+  const vg=ctx.createRadialGradient(W/2,H*0.48,H*0.22,W/2,H*0.5,H*0.78);
+  vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.72)');
+  ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+  ctx.save(); ctx.globalAlpha=0.045; ctx.globalCompositeOperation='overlay';
+  ctx.drawImage(GRAIN[Math.floor(t*30)%GRAIN.length],0,0,W,H); ctx.restore();
+  // tiny honest label
+  ctx.font=`500 26px ${FONT}`; ctx.fillStyle='rgba(255,255,255,0.42)'; ctx.textAlign='left';
+  ctx.letterSpacing='4px'; ctx.fillText('1× SPEED',64,H-120);
+}
+
+// ---------- main ----------
+window.setData=d=>{D=d; buildFrame(); makeGrain();};
+window.render=function(t){
+  t=mod(t,LOOP); const tp=t+OFF;
+  setCam(camAt(t));
+  drawBackground();
+  const NP=D.N.length;
+  FACES.slice(0,6).forEach(drawFace);            // base is always behind/below everything
+  for(let i=0;i<NP;i++) drawShadow(i,tp);
+  // painter's order: frame parts and pendulums by depth
+  const items=[];
+  for(const f of FACES.slice(6)) items.push({d:faceDepth(f),fn:()=>drawFace(f)});
+  for(let i=0;i<NP;i++){ const q=proj(ballPos(i,tp)); items.push({d:q[2],fn:()=>{drawStrings(i,tp);drawTrail(i,tp);drawBall(i,tp);}}); }
+  items.sort((a,b)=>b.d-a.d); items.forEach(it=>it.fn());
+  post(t);
+};
+</script></body></html>
