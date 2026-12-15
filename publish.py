@@ -57,6 +57,7 @@ def check(item):
     for e in errs: print("  ⚠", e)
     # 캡션 형식(2026-12-15 사용자 결정): 영어 캡션 → 빈 줄 → 한글 한 줄 → 빈 줄 → 해시태그. 게시는 막지 않고 알림만.
     if ig and not re.search("[\uac00-\ud7a3]", ig.get("caption", "")): print("  ⚠ 인스타 캡션에 한글 한 줄이 없습니다(영어 → 한글 한 줄 → 해시태그)")
+    if ig and "friend who'd get it wrong" not in ig.get("caption", ""): print("  ⚠ 인스타 캡션에 공유 유도 문구(Send this to a friend who'd get it wrong 👀)가 없습니다")
     return d, meta, video, not errs
 
 def gate(meta, go, what):

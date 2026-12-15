@@ -34,7 +34,7 @@
       스틸 3장 이상 뽑아 직접 눈으로 확인(글자 잘림·겹침·오타). 생성형 AI 영상은 쓰지 않는다.
    d. 대기열: `queue/<slug>/video.mp4` + `meta.json`
       (`approved: true`, youtube `privacy: private`, `publishAt: <next_free_date>T00:00:00Z`, `categoryId: 28`, `lang: en`,
-      instagram `trial: null`(일반 릴스, 2026-12-15 사용자 결정), 캡션은 "영어 문구 → 빈 줄 → 한글 한 줄 → 빈 줄 → 영어 해시태그 5개 이하" 형식(2026-12-15 사용자 결정, 유튜브 설명 끝에도 같은 한글 한 줄), `research` 에 근거 영상 url·views·published 기록).
+      instagram `trial: null`(일반 릴스, 2026-12-15 사용자 결정), 캡션은 "영어 문구 → 빈 줄 → 한글 한 줄 → 빈 줄 → Send this to a friend who'd get it wrong 👀 → 빈 줄 → 영어 해시태그 5개 이하" 형식(2026-12-15 사용자 결정, 유튜브 설명 끝에도 같은 한글 한 줄), `research` 에 근거 영상 url·views·published 기록).
       소스는 `tools/examples/<slug>/`, `topics.json` 의 `used` 에 추가. `python3 publish.py check queue/<slug>` 경고 없으면
       `main` 에 커밋·푸시 → 3번 방식으로 유튜브 예약 업로드.
 5. 보고(한국어, 결론 먼저, 80단어 안팎): 오늘 게시 링크(유튜브·인스타), 실패와 원인, 남은 비축 편수, 새로 만든 영상(주제·근거 조회수·예약일).
