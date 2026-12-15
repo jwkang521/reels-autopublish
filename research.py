@@ -109,7 +109,8 @@ if __name__ == "__main__":
             and (r.get("seconds") or 0) <= a.max_seconds]
     hits.sort(key=lambda r: -r["views"])
     res = dict(generated=now.strftime("%Y-%m-%dT%H:%M:%SZ"), method="api" if key else "scrape", queries=queries,
-               published_after=after.strftime("%Y-%m-%d"), min_views=a.min_views, checked=len(rows), hits=hits)
+               published_after=after.strftime("%Y-%m-%d"), min_views=a.min_views, checked=len(rows), hits=hits,
+               near_misses=sorted([r for r in rows if r not in hits], key=lambda r: -r["views"])[:60])
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     json.dump(res, open(a.out, "w"), ensure_ascii=False, indent=1)
     print(f"확인 {len(rows)}편 → 기준 통과 {len(hits)}편 ({res['method']})")
