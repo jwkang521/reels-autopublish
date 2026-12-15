@@ -2,25 +2,31 @@
 
 매일 한 번(10:17 KST, 예약 작업) Claude가 이 절차를 그대로 따른다. 사용자 승인(2026-12-15, Jiwon):
 "매일 유튜브·인스타 자동 게시, 게시 대기 5편 이하이면 최근 100만 조회 이상 검증 주제로 새 영상 제작, 모두 자동화 후 게시 알림".
-이 승인으로 이 저장소 `main` 에 직접 커밋·푸시하고 게시 워크플로를 실행해도 된다. 그 밖의 공개 범위·비용 변경은 사용자에게 먼저 묻는다.
+이 승인으로 게시 워크플로를 실행하고 운영 설정을 `main` 에 반영해도 된다. 새 영상은 PR로 올려 사용자가 검수·병합한다(2026-12-15). 그 밖의 공개 범위·비용 변경은 사용자에게 먼저 묻는다.
 
 ## 이미 자동으로 돌아가는 것 (사람·Claude 불필요)
 - 유튜브: 업로드 때 `publishAt`(예약일 00:00Z = 09:00 KST)을 걸어 두면 유튜브가 그 시각 공개.
-- 인스타: `instagram-daily` 워크플로가 매일 00:00 UTC에 그날 `publishAt` 항목을 릴스로 게시하고 `published.json` 에 기록.
+- 인스타(2026-12-15 사용자 결정: 하루 2편): `instagram-daily` 가 매일 00:00 UTC(09:00 KST)·12:00 UTC(21:00 KST)에 인스타 대기열
+  (approved + youtube.publishAt 있음 + 인스타 미게시, publishAt 순)의 다음 편을 일반 릴스로 게시하고 첫 댓글을 단 뒤 `published.json` 에 기록.
+  유튜브는 하루 1편 유지라 인스타가 앞서 나간다. 예약 실행은 최근 5시간 안 게시가 있으면 건너뛴다(중복 방지). GitHub 예약 실행은 빠질 수 있다(12/15 실제로 안 돎).
 
 ## Claude가 매일 하는 일
 0. 준비: `git clone https://github.com/jwkang521/reels-autopublish && cd reels-autopublish` (이미 있으면 `git pull`).
    게시·조회 API 호출은 `gh api` 로만 한다(컨테이너는 youtube.com·graph.facebook.com 접속 불가, Actions가 대신 실행).
-1. 현황: `python3 publish.py stock` → 오늘 항목, `stock_after_today`, `next_free_date`, `needs_youtube_upload`, `needs_production`.
+1. 현황: `python3 publish.py stock` → `ig_stock`(인스타 미게시 편수), `ig_low_stock_in_days`, `stock_after_today`(유튜브 예약), `next_free_date`, `needs_youtube_upload`, `needs_production`(ig_stock ≤ 5).
 2. 오늘 게시 확인:
-   - 인스타: 오늘 항목 `published.json` 에 `instagram.permalink` 가 있으면 성공. 없으면
-     `gh api repos/jwkang521/reels-autopublish/actions/workflows/instagram-daily.yml/runs?per_page=3` 로 오늘 실행 결과·로그 확인.
-     실패했으면 원인을 적고 한 번만 재실행: `gh api -X POST .../actions/workflows/instagram-daily.yml/dispatches -f ref=main -f inputs[date]=<오늘> -f inputs[confirm]=PUBLISH`.
+   - 인스타: 오늘 09:00 KST 슬롯 게시 여부를 `published.json` 의 `instagram.at`(오늘 00:00Z 이후)로 확인. 없으면
+     `gh api repos/jwkang521/reels-autopublish/actions/workflows/instagram-daily.yml/runs?per_page=3` 로 실행 결과·로그 확인.
+     실행이 없거나 실패했으면 원인을 적고 한 번만 보충: `gh api -X POST .../actions/workflows/instagram-daily.yml/dispatches -f ref=main -f inputs[confirm]=PUBLISH`
+     (item 비우면 대기열 다음 편). 어제 21:00 슬롯이 빠졌으면 같은 방법으로 한 편 더(하루 2편 초과 금지).
+     첫 댓글 실패(로그 ⚠)면 `publish.yml` 을 `inputs[platform]=comment` 로 보충.
    - 유튜브: `published.json` 의 `youtube.id` 로 링크 `https://youtube.com/shorts/<id>` 를 보고서에 적는다(예약 공개는 유튜브가 처리).
 3. 유튜브 미업로드 항목(`needs_youtube_upload`)이 있으면 하나씩:
    `gh api -X POST .../actions/workflows/publish.yml/dispatches -f ref=main -f inputs[item]=<폴더> -f inputs[platform]=youtube -f inputs[confirm]=PUBLISH`
    끝날 때까지 기다린 뒤(runs 조회) `git pull`. `uploadLimitExceeded` 면 다음 날 다시(채널 하루 업로드 한도). 중복 업로드는 publish.py 가 막는다.
-4. `needs_production` 이 true(오늘 이후 남은 편수 ≤ 5)면 남은 편수가 6이 될 때까지 새 영상을 만든다(한 번에 최대 2편).
+4. `needs_production` 이 true(인스타 미게시 ≤ 5편, 2026-12-15 사용자 결정)면 **보고 맨 앞에 사용자에게 알리고**, 새 영상 10편 묶음을 만든다.
+   이미 진행 중인 묶음 PR(`claude/autopilot-batch-<날짜>`)이 있으면 그 묶음을 이어서 채운다(한 번 실행에 가능한 만큼, 남은 편수 보고).
+   모든 편에 영어 자막과 첫 1초 훅 필수.
    a. 조사: `topic-research` 워크플로 실행(`inputs[queries]` 는 `|` 로 구분, 비우면 기본 목록) → 끝나면 `git pull` 후 `research/latest.json`.
       기준: 최근 12개월 안 게시, 조회수 1,000,000 이상, 3분 이하, 수학·물리·과학 관련. 숫자는 이 파일(유튜브가 준 값)만 근거로 쓴다.
       맞는 주제가 없으면 검색어를 바꿔 최대 2번 더. 그래도 없으면 제작하지 말고 보고서에 "근거 있는 주제 없음"으로 적는다(추측 금지).
@@ -36,8 +42,9 @@
       (`approved: true`, youtube `privacy: private`, `publishAt: <next_free_date>T00:00:00Z`, `categoryId: 28`, `lang: en`,
       instagram `trial: null`(일반 릴스, 2026-12-15 사용자 결정), 캡션은 "영어 문구 → 빈 줄 → 한글 한 줄 → 빈 줄 → Send this to a friend who'd get it wrong 👀 → 빈 줄 → 영어 해시태그 5개 이하" 형식(2026-12-15 사용자 결정, 유튜브 설명 끝에도 같은 한글 한 줄), `research` 에 근거 영상 url·views·published 기록).
       소스는 `tools/examples/<slug>/`, `topics.json` 의 `used` 에 추가. `python3 publish.py check queue/<slug>` 경고 없으면
-      `main` 에 커밋·푸시 → 3번 방식으로 유튜브 예약 업로드.
-5. 보고(한국어, 결론 먼저, 80단어 안팎): 오늘 게시 링크(유튜브·인스타), 실패와 원인, 남은 비축 편수, 새로 만든 영상(주제·근거 조회수·예약일).
+      브랜치 `claude/autopilot-batch-<날짜>` 에 커밋·푸시하고 PR을 연다(사용자가 검수 후 병합). 병합 전에는 게시하지 않는다.
+      병합되면 다음 실행에서 3번 방식으로 유튜브 예약 업로드(인스타는 대기열에 자동 합류).
+5. 보고(한국어, 결론 먼저, 80단어 안팎): 오늘 게시 링크(유튜브 1·인스타 최대 2), 실패와 원인, 인스타 기준 남은 비축 편수(≤5면 맨 앞에 알림), 새로 만든 영상(주제·근거 조회수·예약일·PR).
    이 보고가 사용자 알림이다. 문제가 없어도 보낸다.
 
 ## 주의

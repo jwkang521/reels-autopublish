@@ -12,7 +12,8 @@
   python3 publish.py youtube   <item_dir> [--go]       유튜브 업로드
   python3 publish.py instagram <item_dir> [--go]       인스타 릴스 게시
   python3 publish.py ig-refresh                        인스타 장기 토큰 갱신(60일 만료 전)
-  python3 publish.py stock                             비축 현황·다음 빈 예약일(네트워크 없음)
+  python3 publish.py stock                             비축 현황(유튜브 예약·인스타 대기열)·다음 빈 예약일(네트워크 없음)
+  python3 publish.py ig-next [item] [--slot-guard]     인스타에 다음으로 올릴 항목(하루 2편, publishAt 순)
   python3 publish.py ig-limit                          인스타 24시간 게시 한도 사용량
   python3 publish.py ig-comment <item_dir> [--go]      게시된 릴스에 첫 댓글만 달기(게시 직후엔 자동)
   python3 publish.py ig-whoami                         토큰 계정·권한 확인(게시 안 함)
@@ -228,9 +229,36 @@ def stock(root="queue"):
     taken = {r["date"] for r in rows}; nxt = today + dt.timedelta(days=1)
     while nxt.isoformat() in taken: nxt += dt.timedelta(days=1)
     missing_yt = [r["item"] for r in rows if r["date"] >= today.isoformat() and not r["yt"]]
+    igq = ig_queue(root); days = (len(igq) - IG_LOW_STOCK) / IG_PER_DAY
     summary = dict(today=today.isoformat(), stock_after_today=len(future), next_free_date=nxt.isoformat(),
-                   needs_youtube_upload=missing_yt, needs_production=len(future) <= 5)
+                   needs_youtube_upload=missing_yt, ig_stock=len(igq),
+                   ig_low_stock_in_days=max(0, days), ig_runs_out_in_days=len(igq) / IG_PER_DAY,
+                   needs_production=len(igq) <= IG_LOW_STOCK, new_batch=NEW_BATCH)
     print(json.dumps(summary, ensure_ascii=False)); return summary
+
+IG_PER_DAY = 2          # 인스타 하루 게시 수(2026-12-15 사용자 결정)
+IG_LOW_STOCK = 5        # 인스타 미게시 편수가 이 값 이하면 사용자 알림 + 새 영상 10편 제작
+NEW_BATCH = 10
+
+def ig_queue(root="queue"):
+    """인스타 대기열: approved, youtube.publishAt 있음, 아직 인스타 미게시 → publishAt 순."""
+    rows = []
+    for m in pathlib.Path(root).glob("*/meta.json"):
+        j = json.loads(m.read_text(encoding="utf-8")); pa = (j.get("youtube") or {}).get("publishAt")
+        if j.get("approved") and pa and "instagram" not in published(m.parent): rows.append((pa, str(m.parent)))
+    return [d for _, d in sorted(rows)]
+
+def ig_next(item="", slot_guard=False):
+    """게시할 다음 항목 경로를 출력(없으면 빈 줄). slot_guard: 최근 5시간 안에 인스타 게시가 있으면 건너뜀(늦은 예약 실행·수동 보충과 겹침 방지)."""
+    if item: print(f"queue/{item}" if not item.startswith("queue/") else item); return
+    if slot_guard:
+        import datetime as dt
+        now = dt.datetime.now(dt.timezone.utc)
+        for p in pathlib.Path("queue").glob("*/published.json"):
+            at = (json.loads(p.read_text()).get("instagram") or {}).get("at")
+            if at and (now - dt.datetime.fromisoformat(at.replace("Z", "+00:00"))).total_seconds() < 5 * 3600:
+                print("", end=""); sys.stderr.write(f"최근 게시 있음({p.parent.name} {at}) → 이번 슬롯 건너뜀\n"); return
+    q = ig_queue(); print(q[0] if q else "")
 
 def record(d, platform, info):
     p = d / "published.json"; j = json.loads(p.read_text()) if p.exists() else {}
@@ -248,5 +276,6 @@ if __name__ == "__main__":
     elif cmd == "ig-limit": ig_limit()
     elif cmd == "ig-whoami": ig_whoami()
     elif cmd == "ig-comment": ig_comment(a[1], go)
+    elif cmd == "ig-next": ig_next(a[1] if len(a) > 1 and a[1] != "--slot-guard" else "", "--slot-guard" in sys.argv)
     elif cmd == "stock": stock(a[1] if len(a) > 1 else "queue")
     else: die(f"알 수 없는 명령 {cmd}")
