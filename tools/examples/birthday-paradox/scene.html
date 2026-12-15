@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<!-- 생일 역설. 확률은 data.json(physics.py 정확한 분수, 365일 균등). 화면 속 방·1,000개 방은 시드 고정 무작위. render(t) 결정적. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script>
+<script>
+const T=25.0, GOLD='#f4c76a', PINK='#ff7aa8', CYAN='#7fe3ff';
+let D=null; const CX=540, CY=930, RR=330;
+const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'], MD=[31,28,31,30,31,30,31,31,30,31,30,31];
+// 사람 추가 시각: 1~23명 3.0~9.0 (23에서 멈춤), 24~70명 10.6~13.4
+const addT=n=>n<=23?3.0+6.0*(n-1)/22:10.6+2.8*(n-24)/46;
+function bg(){const g=ctx.createRadialGradient(W/2,950,60,W/2,950,1150);g.addColorStop(0,'#2a1630');g.addColorStop(0.55,'#120a18');g.addColorStop(1,'#040306');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
+const dayAng=d=>-Math.PI/2+2*Math.PI*(d+0.5)/365;
+function ring(alpha){
+  ctx.save();ctx.globalAlpha=alpha;
+  for(let d=0;d<365;d++){const a=dayAng(d);ctx.strokeStyle='rgba(255,255,255,0.18)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(CX+Math.cos(a)*(RR-10),CY+Math.sin(a)*(RR-10));ctx.lineTo(CX+Math.cos(a)*(RR+10),CY+Math.sin(a)*(RR+10));ctx.stroke();}
+  let d0=0;for(let m=0;m<12;m++){const a=dayAng(d0+MD[m]/2);text(MON[m],CX+Math.cos(a)*(RR+62),CY+Math.sin(a)*(RR+62),28,alpha,{weight:800,color:'rgba(255,255,255,0.55)',nodrift:true});
+    const b=dayAng(d0-0.5);ctx.strokeStyle='rgba(255,255,255,0.45)';ctx.beginPath();ctx.moveTo(CX+Math.cos(b)*(RR-24),CY+Math.sin(b)*(RR-24));ctx.lineTo(CX+Math.cos(b)*(RR+24),CY+Math.sin(b)*(RR+24));ctx.stroke();d0+=MD[m];}
+  ctx.restore();
+}
+function people(u,alpha){
+  const n=(()=>{let k=0;for(let i=1;i<=70;i++) if(u>=addT(i)) k=i;return k;})();
+  const cnt={};let match=-1;
+  for(let i=0;i<n;i++){const d=D.people[i];cnt[d]=(cnt[d]||0)+1;if(cnt[d]===2&&match<0)match=d;}
+  const stack={};
+  ctx.save();ctx.globalAlpha=alpha;
+  for(let i=0;i<n;i++){const d=D.people[i];const k=stack[d]=(stack[d]||0)+1;const a=dayAng(d), r=RR-34-(k-1)*30;
+    const p=eout(ph(u,addT(i+1),addT(i+1)+0.25)); const rr=lerp(0,r,p);
+    const m=cnt[d]>1;
+    ctx.fillStyle=m?GOLD:PINK;ctx.shadowColor=m?GOLD:PINK;ctx.shadowBlur=m?30:12;
+    ctx.beginPath();ctx.arc(CX+Math.cos(a)*rr,CY+Math.sin(a)*rr,m?14:10,0,7);ctx.fill();}
+  ctx.restore();
+  return {n,match};
+}
+window.setData=d=>{D=d;initGrain();window.ready=true;};
+window.render=function(t){
+  const u=((t%T)+T)%T;
+  ctx.setTransform(1,0,0,1,0,0);bg();
+  const ra=Math.max(1-ph(u,14.2,14.7),ph(u,24.3,25));
+  ring(ra);
+  const {n,match}=u<14.7?people(u,ra):{n:0,match:-1};
+  // 훅
+  const hk=Math.max(1-ph(u,2.6,3.0),ph(u,24.3,25));
+  caption('23 people in a room.',330,hk,58);
+  text('Chance two share',W/2,450,76,hk,{nodrift:true});
+  text('a birthday?',W/2,540,76,hk,{nodrift:true});
+  text('5%     50%     95%',CX,CY,54,hk,{color:GOLD,nodrift:true});
+  // 사람 추가 중
+  const ca=win(u,3.0,14.3,0.2,0.3);
+  if(ca>0&&n>0){
+    text(`${n} ${n>1?'people':'person'}`,CX,CY-50,72,ca,{nodrift:true});
+    const p=D.P[n]*100;
+    text(`${p<99.9?p.toFixed(1):p.toFixed(2)}%`,CX,CY+50,96,ca,{color:p>=50?GOLD:'#fff',nodrift:true});
+    text('chance of a shared birthday',CX,CY+120,30,ca,{weight:700,color:'rgba(255,255,255,0.7)',nodrift:true});
+  }
+  caption('Add people. Watch the odds.',340,win(u,3.1,8.9),56);
+  caption('23 people: better than a coin flip.',340,win(u,9.0,10.5),54,{color:GOLD});
+  caption('70 people: 99.9%.',340,win(u,12.6,14.3),58,{color:GOLD});
+  if(u>=10.6&&u<14.3&&match>=0) text('Same birthday!',W/2,1430,56,win(u,addT(34),14.3,0.2,0.3),{color:GOLD,nodrift:true});
+  // 이유 14.6~17.6
+  const wa=win(u,14.7,17.7,0.3,0.3);
+  caption('Why so high? It\'s not about YOUR birthday.',360,wa,48);
+  text('23 people',W/2,700,80,wa*ph(u,15.0,15.3));
+  text('= 253 pairs',W/2,820,100,wa*ph(u,15.6,15.9),{color:GOLD});
+  text('Each pair is another chance.',W/2,960,52,wa*ph(u,16.2,16.5),{weight:800});
+  // 1,000개 방 17.8~22.2
+  const ma=win(u,17.8,22.3,0.3,0.3);
+  if(ma>0){
+    caption('1,000 random rooms of 23:',340,ma,56);
+    const k=Math.floor(1000*eio(ph(u,18.2,21.2)));let m=0;
+    ctx.save();ctx.globalAlpha=ma;
+    for(let i=0;i<k;i++){const x=W/2-39*24/2+(i%40)*24, y=540+Math.floor(i/40)*30;
+      if(D.rooms[i])m++;ctx.fillStyle=D.rooms[i]?GOLD:'rgba(255,255,255,0.14)';ctx.fillRect(x-9,y-11,18,22);}
+    ctx.restore();
+    text(`${m} of ${fmt(k)} rooms had a match`,W/2,1330,48,ma,{weight:800,nodrift:true});
+    text(k?`${(m/k*100).toFixed(1)}%`:'',W/2,1420,80,ma,{color:GOLD,nodrift:true});
+  }
+  // 결론 22.3~24.4
+  const fa=win(u,22.4,24.5,0.3,0.3);
+  text('23 people → 50.7%',W/2,760,80,fa);
+  text('70 people → 99.9%',W/2,880,80,fa*ph(u,22.7,23.0),{color:GOLD});
+  caption('Count the pairs, not the people.',1060,fa*ph(u,23.0,23.3),54);
+  finishFrame(u);
+};
+</script></body></html>
