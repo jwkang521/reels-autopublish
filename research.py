@@ -100,7 +100,7 @@ def via_scrape(queries, after):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--out", required=True)
     ap.add_argument("--months", type=int, default=12); ap.add_argument("--min-views", type=int, default=1_000_000)
-    ap.add_argument("--max-seconds", type=int, default=180); ap.add_argument("--q", nargs="*")
+    ap.add_argument("--max-seconds", type=int, default=3600); ap.add_argument("--q", nargs="*")
     a = ap.parse_args()
     queries = [x for x in (a.q or []) if x.strip()] or DEFAULT_Q
     now = dt.datetime.now(dt.timezone.utc); after = now - dt.timedelta(days=round(a.months * 30.44))
