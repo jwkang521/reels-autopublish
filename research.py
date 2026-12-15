@@ -63,11 +63,12 @@ def _txt(o):
 
 def _ago(t, now):
     """'3 months ago' → 대략 날짜. 'Streamed' 접두 허용. 1년 이상은 연 단위라 보수적으로 상한(최대) 쪽으로 계산."""
-    m = re.search(r"(\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago", t or "")
+    m = re.search(r"(\d+)\s*(seconds?|s|minutes?|min|hours?|h|days?|d|weeks?|w|months?|mo|years?|y)\b\s*ago", t or "")
     if not m: return ""
     n, u = int(m.group(1)), m.group(2)
-    days = {"second": 0, "minute": 0, "hour": 0, "day": n, "week": 7 * n, "month": 30.44 * (n + 1) - 1, "year": 365.25 * (n + 1) - 1}[u]
+    u = {"s": "second", "min": "minute", "h": "hour", "d": "day", "w": "week", "mo": "month", "y": "year"}.get(u, u.rstrip("s"))
     if u in ("second", "minute", "hour"): days = 1
+    else: days = {"day": n, "week": 7 * n, "month": 30.44 * (n + 1) - 1, "year": 365.25 * (n + 1) - 1}[u]
     return (now - dt.timedelta(days=days)).strftime("%Y-%m-%d")
 
 def _secs(t):
@@ -79,7 +80,7 @@ def via_scrape(queries, after):
     GitHub 러너에서 영상 페이지는 봇 확인으로 막히므로 검색 결과만 사용. 게시일은 '보수적 추정'(n개월 전 → n+1개월 전으로 간주)."""
     s = requests.Session(); s.headers.update(UA); now = dt.datetime.now(dt.timezone.utc); out = {}
     for q in queries:
-        for sp in ("CAMSAhAB", "EgIQAQ=="):  # 조회수순+영상, 관련도순+영상
+        for sp in ("CAMSBAgFEAE=", "EgQIBRAB", "CAMSBAgEEAE="):  # 올해·영상(조회수순/관련도순), 이번 달·영상(조회수순)
             try: html = s.get("https://www.youtube.com/results", params={"search_query": q, "sp": sp}, timeout=30).text
             except Exception as e: print("검색 실패", q, e); continue
             data = _initial(html, r"var ytInitialData") or {}
