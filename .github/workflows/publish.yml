@@ -27,8 +27,14 @@ jobs:
         if: inputs.platform != 'instagram'
         run: python3 publish.py youtube "$ITEM" $GO
       # IG_MODE=url(페이스북 페이지 없이): 공개 미디어 저장소(MEDIA_REPO)에 잠깐 올려 공개 URL을 만들고 게시 후 바로 삭제
+      # 저장소가 공개라 MEDIA_REPO 없으면 raw.githubusercontent URL 사용(instagram-daily 와 같은 방식, 2026-12-15 검증)
+      - name: Raw repo URL for Instagram
+        if: inputs.platform != 'youtube' && env.IG_MODE == 'url' && vars.MEDIA_REPO == ''
+        run: |
+          VID=$(python3 -c "import json;m=json.load(open('$ITEM/meta.json'));print(m.get('video','video.mp4'))")
+          echo "IG_VIDEO_URL=https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/$ITEM/$VID" >> "$GITHUB_ENV"
       - name: Temporary public URL for Instagram
-        if: inputs.platform != 'youtube' && env.IG_MODE == 'url' && env.GO == '--go'
+        if: inputs.platform != 'youtube' && env.IG_MODE == 'url' && env.GO == '--go' && vars.MEDIA_REPO != ''
         env: { GH_TOKEN: "${{ secrets.MEDIA_TOKEN }}", MEDIA_REPO: "${{ vars.MEDIA_REPO }}" }
         run: |
           TAG="tmp-${{ github.run_id }}"; VID=$(python3 -c "import json;m=json.load(open('$ITEM/meta.json'));print(m.get('video','video.mp4'))")
