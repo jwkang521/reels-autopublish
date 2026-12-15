@@ -47,5 +47,5 @@ jobs:
         if: env.GO == '--go'
         run: |
           git config user.name "reel-bot"; git config user.email "reel-bot@users.noreply.github.com"
-          git add "$ITEM/published.json" && git commit -m "published ${{ inputs.item }}" && git push || true
+          git add "$ITEM/published.json" && git commit -m "published ${{ inputs.item }}" && (git pull --rebase -q; git push) || true
     permissions: { contents: write }

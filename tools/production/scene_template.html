@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<!-- 릴스 장면 템플릿 (Canvas 2D, 1080x1920). 규약: window.setData(json) → window.ready=true, window.render(t)는 t초 프레임을 결정적으로 그림(난수는 시드 고정).
+     물리/수학 값은 반드시 physics.py가 계산한 data.json에서 읽고, 여기서는 그리기만 한다. -->
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const W=1080,H=1920, cv=document.getElementById('c'), ctx=cv.getContext('2d');
+const FONT='"Inter Display", Inter, sans-serif';
+// 인스타/쇼츠 UI 안전 영역: 위 ~220px(상단바), 아래 ~420px(캡션·버튼), 오른쪽 ~140px(좋아요 버튼). 핵심 장면·자막은 그 안에.
+const SAFE={top:220,bottom:H-420,right:W-140,left:60};
+const T_END=24.0;                       // 15~30초. 루프면 마지막 프레임 ≈ 첫 프레임
+let D=null;
+
+// ---------- 유틸 ----------
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>{t=clamp(t,0,1);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;};
+const win=(t,a,b,fi=.3,fo=.3)=>(t<a||t>b)?0:Math.min(clamp((t-a)/fi,0,1),clamp((b-t)/fo,0,1));
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+function text(str,x,y,size,o={}){ // 자막: 짧게(영어 최소, 숫자·기호 우선), 그림자 대신 얇은 외곽
+  ctx.save(); ctx.globalAlpha=o.alpha??1; ctx.font=`${o.weight||800} ${size}px ${FONT}`;
+  ctx.textAlign=o.align||'center'; ctx.textBaseline='middle';
+  ctx.lineWidth=size*0.12; ctx.strokeStyle='rgba(0,0,0,0.55)'; ctx.strokeText(str,x,y);
+  ctx.fillStyle=o.color||'#fff'; ctx.fillText(str,x,y); ctx.restore();
+}
+// 카메라: 균일 확대 + 회전 + 이동만(직선이 직선으로 남아 수학적 형태가 왜곡되지 않음)
+function camera(cx,cy,zoom,rot){ctx.translate(W/2,H/2);ctx.rotate(rot||0);ctx.scale(zoom,zoom);ctx.translate(-cx,-cy);}
+
+// ---------- 필름 그레인·비네트(시네마틱) ----------
+let grain=[];
+function initGrain(){const R=rng(11);for(let k=0;k<4;k++){const g=document.createElement('canvas');g.width=540;g.height=960;
+  const gx=g.getContext('2d'),im=gx.createImageData(540,960);
+  for(let i=0;i<im.data.length;i+=4){const v=R()*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}
+  gx.putImageData(im,0,0);grain.push(g);}}
+function finishFrame(t){
+  ctx.save();ctx.globalAlpha=0.05;ctx.globalCompositeOperation='overlay';ctx.drawImage(grain[Math.floor(t*30)%4],0,0,W,H);ctx.restore();
+  const v=ctx.createRadialGradient(W/2,H*0.45,H*0.25,W/2,H*0.45,H*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,0.55)');
+  ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+}
+
+window.setData=d=>{D=d;initGrain();window.ready=true;};
+
+// ---------- 타임라인 ----------
+// 0.0s  첫 프레임부터 사건이 이미 진행 중(정지 화면·로고·제목 카드 금지)
+// ~2s   예측 유도: "어느 쪽?" 같은 질문을 화면으로 던지기(선택지 표시)
+// 중반  진행·느린 화면·확대로 긴장
+// 후반  반전 + 원리 자막 1~2줄(숫자/수식 중심)
+// 끝    첫 프레임으로 자연스럽게 이어지는 루프
+window.render=function(t){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle='#05070c';ctx.fillRect(0,0,W,H);
+  ctx.save(); camera(W/2,H/2,1+0.05*Math.sin(t/T_END*2*Math.PI),0);
+  // TODO: 장면 그리기 (D의 값만 사용)
+  ctx.restore();
+  text('?',W/2,SAFE.top+200,120,{alpha:win(t,1.5,5)});
+  finishFrame(t);
+};
+</script></body></html>

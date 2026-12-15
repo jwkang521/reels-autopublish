@@ -12,6 +12,7 @@
   python3 publish.py youtube   <item_dir> [--go]       유튜브 업로드
   python3 publish.py instagram <item_dir> [--go]       인스타 릴스 게시
   python3 publish.py ig-refresh                        인스타 장기 토큰 갱신(60일 만료 전)
+  python3 publish.py stock                             비축 현황·다음 빈 예약일(네트워크 없음)
   python3 publish.py ig-limit                          인스타 24시간 게시 한도 사용량
 
 환경변수(비밀값, 절대 파일에 저장하지 말 것 → GitHub Secrets):
@@ -78,7 +79,13 @@ def yt_token():
         die(f"Google 토큰 발급 실패 {r.status_code}: {e.get('error')} / {e.get('error_description', '')}\n  → {hint.get(e.get('error'), '')}")
     return r.json()["access_token"]
 
+def published(d):
+    p = pathlib.Path(d) / "published.json"
+    return json.loads(p.read_text()) if p.exists() else {}
+
 def youtube(item, go):
+    if "youtube" in published(item) and not os.environ.get("FORCE"):
+        print(f"• 이미 유튜브에 올라감({published(item)['youtube']['id']}) → 중복 업로드 안 함(FORCE=1 로 강제)"); return
     d, meta, video, ok = check(item)
     if not ok: die("규격 경고를 먼저 해결하세요.")
     y = meta["youtube"]; title = y["title"]
@@ -121,6 +128,8 @@ def ig(method, path, **kw):
     return r.json()
 
 def instagram(item, go):
+    if "instagram" in published(item) and not os.environ.get("FORCE"):
+        print("• 이미 인스타에 게시됨 → 중복 게시 안 함(FORCE=1 로 강제)"); return
     d, meta, video, ok = check(item)
     if not ok: die("규격 경고를 먼저 해결하세요.")
     g = meta["instagram"]; mode = os.environ.get("IG_MODE", "url")
@@ -172,6 +181,26 @@ def ig_limit():
            params={"fields": "config,quota_usage", "access_token": os.environ["IG_ACCESS_TOKEN"]})
     print(json.dumps(j, ensure_ascii=False, indent=2))
 
+def stock(root="queue"):
+    """비축 현황(네트워크 없음): 예약일 순 목록, 오늘(UTC) 이후 남은 편수, 다음 빈 예약일."""
+    import datetime as dt
+    today = dt.datetime.now(dt.timezone.utc).date(); rows = []
+    for m in sorted(pathlib.Path(root).glob("*/meta.json")):
+        j = json.loads(m.read_text(encoding="utf-8")); pa = (j.get("youtube") or {}).get("publishAt")
+        if not (j.get("approved") and pa): continue
+        pub = published(m.parent)
+        rows.append(dict(item=m.parent.name, date=pa[:10], yt=(pub.get("youtube") or {}).get("id"),
+                         ig=bool(pub.get("instagram")), video=(m.parent / j.get("video", "video.mp4")).exists()))
+    rows.sort(key=lambda r: r["date"])
+    for r in rows: print(f"{r['date']}  {r['item']:<22} YT:{r['yt'] or '-':<12} IG:{'게시' if r['ig'] else '-'}")
+    future = [r for r in rows if r["date"] > today.isoformat()]
+    taken = {r["date"] for r in rows}; nxt = today + dt.timedelta(days=1)
+    while nxt.isoformat() in taken: nxt += dt.timedelta(days=1)
+    missing_yt = [r["item"] for r in rows if r["date"] >= today.isoformat() and not r["yt"]]
+    summary = dict(today=today.isoformat(), stock_after_today=len(future), next_free_date=nxt.isoformat(),
+                   needs_youtube_upload=missing_yt, needs_production=len(future) <= 5)
+    print(json.dumps(summary, ensure_ascii=False)); return summary
+
 def record(d, platform, info):
     p = d / "published.json"; j = json.loads(p.read_text()) if p.exists() else {}
     j[platform] = {**info, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
@@ -187,4 +216,5 @@ if __name__ == "__main__":
     elif cmd == "ig-refresh": ig_refresh()
     elif cmd == "ig-limit": ig_limit()
     elif cmd == "ig-whoami": ig_whoami()
+    elif cmd == "stock": stock(a[1] if len(a) > 1 else "queue")
     else: die(f"알 수 없는 명령 {cmd}")

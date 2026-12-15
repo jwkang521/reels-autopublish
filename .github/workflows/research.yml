@@ -1,0 +1,31 @@
+# 주제 조회수 조사(게시 없음): 최근 N개월 · 조회수 기준 이상 영상을 research/ 에 저장.
+# YT_API_KEY 비밀값이 있으면 YouTube Data API, 없으면 유튜브 페이지에서 정확한 조회수를 읽음.
+name: topic-research
+on:
+  workflow_dispatch:
+    inputs:
+      queries:   { description: "검색어(| 로 구분, 비우면 기본 목록)", required: false, default: "" }
+      months:    { description: "최근 몇 개월", required: false, default: "12" }
+      min_views: { description: "최소 조회수", required: false, default: "1000000" }
+permissions: { contents: write }
+concurrency: { group: repo-write, cancel-in-progress: false }
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    env: { YT_API_KEY: "${{ secrets.YT_API_KEY }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q requests
+      - name: Research
+        env: { Q: "${{ inputs.queries }}" }
+        run: |
+          D=$(date -u +%F)
+          IFS='|' read -ra QS <<< "$Q"
+          ARGS=(); [ -n "$Q" ] && ARGS=(--q "${QS[@]}")
+          python3 research.py --out "research/$D-${{ github.run_id }}.json" --months "${{ inputs.months }}" --min-views "${{ inputs.min_views }}" "${ARGS[@]}"
+          cp "research/$D-${{ github.run_id }}.json" research/latest.json
+      - name: Save
+        run: |
+          git config user.name reel-bot; git config user.email reel-bot@users.noreply.github.com
+          git add research; git commit -m "research $(date -u +%F)" || exit 0
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done

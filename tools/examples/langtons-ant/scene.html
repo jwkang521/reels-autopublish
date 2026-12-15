@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<!-- Langton's ant. All values (ant path, highway step, camera) come from data.json (physics.py + plan.py). -->
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const W=1080,H=1920, cv=document.getElementById('c'), ctx=cv.getContext('2d');
+const FONT='"Inter Display", Inter, sans-serif';
+const off=document.createElement('canvas'); off.width=W; off.height=H; const ox=off.getContext('2d');
+let D=null, PX, PY, HW; const CY=880;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), lerp=(a,b,t)=>a+(b-a)*t;
+const win=(t,a,b,fi=.35,fo=.35)=>(t<a||t>b)?0:Math.min(clamp((t-a)/fi,0,1),clamp((b-t)/fo,0,1));
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+function text(str,x,y,size,o={}){
+  ctx.save(); ctx.globalAlpha=o.alpha??1; ctx.font=`${o.weight||800} ${size}px ${FONT}`;
+  ctx.textAlign=o.align||'center'; ctx.textBaseline='middle';
+  if(o.spacing) ctx.letterSpacing=o.spacing;
+  ctx.lineWidth=size*0.12; ctx.strokeStyle='rgba(0,0,0,0.6)'; ctx.strokeText(str,x,y);
+  ctx.fillStyle=o.color||'#fff'; ctx.fillText(str,x,y); ctx.restore();
+}
+let grain=[];
+function initGrain(){const R=rng(11);for(let k=0;k<4;k++){const g=document.createElement('canvas');g.width=540;g.height=960;
+  const gx=g.getContext('2d'),im=gx.createImageData(540,960);
+  for(let i=0;i<im.data.length;i+=4){const v=R()*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}
+  gx.putImageData(im,0,0);grain.push(g);}}
+function finishFrame(t){
+  ctx.save();ctx.globalAlpha=0.05;ctx.globalCompositeOperation='overlay';ctx.drawImage(grain[Math.floor(t*30)%4],0,0,W,H);ctx.restore();
+  const v=ctx.createRadialGradient(W/2,H*0.47,H*0.25,W/2,H*0.47,H*0.78);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,0.6)');
+  ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+}
+window.setData=d=>{D=d;const p=d.pos;PX=new Int32Array(p.length/2);PY=new Int32Array(p.length/2);
+  for(let i=0;i<PX.length;i++){PX[i]=p[2*i];PY[i]=p[2*i+1];} HW=d.highway; initGrain(); window.ready=true;};
+
+// exact replay: returns Map key->birth step of currently filled cells
+function replay(n){
+  const m=new Map();
+  for(let s=0;s<n;s++){const k=PX[s]*65536+PY[s]; if(m.has(k)) m.delete(k); else m.set(k,s);}
+  return m;
+}
+function cellColor(born,n,rate){
+  // chaos: cool teal→blue by age; highway (born after HW): gold
+  const flash=Math.exp(-(n-born)/Math.max(1,rate*5));
+  let r,g,b;
+  if(born>=HW){ r=255;g=196;b=90; }
+  else { const a=born/HW; r=lerp(40,90,a); g=lerp(200,120,a); b=lerp(230,255,a); }
+  r=lerp(r,255,flash); g=lerp(g,255,flash); b=lerp(b,255,flash);
+  return `rgb(${r|0},${g|0},${b|0})`;
+}
+function fmt(n){return Math.floor(n).toLocaleString('en-US');}
+function ruleIcon(x,y,s,filled,active){
+  ctx.save(); ctx.lineWidth=4; ctx.strokeStyle=active?'#fff':'rgba(255,255,255,0.7)';
+  ctx.fillStyle=filled?'rgb(60,180,240)':'rgba(255,255,255,0.04)';
+  ctx.fillRect(x-s/2,y-s/2,s,s); ctx.strokeRect(x-s/2,y-s/2,s,s); ctx.restore();
+}
+window.render=function(t){
+  const F=D.step.length, fi=Math.min(F-1,Math.round(t*D.fps));
+  const sf=D.step[fi], n=Math.floor(sf), frac=sf-n;
+  const rate=fi>0?D.step[fi]-D.step[fi-1]:D.step[1]-D.step[0];
+  const rot=D.rot[fi], sc=D.sc[fi], cx=D.cx[fi], cy=D.cy[fi];
+  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#04060b'; ctx.fillRect(0,0,W,H);
+  const cells=replay(n);
+  const T=()=>{ctx.translate(W/2,CY);ctx.rotate(rot);ctx.scale(sc,sc);ctx.translate(-cx,-cy);};
+  // faint grid when zoomed in
+  const ga=clamp((sc-10)/30,0,1)*0.22;
+  if(ga>0){ ctx.save(); T(); ctx.strokeStyle=`rgba(120,160,200,${ga})`; ctx.lineWidth=1.2/sc; const R=Math.ceil(1300/sc);
+    ctx.beginPath(); for(let k=-R;k<=R;k++){const gx=Math.round(cx)+k+0.5,gy=Math.round(cy)+k+0.5;
+      ctx.moveTo(gx,cy-R);ctx.lineTo(gx,cy+R);ctx.moveTo(cx-R,gy);ctx.lineTo(cx+R,gy);} ctx.stroke(); ctx.restore(); }
+  // cells to offscreen
+  ox.setTransform(1,0,0,1,0,0); ox.clearRect(0,0,W,H);
+  ox.translate(W/2,CY); ox.rotate(rot); ox.scale(sc,sc); ox.translate(-cx,-cy);
+  const gap=sc>12?0.09:0.0;
+  for(const [k,born] of cells){ const x=Math.round(k/65536), y=k-x*65536;
+    ox.fillStyle=cellColor(born,n,rate); ox.fillRect(x-0.5+gap,y-0.5+gap,1-2*gap,1-2*gap); }
+  // bloom + crisp
+  ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.55; ctx.filter='blur(18px)'; ctx.drawImage(off,0,0); ctx.filter='none'; ctx.restore();
+  ctx.drawImage(off,0,0);
+  // ant
+  let ax=PX[n], ay=PY[n];
+  if(rate<0.6){ ax=lerp(PX[n],PX[n+1],frac); ay=lerp(PY[n],PY[n+1],frac); }
+  ctx.save(); T();
+  const ar=Math.max(0.42, 9/sc);
+  const gr=ctx.createRadialGradient(ax,ay,0,ax,ay,ar*3.2); gr.addColorStop(0,'rgba(255,90,70,0.9)'); gr.addColorStop(1,'rgba(255,60,40,0)');
+  ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(ax,ay,ar*3.2,0,7); ctx.fill();
+  ctx.fillStyle='#fff3ea'; ctx.beginPath(); ctx.arc(ax,ay,ar*0.55,0,7); ctx.fill();
+  ctx.restore();
+
+  // ---------- captions ----------
+  const top=300;
+  // rules (0–4.6s)
+  const ra=win(t,-1,4.6,.3,.4);
+  if(ra>0){
+    text('1 ANT. 2 RULES.',W/2,top,84,{alpha:ra,spacing:'2px'});
+    const under=cells.has(PX[n]*65536+PY[n]); const act=rate<0.5;
+    ctx.save(); ctx.globalAlpha=ra;
+    ruleIcon(250,top+120,52,false,act&&!under); text('→  turn RIGHT',300,top+120,50,{align:'left',weight:act&&!under?800:600,color:act&&!under?'#fff':'rgba(255,255,255,0.75)'});
+    ruleIcon(250,top+200,52,true,act&&under);   text('→  turn LEFT',300,top+200,50,{align:'left',weight:act&&under?800:600,color:act&&under?'#fff':'rgba(255,255,255,0.75)'});
+    ctx.restore();
+    text('then flip the square, step forward',W/2,top+275,36,{alpha:ra*0.8,weight:500});
+  }
+  text('What does it draw',W/2,top,74,{alpha:win(t,4.9,8.4)});
+  text('after 10,000 steps?',W/2,top+86,74,{alpha:win(t,5.1,8.4),color:'#9fe3ff'});
+  text('Pure chaos.',W/2,top,78,{alpha:win(t,8.7,11.0)});
+  text('Still chaos…',W/2,top,78,{alpha:win(t,11.2,13.2)});
+  text('Then, at step 9,977…',W/2,top,74,{alpha:win(t,13.4,15.4),color:'#ffd27a'});
+  text('it builds a highway.',W/2,top,78,{alpha:win(t,15.6,19.0),color:'#ffd27a'});
+  text('…and never stops.',W/2,top,78,{alpha:win(t,19.2,21.4)});
+  text('Every start tested ends here.',W/2,top,60,{alpha:win(t,21.6,23.6)});
+  text('No one can prove why.',W/2,top+78,60,{alpha:win(t,21.8,23.6),color:'#9fe3ff'});
+  // HUD counter
+  const hw=n>=HW; const hud=1440;
+  text('STEP',W/2,hud-62,30,{weight:600,color:'rgba(255,255,255,0.6)',spacing:'6px'});
+  text(fmt(n),W/2,hud,88,{color:hw?'#ffd27a':'#fff'});
+  // fade to black for loop
+  const fo=clamp((t-23.2)/0.8,0,1); if(fo>0){ctx.fillStyle=`rgba(0,0,0,${fo})`;ctx.fillRect(0,0,W,H);}
+  finishFrame(t);
+};
+</script></body></html>

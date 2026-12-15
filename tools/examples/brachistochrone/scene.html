@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// ---------- setup ----------
+const W=1080,H=1920;
+const cv=document.getElementById('c'); const ctx=cv.getContext('2d');
+let D=null; // physics data injected
+const FONT='"Inter Display", Inter, sans-serif';
+const SLOW=7, TSLOW=4;           // slow-motion factors (race, tautochrone)
+const T_GO=1.5;                  // gate release
+const T_TAUT=15.0;               // tautochrone release
+const T_END=21.5;
+const BALL_R=0.034;
+const LANES={line:{z:0.22,col:[255,72,72],name:'STRAIGHT'},
+             dive:{z:-0.22,col:[64,214,255],name:'STEEP'},
+             cycloid:{z:0.0,col:[255,196,58],name:'CURVE'}};
+const ORDER=['line','dive','cycloid'];   // HUD order
+const DRAW_ORDER=['dive','cycloid','line']; // back to front
+const BOWL_Y=-1.45;
+const TAUT=[{th:0.55,lane:'dive'},{th:1.35,lane:'cycloid'},{th:2.15,lane:'line'}];
+
+function clamp(x,a,b){return Math.max(a,Math.min(b,x));}
+function lerp(a,b,t){return a+(b-a)*t;}
+function ease(t){t=clamp(t,0,1);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;}
+function easeOut(t){t=clamp(t,0,1);return 1-Math.pow(1-t,3);}
+function win(t,a,b,fi=0.3,fo=0.3){ if(t<a||t>b) return 0; return Math.min(clamp((t-a)/fi,0,1),clamp((b-t)/fo,0,1)); }
+function rgba(c,a){return `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;}
+function mix(c1,c2,t){return [lerp(c1[0],c2[0],t),lerp(c1[1],c2[1],t),lerp(c1[2],c2[2],t)];}
+// seeded rng
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+
+// ---------- camera ----------
+const P0={tx:0.04,ty:0.0,tz:0,d:3.75,yaw:-0.22,pitch:0.30,fov:34};
+const KEYS=[
+ [0.0, P0],
+ [1.5, {tx:0.04,ty:-0.02,tz:0,d:3.5,yaw:-0.18,pitch:0.28,fov:34}],
+ [4.3, {tx:0.10,ty:-0.06,tz:0,d:3.0,yaw:-0.10,pitch:0.24,fov:34}],
+ [5.9, {tx:0.42,ty:-0.20,tz:0,d:1.65,yaw:0.36,pitch:0.22,fov:34}],
+ [7.5, {tx:0.42,ty:-0.20,tz:0,d:1.8,yaw:0.42,pitch:0.22,fov:34}],
+ [9.0, {tx:0.04,ty:0.0,tz:0,d:3.8,yaw:0.0,pitch:0.05,fov:34}],
+ [13.0,{tx:0.04,ty:0.0,tz:0,d:3.6,yaw:0.0,pitch:0.05,fov:34}],
+ [14.6,{tx:0.0,ty:BOWL_Y+0.0,tz:0,d:5.5,yaw:-0.14,pitch:0.20,fov:34}],
+ [19.2,{tx:0.0,ty:BOWL_Y+0.0,tz:0,d:5.1,yaw:0.10,pitch:0.18,fov:34}],
+ [20.7, P0],
+ [T_END, P0],
+];
+function camAt(t){
+  let i=0; while(i<KEYS.length-2 && t>KEYS[i+1][0]) i++;
+  const [ta,a]=KEYS[i],[tb,b]=KEYS[i+1];
+  const u=ease((t-ta)/(tb-ta));
+  const c={}; for(const k in a) c[k]=lerp(a[k],b[k],u);
+  // subtle handheld drift
+  c.yaw+=0.006*Math.sin(t*0.9)+0.003*Math.sin(t*2.3);
+  c.pitch+=0.004*Math.sin(t*1.3+1);
+  return c;
+}
+let CAM;
+function setCam(c,shake){
+  const cp=Math.cos(c.pitch), pos=[c.tx+c.d*Math.sin(c.yaw)*cp, c.ty+c.d*Math.sin(c.pitch), c.tz+c.d*Math.cos(c.yaw)*cp];
+  let f=[c.tx-pos[0],c.ty-pos[1],c.tz-pos[2]]; let n=Math.hypot(...f); f=f.map(v=>v/n);
+  let r=[f[1]*0-f[2]*1, f[2]*0-f[0]*0, f[0]*1-f[1]*0]; // f x up(0,1,0)
+  n=Math.hypot(...r); r=r.map(v=>v/n);
+  const u=[r[1]*f[2]-r[2]*f[1], r[2]*f[0]-r[0]*f[2], r[0]*f[1]-r[1]*f[0]];
+  CAM={pos,f,r,u,focal:(H/2)/Math.tan(c.fov*Math.PI/360),sx:shake?shake[0]:0,sy:shake?shake[1]:0};
+}
+function proj(p){
+  const d=[p[0]-CAM.pos[0],p[1]-CAM.pos[1],p[2]-CAM.pos[2]];
+  const xc=d[0]*CAM.r[0]+d[1]*CAM.r[1]+d[2]*CAM.r[2];
+  const yc=d[0]*CAM.u[0]+d[1]*CAM.u[1]+d[2]*CAM.u[2];
+  const zc=d[0]*CAM.f[0]+d[1]*CAM.f[1]+d[2]*CAM.f[2];
+  return [W/2+CAM.focal*xc/zc+CAM.sx, H*0.47-CAM.focal*yc/zc+CAM.sy, zc];
+}
+// physics coords -> world
+function rw(x,y,z){return [x-0.5, -y+0.26, z];}
+function bw(x,y,z){return [x-Math.PI*D.R, -y+0.26+BOWL_Y, z];}
+
+// ---------- path helpers ----------
+function interpT(path,tr){ // real time -> {x,y,tx,ty,s,v}
+  const t=path.t, n=t.length;
+  if(tr<=0) tr=0;
+  if(tr>=path.T){ return null; }
+  let lo=0,hi=n-1; while(hi-lo>1){const m=(lo+hi)>>1; if(t[m]<=tr) lo=m; else hi=m;}
+  const u=(tr-t[lo])/(t[hi]-t[lo]);
+  const a=path.pts[lo],b=path.pts[hi];
+  const x=lerp(a[0],b[0],u),y=lerp(a[1],b[1],u);
+  let dx=b[0]-a[0],dy=b[1]-a[1]; const l=Math.hypot(dx,dy)||1;
+  return {x,y,tx:dx/l,ty:dy/l,s:lerp(path.s[lo],path.s[hi],u),v:Math.sqrt(2*D.g*D.K*Math.max(y,0))};
+}
+function ballPos(key,tr){ // returns physics [x,y] of ball centre incl. runout
+  const p=D.paths[key];
+  if(tr<=0){ const a=p.pts[0],b=p.pts[6]; const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
+    return [a[0]+dy/l*BALL_R, a[1]-dx/l*BALL_R, 0]; }
+  const q=interpT(p,tr);
+  if(q) return [q.x+q.ty*BALL_R, q.y-q.tx*BALL_R, q.s];
+  // run-out: flat deceleration after B
+  const vB=Math.sqrt(2*D.g*D.K*D.Y), tau=0.09, dt=tr-p.T;
+  const dx=vB*tau*(1-Math.exp(-dt/tau));
+  return [D.X+dx, D.Y-BALL_R, p.L+dx];
+}
+
+// ---------- precomputed assets ----------
+let grain=[], dust=[];
+function initAssets(){
+  for(let k=0;k<4;k++){const g=document.createElement('canvas');g.width=540;g.height=960;const gx=g.getContext('2d');
+    const im=gx.createImageData(540,960);const R=rng(77+k);
+    for(let i=0;i<im.data.length;i+=4){const v=(R()*255)|0;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}
+    gx.putImageData(im,0,0);grain.push(g);}
+  const R=rng(9);
+  for(let i=0;i<140;i++) dust.push({x:R()*W,y:R()*H,z:0.3+R()*1.2,s:0.6+R()*2.2,ph:R()*6.28,sp:0.2+R()*0.6});
+}
+
+// ---------- drawing primitives ----------
+function strokeWorldPath(pts3,width,style,blur,blurCol,alpha=1){
+  ctx.save(); ctx.globalAlpha=alpha;
+  ctx.beginPath();
+  let zs=0;
+  pts3.forEach((p,i)=>{const q=proj(p); zs+=q[2]; if(i===0) ctx.moveTo(q[0],q[1]); else ctx.lineTo(q[0],q[1]);});
+  const z=zs/pts3.length;
+  ctx.lineWidth=width*CAM.focal/z; ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.strokeStyle=style; if(blur){ctx.shadowBlur=blur;ctx.shadowColor=blurCol;}
+  ctx.stroke(); ctx.restore();
+}
+function trackPts(key,mapf,step=6,extra=true){
+  const p=D.paths[key]; const z=LANES[key].z; const out=[];
+  for(let i=0;i<p.pts.length;i+=step) out.push(mapf(p.pts[i][0],p.pts[i][1],z));
+  const last=p.pts[p.pts.length-1]; out.push(mapf(last[0],last[1],z));
+  if(extra) out.push(mapf(D.X+0.22,D.Y,z));
+  return out;
+}
+function drawTrack(key,alpha,mapf){
+  const c=LANES[key].col; const pts=trackPts(key,mapf);
+  // under-glow
+  strokeWorldPath(pts,0.030,rgba(c,0.10),60,rgba(c,0.9),alpha);
+  // body (dark metal channel)
+  strokeWorldPath(pts,0.020,'rgba(14,18,30,0.95)',0,null,alpha);
+  // coloured neon rail
+  strokeWorldPath(pts,0.007,rgba(mix(c,[255,255,255],0.15),1),22,rgba(c,1),alpha);
+  // specular core
+  strokeWorldPath(pts,0.0025,'rgba(255,255,255,0.85)',0,null,alpha*0.9);
+}
+function drawSupports(key,alpha,mapf,floorY){
+  const p=D.paths[key]; const z=LANES[key].z;
+  ctx.save(); ctx.globalAlpha=alpha*0.55; ctx.strokeStyle='rgba(120,140,170,0.35)';
+  for(let k=1;k<=5;k++){
+    const xt=k*D.X/6; // find point with x close
+    let best=0,bd=9; for(let i=0;i<p.pts.length;i+=5){const d=Math.abs(p.pts[i][0]-xt); if(d<bd){bd=d;best=i;}}
+    const a=mapf(p.pts[best][0],p.pts[best][1]+0.012,z); const b=[a[0],floorY,a[2]];
+    const A=proj(a),B=proj(b); ctx.lineWidth=0.006*CAM.focal/A[2];
+    ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawBall(world,col,alpha,spin,scale=1){
+  const q=proj(world); const r=BALL_R*scale*CAM.focal/q[2];
+  ctx.save(); ctx.globalAlpha=alpha;
+  // glow
+  ctx.shadowBlur=r*2.2; ctx.shadowColor=rgba(col,0.9);
+  const g=ctx.createRadialGradient(q[0]-r*0.38,q[1]-r*0.42,r*0.05,q[0],q[1],r);
+  g.addColorStop(0,'rgba(255,255,255,1)');
+  g.addColorStop(0.18,rgba(mix(col,[255,255,255],0.55),1));
+  g.addColorStop(0.62,rgba(col,1));
+  g.addColorStop(1,rgba(mix(col,[0,0,0],0.65),1));
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(q[0],q[1],r,0,Math.PI*2); ctx.fill();
+  ctx.shadowBlur=0;
+  // rolling band
+  ctx.save(); ctx.beginPath(); ctx.arc(q[0],q[1],r,0,Math.PI*2); ctx.clip();
+  ctx.translate(q[0],q[1]); ctx.rotate(spin);
+  ctx.strokeStyle='rgba(255,255,255,0.28)'; ctx.lineWidth=r*0.16;
+  ctx.beginPath(); ctx.ellipse(0,0,r*0.35,r*1.05,0,0,Math.PI*2); ctx.stroke();
+  ctx.restore();
+  // rim light
+  ctx.strokeStyle=rgba(mix(col,[255,255,255],0.6),0.5); ctx.lineWidth=Math.max(1,r*0.06);
+  ctx.beginPath(); ctx.arc(q[0],q[1],r*0.97,Math.PI*0.1,Math.PI*0.9); ctx.stroke();
+  ctx.restore();
+  return q;
+}
+function drawTrail(points3,col,alpha){
+  if(points3.length<2) return;
+  const P=points3.map(proj);
+  ctx.save(); ctx.lineCap='round'; ctx.globalCompositeOperation='lighter';
+  for(let i=1;i<P.length;i++){
+    const f=i/(P.length-1);
+    ctx.strokeStyle=rgba(col,alpha*f*0.55);
+    ctx.lineWidth=BALL_R*CAM.focal/P[i][2]*1.6*f;
+    ctx.beginPath();ctx.moveTo(P[i-1][0],P[i-1][1]);ctx.lineTo(P[i][0],P[i][1]);ctx.stroke();
+  }
+  ctx.restore();
+}
+function floorGrid(yW,alpha,cx,cz){
+  ctx.save(); ctx.globalAlpha=alpha;
+  for(let i=-10;i<=10;i++){
+    const x=cx+i*0.2;
+    const a=proj([x,yW,cz-2.5]),b=proj([x,yW,cz+1.2]);
+    const g=ctx.createLinearGradient(a[0],a[1],b[0],b[1]);
+    g.addColorStop(0,'rgba(80,140,200,0)');g.addColorStop(0.6,'rgba(80,140,200,0.16)');g.addColorStop(1,'rgba(80,140,200,0)');
+    ctx.strokeStyle=g;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+  }
+  for(let j=-12;j<=6;j++){
+    const z=cz+j*0.2; const a=proj([cx-2,yW,z]),b=proj([cx+2,yW,z]);
+    const fade=Math.max(0,1-Math.abs(j+3)/10);
+    ctx.strokeStyle=`rgba(80,140,200,${0.13*fade})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+  }
+  // light pool
+  const c=proj([cx,yW,cz]); const rr=1.1*CAM.focal/c[2];
+  const g=ctx.createRadialGradient(c[0],c[1],0,c[0],c[1],rr);
+  g.addColorStop(0,'rgba(90,150,255,0.16)');g.addColorStop(1,'rgba(90,150,255,0)');
+  ctx.fillStyle=g;ctx.save();ctx.translate(c[0],c[1]);ctx.scale(1,0.35);ctx.translate(-c[0],-c[1]);
+  ctx.beginPath();ctx.arc(c[0],c[1],rr,0,Math.PI*2);ctx.fill();ctx.restore();
+  ctx.restore();
+}
+function text(str,x,y,size,opts={}){
+  ctx.save();
+  ctx.font=`${opts.weight||800} ${size}px ${FONT}`;
+  ctx.textAlign=opts.align||'center'; ctx.textBaseline='middle';
+  ctx.globalAlpha=opts.alpha??1;
+  if('ls' in opts) ctx.letterSpacing=opts.ls+'px';
+  if(opts.glow){ctx.shadowBlur=opts.glow;ctx.shadowColor=opts.glowCol||'rgba(255,255,255,0.6)';}
+  ctx.fillStyle=opts.col||'#fff'; ctx.fillText(str,x,y);
+  ctx.restore();
+}
+function digits(str,x,y,size,col,alpha,align='right'){ // tabular digits
+  ctx.save(); ctx.font=`700 ${size}px ${FONT}`; ctx.textBaseline='middle'; ctx.textAlign='center';
+  ctx.globalAlpha=alpha; ctx.fillStyle=col;
+  const cw=size*0.62; let total=0; for(const ch of str) total+= (ch==='.'||ch===' ')?cw*0.5:cw;
+  let cx= align==='right'? x-total : x-total/2;
+  for(const ch of str){const w=(ch==='.'||ch===' ')?cw*0.5:cw; ctx.fillText(ch,cx+w/2,y); cx+=w;}
+  ctx.restore();
+}
+
+// ---------- background ----------
+function background(t){
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#03050b');g.addColorStop(0.45,'#071426');g.addColorStop(1,'#020308');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // volumetric beam
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  const bx=W*0.5+60*Math.sin(t*0.2);
+  const bg=ctx.createLinearGradient(0,0,0,H*0.8);
+  bg.addColorStop(0,'rgba(120,170,255,0.20)');bg.addColorStop(1,'rgba(120,170,255,0)');
+  ctx.fillStyle=bg;ctx.beginPath();ctx.moveTo(bx-90,0);ctx.lineTo(bx+90,0);ctx.lineTo(bx+620,H*0.8);ctx.lineTo(bx-620,H*0.8);ctx.closePath();ctx.fill();
+  const og=ctx.createRadialGradient(W*0.85,H*0.25,0,W*0.85,H*0.25,700);
+  og.addColorStop(0,'rgba(255,120,40,0.10)');og.addColorStop(1,'rgba(255,120,40,0)');
+  ctx.fillStyle=og;ctx.fillRect(0,0,W,H);
+  ctx.restore();
+}
+function particles(t){
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  const yawOff=(CAM?CAM.f[0]:0)*600;
+  for(const d of dust){
+    let x=(d.x+yawOff*d.z+Math.sin(t*d.sp+d.ph)*30)%W; if(x<0)x+=W;
+    let y=(d.y-t*14*d.sp*d.z)%H; if(y<0)y+=H;
+    const a=0.10+0.25*(0.5+0.5*Math.sin(t*1.7+d.ph));
+    ctx.fillStyle=`rgba(170,205,255,${a*Math.min(1,d.z)})`;
+    ctx.beginPath();ctx.arc(x,y,d.s*d.z,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+}
+function post(t,flash){
+  // vignette
+  const v=ctx.createRadialGradient(W/2,H*0.48,H*0.25,W/2,H*0.48,H*0.75);
+  v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,0.78)');
+  ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+  // letterbox-ish top/bottom fade
+  if(flash>0){ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,220,140,${flash*0.18})`;ctx.fillRect(0,0,W,H);ctx.restore();}
+  // grain
+  ctx.save();ctx.globalAlpha=0.07;ctx.globalCompositeOperation='overlay';
+  ctx.drawImage(grain[Math.floor(t*30)%4],0,0,W,H);ctx.restore();
+}
+
+// ---------- scene state ----------
+function raceReal(t){ return (t-T_GO)/SLOW; }   // real seconds since release
+function fmt(x){return x.toFixed(3);}
+
+function drawRaceScene(t,alpha){
+  if(alpha<=0) return;
+  const floorY=-D.Y-0.12+0.26;
+  floorGrid(floorY,alpha,0.0,0.0);
+  // reveal mode dims non-cycloid tracks
+  const rev=clamp((t-9.2)/0.6,0,1)*(1-clamp((t-13.4)/0.5,0,1));
+  const tr=raceReal(t);
+  const resetBalls = t>19.6; // balls back at start for loop
+  for(const key of DRAW_ORDER){
+    const dim = key==='cycloid'?1:(1-0.8*rev);
+    drawSupports(key,alpha*dim,rw,floorY);
+    drawTrack(key,alpha*dim,rw);
+  }
+  // gate
+  const gateUp=easeOut((t-T_GO)/0.25);
+  const showGate = t<T_GO+0.4 || resetBalls;
+  if(showGate){
+    const lift = resetBalls?0:gateUp;
+    const a=proj(rw(0.075,0.02-lift*0.25,0.26)), b=proj(rw(0.075,0.02-lift*0.25,-0.26));
+    ctx.save();ctx.globalAlpha=alpha*(1-lift)*(resetBalls?clamp((t-19.6)/0.6,0,1):1);
+    ctx.strokeStyle='rgba(255,255,255,0.95)';ctx.lineWidth=0.012*CAM.focal/a[2];ctx.lineCap='round';
+    ctx.shadowBlur=30;ctx.shadowColor='rgba(180,220,255,1)';
+    ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.restore();
+  }
+  // finish beams
+  for(const key of DRAW_ORDER){
+    const c=LANES[key].col, z=LANES[key].z;
+    const T=D.paths[key].T, arrived = tr>=T && !resetBalls && t<14;
+    const flashA = arrived? Math.exp(-(tr-T)*SLOW*2.2):0;
+    const a=proj(rw(D.X,D.Y+0.02,z)), b=proj(rw(D.X,D.Y-0.30,z));
+    ctx.save();ctx.globalAlpha=alpha*(1-0.85*rev);ctx.lineCap='round';
+    ctx.strokeStyle=rgba(arrived?c:[200,220,255],0.25+0.75*flashA);
+    ctx.lineWidth=(0.004+0.01*flashA)*CAM.focal/a[2];ctx.shadowBlur=20+60*flashA;ctx.shadowColor=rgba(c,1);
+    ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.restore();
+  }
+  // balls
+  const ballA = resetBalls? clamp((t-19.6)/0.6,0,1) : (t>13.6? 1-clamp((t-13.6)/0.6,0,1):1);
+  for(const key of DRAW_ORDER){
+    const c=LANES[key].col, z=LANES[key].z;
+    const trr = resetBalls||t<T_GO ? 0 : tr;
+    // trail
+    if(trr>0){
+      const pts=[]; for(let k=12;k>=0;k--){const tt=trr-k*0.004; if(tt<0) continue; const b=ballPos(key,tt); pts.push(rw(b[0],b[1],z));}
+      drawTrail(pts,c,alpha*ballA);
+    }
+    const b=ballPos(key,trr);
+    let jitter=[0,0];
+    const holding = t<T_GO || resetBalls;
+    const w=rw(b[0],b[1],z);
+    if(holding){ const tt=resetBalls? t: t; w[0]+=0.0016*Math.sin(tt*53+z*40); w[1]+=0.0012*Math.sin(tt*71+z*13);}
+    // reflection on floor
+    const rf=[w[0],2*floorY-w[1],w[2]];
+    drawBall(w,c,alpha*ballA,b[2]/BALL_R);
+  }
+  // rolling circle reveal (cycloid generation)
+  if(rev>0){
+    const u=ease((t-9.8)/2.6); const th=u*D.TH; const R=D.R; const z=0.0;
+    // roof line
+    const r0=proj(rw(0,0,z)), r1=proj(rw(D.X+0.05,0,z));
+    ctx.save();ctx.globalAlpha=alpha*rev;
+    ctx.strokeStyle='rgba(255,255,255,0.35)';ctx.setLineDash([10,10]);ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(r0[0],r0[1]);ctx.lineTo(r1[0],r1[1]);ctx.stroke();ctx.setLineDash([]);
+    // traced curve
+    ctx.beginPath();
+    for(let k=0;k<=80;k++){const a=th*k/80; const p=proj(rw(R*(a-Math.sin(a)),R*(1-Math.cos(a)),z)); if(k===0)ctx.moveTo(p[0],p[1]); else ctx.lineTo(p[0],p[1]);}
+    ctx.strokeStyle='rgba(255,236,170,1)';ctx.lineWidth=7;ctx.shadowBlur=40;ctx.shadowColor='rgba(255,196,58,1)';ctx.stroke();ctx.shadowBlur=0;
+    // wheel
+    const cx=R*th, cy=R; const C=proj(rw(cx,cy,z)); const rpx=R*CAM.focal/C[2];
+    ctx.strokeStyle='rgba(255,255,255,0.85)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(C[0],C[1],rpx,0,Math.PI*2);ctx.stroke();
+    // spokes
+    for(let k=0;k<6;k++){const a=-th+k*Math.PI/3; ctx.strokeStyle='rgba(255,255,255,0.25)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(C[0],C[1]);ctx.lineTo(C[0]+rpx*Math.sin(a),C[1]+rpx*Math.cos(a));ctx.stroke();}
+    const Pp=proj(rw(R*(th-Math.sin(th)),R*(1-Math.cos(th)),z));
+    ctx.strokeStyle='rgba(255,220,120,0.9)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(C[0],C[1]);ctx.lineTo(Pp[0],Pp[1]);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.shadowBlur=30;ctx.shadowColor='rgba(255,210,90,1)';ctx.beginPath();ctx.arc(Pp[0],Pp[1],10,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+}
+
+function tautState(i,t){ // returns {theta, sigma, done}
+  const R=D.R, w=Math.sqrt(D.g*D.K/(4*R));
+  const th0=TAUT[i].th; const s0=4*R*Math.cos(th0/2);
+  const tr=Math.max(0,(t-T_TAUT)/TSLOW);
+  const sig=s0*Math.cos(w*tr);
+  const th=2*Math.acos(clamp(sig/(4*R),-1,1));
+  return {th,tr,s0};
+}
+function drawBowlScene(t,alpha){
+  if(alpha<=0) return;
+  const R=D.R; const floorY=BOWL_Y+0.26-2*R-0.12;
+  floorGrid(floorY,alpha,0,0);
+  const lanes=['dive','cycloid','line'];
+  for(const key of DRAW_ORDER){
+    const c=LANES[key].col, z=LANES[key].z; const pts=[];
+    for(let k=0;k<=160;k++){const a=2*Math.PI*k/160; pts.push(bw(R*(a-Math.sin(a)),R*(1-Math.cos(a)),z));}
+    strokeWorldPath(pts,0.030,rgba(c,0.10),60,rgba(c,0.9),alpha);
+    strokeWorldPath(pts,0.020,'rgba(14,18,30,0.95)',0,null,alpha);
+    strokeWorldPath(pts,0.007,rgba(mix(c,[255,255,255],0.15),1),22,rgba(c,1),alpha);
+    strokeWorldPath(pts,0.0025,'rgba(255,255,255,0.85)',0,null,alpha*0.9);
+  }
+  // bottom marker plane
+  const meetT=T_TAUT+TSLOW*Math.PI*Math.sqrt(R/(D.g*D.K));
+  const fl=Math.exp(-Math.max(0,t-meetT)*1.8)*(t>=meetT?1:0);
+  {const a=proj(bw(Math.PI*R,2*R+0.02,0.3)),b=proj(bw(Math.PI*R,2*R+0.02,-0.3));
+   const a2=proj(bw(Math.PI*R,2*R-0.5,0)),b2=proj(bw(Math.PI*R,2*R+0.02,0));
+   ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=`rgba(255,230,160,${0.25+0.75*fl})`;ctx.lineWidth=3+6*fl;ctx.shadowBlur=20+60*fl;ctx.shadowColor='rgba(255,200,80,1)';
+   ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+   ctx.setLineDash([8,12]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a2[0],a2[1]);ctx.lineTo(b2[0],b2[1]);ctx.stroke();ctx.restore();}
+  for(const key of DRAW_ORDER){
+    const i=TAUT.findIndex(q=>q.lane===key); const c=LANES[key].col, z=LANES[key].z;
+    const st=tautState(i,t);
+    const pos=(th)=>{const x=R*(th-Math.sin(th)), y=R*(1-Math.cos(th)); const tx=1-Math.cos(th), ty=Math.sin(th); const l=Math.hypot(tx,ty)||1; return bw(x+ (ty/l)*BALL_R, y-(tx/l)*BALL_R, z);};
+    // trail
+    if(st.tr>0){const pts=[];const w=Math.sqrt(D.g*D.K/(4*R));for(let k=12;k>=0;k--){const tt=st.tr-k*0.004;if(tt<0)continue;const sg=st.s0*Math.cos(w*tt);pts.push(pos(2*Math.acos(clamp(sg/(4*R),-1,1))));}drawTrail(pts,c,alpha);}
+    const p=pos(st.th);
+    if(t<T_TAUT){p[0]+=0.0015*Math.sin(t*61+z*30);}
+    drawBall(p,c,alpha,st.th*R/BALL_R*2);
+    // start height tick
+    const h0=proj(bw(R*(TAUT[i].th-Math.sin(TAUT[i].th)),R*(1-Math.cos(TAUT[i].th)),z));
+    ctx.save();ctx.globalAlpha=alpha*0.6;ctx.fillStyle=rgba(c,1);ctx.beginPath();ctx.arc(h0[0],h0[1],5,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+}
+
+// ---------- HUD ----------
+function hudRace(t,alpha){
+  if(alpha<=0) return;
+  const tr=raceReal(t); const y0=1390, dy=92, x0=150, x1=W-150;
+  const T={}; ORDER.forEach(k=>T[k]=D.paths[k].T);
+  const ranks=[...ORDER].sort((a,b)=>T[a]-T[b]);
+  ORDER.forEach((key,i)=>{
+    const y=y0+i*dy, c=LANES[key].col;
+    const done = tr>=T[key];
+    const rank=ranks.indexOf(key);
+    const hl = done && rank===0 ? 1:0;
+    // pill
+    ctx.save();ctx.globalAlpha=alpha;
+    ctx.fillStyle=hl?'rgba(255,196,58,0.16)':'rgba(255,255,255,0.05)';
+    ctx.strokeStyle=hl?'rgba(255,196,58,0.8)':'rgba(255,255,255,0.10)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect(x0-40,y-36,x1-x0+80,72,36);ctx.fill();ctx.stroke();
+    ctx.fillStyle=rgba(c,1);ctx.shadowBlur=18;ctx.shadowColor=rgba(c,1);ctx.beginPath();ctx.arc(x0,y,13,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    text(LANES[key].name,x0+34,y,34,{align:'left',weight:700,alpha:alpha,ls:3,col:'rgba(255,255,255,0.92)'});
+    if(t<T_GO){
+      digits(D.paths[key].L.toFixed(2)+' m',x1+10,y,38,'rgba(255,255,255,0.75)',alpha);
+    }else{
+      const shown=Math.min(Math.max(tr,0),T[key]);
+      digits(fmt(shown)+' s',x1+10,y,40,done?rgba(mix(c,[255,255,255],0.35),1):'#fff',alpha);
+      if(done){ const ta=clamp((tr-T[key])*SLOW/0.25,0,1);
+        text(['1ST','2ND','3RD'][rank],x0+300,y,30,{align:'left',weight:800,alpha:alpha*ta,col:rank===0?'#ffc53a':'rgba(255,255,255,0.55)',ls:2});}
+    }
+  });
+}
+function hudTaut(t,alpha){
+  if(alpha<=0) return;
+  const R=D.R; const meet=Math.PI*Math.sqrt(R/(D.g*D.K)); const tr=(t-T_TAUT)/TSLOW;
+  const y0=1390, dy=92, x0=150, x1=W-150;
+  TAUT.forEach((q,i)=>{
+    const key=q.lane,c=LANES[key].col,y=y0+i*dy; const h=R*(1+Math.cos(q.th))*100;
+    const done=tr>=meet;
+    ctx.save();ctx.globalAlpha=alpha;
+    ctx.fillStyle=done?'rgba(255,196,58,0.14)':'rgba(255,255,255,0.05)';ctx.strokeStyle=done?'rgba(255,196,58,0.7)':'rgba(255,255,255,0.10)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect(x0-40,y-36,x1-x0+80,72,36);ctx.fill();ctx.stroke();
+    ctx.fillStyle=rgba(c,1);ctx.shadowBlur=18;ctx.shadowColor=rgba(c,1);ctx.beginPath();ctx.arc(x0,y,13,0,Math.PI*2);ctx.fill();ctx.restore();
+    text('DROP',x0+34,y,30,{align:'left',weight:700,alpha:alpha*0.6,ls:3});
+    digits(h.toFixed(0)+' cm',x0+330,y,38,'rgba(255,255,255,0.9)',alpha);
+    digits(fmt(clamp(tr,0,meet))+' s',x1+10,y,40,done?'#ffd77a':'#fff',alpha);
+  });
+}
+
+// ---------- main render ----------
+function render(t){
+  // camera shake on win
+  const win1=T_GO+SLOW*D.paths.cycloid.T;
+  const sh=Math.exp(-Math.max(0,t-win1)*6)*(t>=win1?1:0);
+  const shake=[sh*7*Math.sin(t*90),sh*7*Math.cos(t*77)];
+  setCam(camAt(t),shake);
+  background(t); particles(t);
+  // scene blend: race visible except during bowl section
+  const bowlA = clamp((t-13.6)/0.9,0,1)*(1-clamp((t-19.3)/0.8,0,1));
+  const raceA = 1-bowlA;
+  drawRaceScene(t,raceA);
+  drawBowlScene(t,bowlA);
+  // ---------- titles ----------
+  const TY=330;
+  // Q (start + loop end)
+  const qa=Math.max(t<T_GO+0.6?1-clamp((t-T_GO-0.1)/0.5,0,1):0, clamp((t-20.0)/0.6,0,1));
+  text('WHICH BALL',W/2,TY-58,96,{alpha:qa,glow:30,ls:2});
+  text('WINS?',W/2,TY+48,96,{alpha:qa,glow:30,ls:2,col:'#ffd77a',glowCol:'rgba(255,190,60,0.8)'});
+  // slow-mo tag
+  const sm=win(t,T_GO+0.2,7.5,0.3,0.3);
+  text('SLOW MOTION ×7',W/2,TY-70,30,{alpha:sm*0.7,weight:600,ls:6,col:'#bcd3ff'});
+  // headline after race
+  const ha=win(t,7.6,9.3,0.25,0.35);
+  text('SHORTEST',W/2,TY-30,104,{alpha:ha,glow:20,ls:2,col:'#ff6b6b',glowCol:'rgba(255,72,72,0.8)'});
+  text('≠ FASTEST',W/2,TY+80,104,{alpha:ha,glow:20,ls:2});
+  // cycloid reveal
+  const ca=win(t,10.0,13.5,0.4,0.4);
+  text('CYCLOID',W/2,TY-30,110,{alpha:ca,glow:40,ls:12,col:'#ffd77a',glowCol:'rgba(255,190,60,0.9)'});
+  text('steep start  →  speed early',W/2,TY+60,40,{alpha:ca*0.85,weight:500,ls:2,col:'#e8eefc'});
+  // tautochrone
+  const t1=win(t,14.4,17.3,0.4,0.25);
+  text('ANY HEIGHT…',W/2,TY,96,{alpha:t1,glow:24,ls:2});
+  const meetT=T_TAUT+TSLOW*Math.PI*Math.sqrt(D.R/(D.g*D.K));
+  const t2=win(t,meetT,19.6,0.12,0.4);
+  text('SAME TIME.',W/2,TY,110,{alpha:t2,glow:40,ls:2,col:'#ffd77a',glowCol:'rgba(255,190,60,0.9)'});
+  // HUD
+  const hr=Math.min(1-clamp((t-13.4)/0.5,0,1)) ; const hrA=Math.max(t<14?hr:0, clamp((t-20.0)/0.6,0,1));
+  hudRace(t>=19.5?0.0:t, hrA);
+  hudTaut(t,win(t,14.5,19.4,0.5,0.4));
+  const fl=Math.exp(-Math.max(0,t-win1)*5)*(t>=win1?1:0) + Math.exp(-Math.max(0,t-meetT)*5)*(t>=meetT?0.8:0);
+  post(t,fl);
+}
+window.setData=(d)=>{D=d;initAssets();};
+window.render=render;
+</script></body></html>
