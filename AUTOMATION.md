@@ -42,5 +42,6 @@
 
 ## 주의
 - 인스타 토큰은 시스템 사용자 토큰(만료 없음). 401/190 오류면 사용자에게 재발급 요청.
+- 인스타 게시 직후 첫 댓글 "Who got it right? 🙋 정답 맞힌 사람? 🐥" 자동(2026-12-15 사용자 결정, instagram_manage_comments 권한 필요). 실패해도 게시는 유지되고 로그에 ⚠. 빠진 항목은 publish.yml platform=comment 로 보충.
 - 유튜브 refresh token 이 `invalid_grant` 면 사용자에게 재발급 요청(SETUP.md).
 - 영상 파일은 저장소에 쌓인다. 게시가 끝난 지 7일 지난 항목의 `video.mp4` 는 지워도 된다(`published.json`·`meta.json` 은 유지).

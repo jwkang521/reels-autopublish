@@ -14,6 +14,8 @@
   python3 publish.py ig-refresh                        인스타 장기 토큰 갱신(60일 만료 전)
   python3 publish.py stock                             비축 현황·다음 빈 예약일(네트워크 없음)
   python3 publish.py ig-limit                          인스타 24시간 게시 한도 사용량
+  python3 publish.py ig-comment <item_dir> [--go]      게시된 릴스에 첫 댓글만 달기(게시 직후엔 자동)
+  python3 publish.py ig-whoami                         토큰 계정·권한 확인(게시 안 함)
 
 환경변수(비밀값, 절대 파일에 저장하지 말 것 → GitHub Secrets):
   YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN
@@ -130,6 +132,25 @@ def ig(method, path, **kw):
     if r.status_code >= 400: die(f"Instagram API {r.status_code}: {r.text}")
     return r.json()
 
+FIRST_COMMENT = "Who got it right? 🙋 정답 맞힌 사람? 🐥"  # 2026-12-15 사용자 결정. meta.instagram.first_comment 로 바꾸거나 "" 로 끔
+
+def ig_first_comment(d, meta, media_id, tok):
+    """게시 직후 첫 댓글(instagram_manage_comments 권한 필요). 실패해도 게시는 성공으로 두고 경고만."""
+    text = (meta.get("instagram") or {}).get("first_comment", FIRST_COMMENT)
+    if not text: return
+    r = requests.post(f"https://{ig_host()}/{GV}/{media_id}/comments", data={"message": text, "access_token": tok}, timeout=60)
+    if r.status_code >= 400:
+        print(f"  ⚠ 첫 댓글 실패 {r.status_code}: {r.text[:300]}\n  → 토큰에 instagram_manage_comments 권한이 있는지 확인"); return
+    print(f"✓ 첫 댓글: {text}"); record(d, "instagram_comment", {"id": r.json().get("id"), "text": text})
+
+def ig_comment(item, go):
+    """이미 게시된 릴스에 첫 댓글만 달기(중복 방지)."""
+    d = pathlib.Path(item); meta = json.loads((d / "meta.json").read_text(encoding="utf-8")); pub = published(item)
+    if "instagram" not in pub: die("인스타에 아직 게시되지 않았습니다.")
+    if "instagram_comment" in pub: print("• 이미 첫 댓글 있음"); return
+    gate(meta, go, f"첫 댓글 → {pub['instagram'].get('permalink')}")
+    ig_first_comment(d, meta, pub["instagram"]["id"], os.environ["IG_ACCESS_TOKEN"].strip())
+
 def instagram(item, go):
     if "instagram" in published(item) and not os.environ.get("FORCE"):
         print("• 이미 인스타에 게시됨 → 중복 게시 안 함(FORCE=1 로 강제)"); return
@@ -165,6 +186,7 @@ def instagram(item, go):
     info = ig("GET", pub["id"], params={"fields": "permalink,media_product_type", "access_token": tok})
     print(f"✓ Instagram 게시 완료: {info.get('permalink')} ({'체험용 릴스' if trial else '일반 릴스'})")
     record(d, "instagram", {"id": pub["id"], "permalink": info.get("permalink"), "trial": trial})
+    ig_first_comment(d, meta, pub["id"], tok)
 
 def ig_refresh():
     r = requests.get("https://graph.instagram.com/refresh_access_token",
@@ -178,6 +200,8 @@ def ig_whoami():
     tok = os.environ["IG_ACCESS_TOKEN"].strip(); uid = os.environ.get("IG_USER_ID", "").strip() or "me"
     print("host:", ig_host())
     print(json.dumps(ig("GET", uid, params={"fields": "id,username", "access_token": tok}), ensure_ascii=False))
+    r = requests.get(f"https://{ig_host()}/{GV}/me/permissions", params={"access_token": tok}, timeout=30)
+    if r.ok: print("권한:", ", ".join(p["permission"] for p in r.json().get("data", []) if p.get("status") == "granted"))
 
 def ig_limit():
     j = ig("GET", f"{os.environ['IG_USER_ID']}/content_publishing_limit",
@@ -219,5 +243,6 @@ if __name__ == "__main__":
     elif cmd == "ig-refresh": ig_refresh()
     elif cmd == "ig-limit": ig_limit()
     elif cmd == "ig-whoami": ig_whoami()
+    elif cmd == "ig-comment": ig_comment(a[1], go)
     elif cmd == "stock": stock(a[1] if len(a) > 1 else "queue")
     else: die(f"알 수 없는 명령 {cmd}")
