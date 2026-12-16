@@ -1,0 +1,18 @@
+# 통계 읽기 권한 점검(읽기 전용). 이 브랜치 푸시 또는 수동 실행.
+name: access-check
+on:
+  push: { branches: [claude/project-thread-3mbb9z], paths: [access_check.py, .github/workflows/access-check.yml] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q requests && python3 access_check.py
