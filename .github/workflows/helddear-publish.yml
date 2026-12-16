@@ -23,7 +23,19 @@ jobs:
       - run: sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q requests
       - name: Connection check (no posting)
         if: inputs.action == 'whoami'
-        run: python3 publish.py ig-whoami
+        run: |
+          python3 - <<'PY'
+          import os, requests, json
+          tok = os.environ["IG_ACCESS_TOKEN"].strip(); uid = os.environ["IG_USER_ID"].strip()
+          G = "https://graph.facebook.com/v21.0"
+          def get(path, **p):
+              r = requests.get(f"{G}/{path}", params={**p, "access_token": tok}, timeout=30)
+              print(path, r.status_code, json.dumps(r.json(), ensure_ascii=False)[:600])
+          get(uid, fields="id,username")
+          get("me", fields="id,name")
+          get("me/accounts", fields="name,instagram_business_account{id,username}")
+          get("debug_token", input_token=tok)
+          PY
       - name: Public video URL
         if: inputs.action == 'publish'
         run: |
