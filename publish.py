@@ -241,6 +241,7 @@ def stock(root="queue"):
                    needs_production=today.isoformat() >= FIRST_BATCH_DATE and len(igq) <= BATCH_START_STOCK, new_batch=NEW_BATCH)
     print(json.dumps(summary, ensure_ascii=False)); return summary
 
+IG_SLOT_HOURS_KST = (7, 15, 21)  # 예약 실행 허용 시간대(시작 시각부터 2시간): 08:00(07:45 실행)·15:00(12/24·25)·21:00
 IG_PER_DAY = 2          # 인스타 하루 게시 수(2026-12-15 사용자 결정)
 IG_LOW_STOCK = 5        # 인스타 미게시 편수가 이 값 이하면 사용자 알림 + 새 영상 10편 제작
 NEW_BATCH = 10
@@ -270,6 +271,9 @@ def ig_next(item="", slot_guard=False):
     if slot_guard:
         import datetime as dt
         now = dt.datetime.now(dt.timezone.utc)
+        kst = now + dt.timedelta(hours=9)  # 예약 실행이 몇 시간씩 늦게 도는 경우(12/16 05:25 KST 실행) 엉뚱한 시각 게시 방지
+        if not any(h <= kst.hour < h + 2 for h in IG_SLOT_HOURS_KST):
+            sys.stderr.write(f"슬롯 시간대 밖({kst:%H:%M} KST) → 건너뜀\n"); return
         for p in pathlib.Path("queue").glob("*/published.json"):
             at = (json.loads(p.read_text()).get("instagram") or {}).get("at")
             if at and (now - dt.datetime.fromisoformat(at.replace("Z", "+00:00"))).total_seconds() < 5 * 3600:
