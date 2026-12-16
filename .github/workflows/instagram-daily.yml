@@ -4,7 +4,10 @@
 # (유튜브는 하루 1편이라 인스타가 앞서 나감.) GitHub 예약 실행은 늦거나 빠질 수 있음 → 일일 점검이 보충.
 name: instagram-daily
 on:
-  schedule: [ { cron: "45 22 * * *" }, { cron: "45 11 * * *" }, { cron: "45 5 24,25 12 *" } ]
+  schedule:
+    - cron: "45 22 * * *"
+    - cron: "45 11 * * *"
+    - cron: "45 5 24,25 12 *"
   workflow_dispatch:
     inputs:
       item: { description: "queue 폴더 이름(비우면 인스타 대기열의 다음 편)", required: false, default: "" }
