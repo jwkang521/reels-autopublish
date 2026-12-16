@@ -241,7 +241,7 @@ def stock(root="queue"):
                    needs_production=today.isoformat() >= FIRST_BATCH_DATE and len(igq) <= BATCH_START_STOCK, new_batch=NEW_BATCH)
     print(json.dumps(summary, ensure_ascii=False)); return summary
 
-IG_SLOT_HOURS_KST = (7, 15, 21)  # 예약 실행 허용 시간대(시작 시각부터 2시간): 08:00(07:45 실행)·15:00(12/24·25)·21:00
+IG_SLOT_HOURS_KST = (7, 14, 20)  # 예약 실행 허용 시간대(시작 시각부터 2시간, KST): 07:45 실행(08시 슬롯)·14:45(12/24·25 15시)·20:45(21시)
 IG_PER_DAY = 2          # 인스타 하루 게시 수(2026-12-15 사용자 결정)
 IG_LOW_STOCK = 5        # 인스타 미게시 편수가 이 값 이하면 사용자 알림 + 새 영상 10편 제작
 NEW_BATCH = 10
