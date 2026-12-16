@@ -249,10 +249,19 @@ BATCH_START_STOCK = 10           # 그 뒤 회차: 인스타 미게시 ≤10편(
 
 def ig_queue(root="queue"):
     """인스타 대기열: approved, youtube.publishAt 있음, 아직 인스타 미게시 → publishAt 순."""
-    rows = []
+    # instagram.pinAt(UTC ISO): 그 시각(예약 실행이 15분 일찍 도는 것 감안해 30분 전)부터만 게시 가능, 가능해지면 맨 앞.
+    # 크리스마스 편처럼 특정 날짜·시간에 올려야 하는 영상용(2026-12-16 사용자 결정).
+    import datetime as dt
+    now = dt.datetime.now(dt.timezone.utc); rows = []
     for m in pathlib.Path(root).glob("*/meta.json"):
         j = json.loads(m.read_text(encoding="utf-8")); pa = (j.get("youtube") or {}).get("publishAt")
-        if j.get("approved") and pa and "instagram" not in published(m.parent): rows.append((pa, str(m.parent)))
+        if not (j.get("approved") and pa and "instagram" not in published(m.parent)): continue
+        pin = (j.get("instagram") or {}).get("pinAt")
+        if pin:
+            at = dt.datetime.fromisoformat(pin.replace("Z", "+00:00"))
+            if now < at - dt.timedelta(minutes=30): continue
+            rows.append(("0" + pin, str(m.parent))); continue
+        rows.append(("1" + pa, str(m.parent)))
     return [d for _, d in sorted(rows)]
 
 def ig_next(item="", slot_guard=False):

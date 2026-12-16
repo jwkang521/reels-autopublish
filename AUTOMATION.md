@@ -8,6 +8,7 @@
 - 유튜브: 업로드 때 `publishAt`(예약일 00:00Z = 09:00 KST)을 걸어 두면 유튜브가 그 시각 공개.
 - 인스타(2026-12-15 사용자 결정: 하루 2편): `instagram-daily` 가 매일 08:00 KST·21:00 KST(지연 감안해 cron 22:45·11:45 UTC)에 인스타 대기열
   (approved + youtube.publishAt 있음 + 인스타 미게시, publishAt 순)의 다음 편을 일반 릴스로 게시하고 첫 댓글을 단 뒤 `published.json` 에 기록.
+- 크리스마스 특별 일정(2026-12-16 사용자 결정): 12/24·25만 인스타 하루 3편(08:00 기존, 15:00 기존[cron 05:45 UTC], 21:00 크리스마스 편 고정 = meta.json instagram.pinAt). 유튜브 12/24·25 09:00은 크리스마스 편(secret-santa, santa-speed), 기존 편(prime-spiral, deck-52-factorial)은 18:00 KST로 이동. pinAt 항목은 그 시각 30분 전부터 ig-next 맨 앞. 이 두 날은 '하루 2편 초과 금지'의 예외(3편).
   유튜브는 하루 1편 유지라 인스타가 앞서 나간다. 예약 실행은 최근 5시간 안 게시가 있으면 건너뛴다(중복 방지). GitHub 예약 실행은 빠질 수 있다(12/15 실제로 안 돎).
 
 ## Claude가 매일 하는 일

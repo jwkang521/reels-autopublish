@@ -1,0 +1,31 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "Secret Santa: what are the odds someone draws their own name? 🎅",
+  "description": "In a random Secret Santa draw, the chance that at least one person draws their own name is 1 − D(n)/n!: 66.7% with 3 people, 63.3% with 5, and 63.2% for any larger group. The limit is 1 − 1/e. 1,000 simulated groups of 8: 631 had someone draw themselves.\n\n시크릿 산타에서 누군가 자기 이름을 뽑을 확률은 인원과 상관없이 약 63%예요.",
+  "tags": [
+   "math",
+   "secret santa",
+   "probability",
+   "christmas",
+   "derangement",
+   "e"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2026-12-24T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Any group size → ≈63% chance someone draws their own name. 🎅\n\n시크릿 산타에서 누군가 자기 이름을 뽑을 확률은 인원과 상관없이 약 63%예요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #secretsanta #probability #christmas #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null,
+  "pinAt": "2026-12-24T12:00:00Z"
+ },
+ "note": "2026-12-16 크리스마스 편. 유튜브 12/24 09:00 KST, 인스타 12/24 21:00 KST 고정(pinAt). 사용자 결정."
+}
