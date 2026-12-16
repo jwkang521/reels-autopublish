@@ -1,0 +1,57 @@
+# .github/workflows/helddear-publish.yml — @helddear.edit(취향의 유산) 인스타 릴스 게시
+# 폴더: helddear/<이름>/ 에 video.mp4 + meta.json (과학 쇼츠 queue/ 와 분리, instagram-daily 가 건드리지 않음)
+# action: whoami = 토큰·계정 확인만(게시 없음) / publish = 게시(confirm=PUBLISH 일 때만 실제 게시)
+name: helddear-publish
+on:
+  workflow_dispatch:
+    inputs:
+      action:  { description: "whoami(연결 확인만) / publish / comment", required: true, default: "whoami" }
+      item:    { description: "helddear 폴더 안 이름 (예: 09-summer-fridays). whoami면 비워도 됨", required: false, default: "" }
+      confirm: { description: "실제 게시하려면 PUBLISH 입력 (그 외엔 드라이런)", required: false, default: "" }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env:
+      IG_USER_ID: ${{ secrets.HELDDEAR_IG_USER_ID }}
+      IG_ACCESS_TOKEN: ${{ secrets.HELDDEAR_IG_TOKEN }}
+      IG_MODE: url
+      GO: ${{ inputs.confirm == 'PUBLISH' && '--go' || '' }}
+      ITEM: helddear/${{ inputs.item }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q requests
+      - name: Connection check (no posting)
+        if: inputs.action == 'whoami'
+        run: |
+          python3 - <<'PY'
+          import os, requests, json
+          tok = os.environ["IG_ACCESS_TOKEN"].strip(); uid = os.environ["IG_USER_ID"].strip()
+          G = "https://graph.facebook.com/v21.0"
+          def get(path, **p):
+              r = requests.get(f"{G}/{path}", params={**p, "access_token": tok}, timeout=30)
+              print(path, r.status_code, json.dumps(r.json(), ensure_ascii=False)[:600])
+          get(uid, fields="id,username")
+          get("me", fields="id,name")
+          get("me/accounts", fields="name,instagram_business_account{id,username}")
+          get("debug_token", input_token=tok)
+          PY
+      - name: Public video URL
+        if: inputs.action == 'publish'
+        run: |
+          VID=$(python3 -c "import json;m=json.load(open('$ITEM/meta.json'));print(m.get('video','video.mp4'))")
+          echo "IG_VIDEO_URL=https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/$ITEM/$VID" >> "$GITHUB_ENV"
+      - name: Check
+        if: inputs.action == 'publish'
+        run: python3 publish.py check "$ITEM"
+      - name: Instagram
+        if: inputs.action == 'publish'
+        run: python3 publish.py instagram "$ITEM" $GO
+      - name: First comment only
+        if: inputs.action == 'comment'
+        run: python3 publish.py ig-comment "$ITEM" $GO
+      - name: Save publish record
+        if: env.GO == '--go' && inputs.action != 'whoami'
+        run: |
+          git config user.name "reel-bot"; git config user.email "reel-bot@users.noreply.github.com"
+          git add "$ITEM/published.json" && git commit -m "helddear published ${{ inputs.item }}" && (git pull --rebase -q; git push) || true
