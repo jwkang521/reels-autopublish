@@ -1,0 +1,31 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "How fast would Santa have to fly? 🎅🔥",
+  "description": "Fermi estimate. 2.4 billion kids (UNICEF 2024) ÷ ~2.4 per home (assumption) ≈ 1 billion homes. Christmas Eve night lasts ~32 hours across time zones (UTC+14 10 pm → UTC−10 6 am). Shortest route if homes were spread evenly over land ≈ 260 million km → ~2,300 km/s, 6,600× the speed of sound and 30× faster than the fastest meteors (72 km/s). Air drag on a 4 m² sleigh: ~130 Tsar Bombas of energy per second. Even if homes were 10× more clustered: ~700 km/s.\n\n산타가 하룻밤에 모든 집을 돌려면 초속 약 2,300km, 가장 빠른 유성보다 30배 빨라야 해요(어림 계산).",
+  "tags": [
+   "physics",
+   "santa",
+   "christmas",
+   "fermi estimate",
+   "math",
+   "science"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2026-12-25T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Every home in one night → ~2,300 km/s. 30× faster than a meteor. 🎅🔥\n\n산타가 하룻밤에 모든 집을 돌려면 초속 약 2,300km로 날아야 해요(어림 계산).\n\nSend this to a friend who'd get it wrong 👀\n\n#physics #santa #christmas #math #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null,
+  "pinAt": "2026-12-25T12:00:00Z"
+ },
+ "note": "2026-12-16 크리스마스 편. 유튜브 12/25 09:00 KST, 인스타 12/25 21:00 KST 고정(pinAt). 가정은 화면·설명에 표기. 사용자 결정."
+}
