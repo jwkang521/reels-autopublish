@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<!-- 동전 내기(+50% / −40%). 1,000명 경로는 data.json(physics.py, seed 7). 세로축 로그. render(t) 결정적. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script>
+<script>
+const T=25.0, GOLD='#f4c76a', GREEN='#6fe3a1', RED='#ff6b6b';
+let D=null;
+const X0=170,X1=930,Y0=1380,Y1=520, LMIN=-4, LMAX=8;
+const px=t=>X0+(X1-X0)*t/100, py=l=>Y0-(Y0-Y1)*(clamp(l,LMIN,LMAX)-LMIN)/(LMAX-LMIN);
+function bg(){const g=ctx.createRadialGradient(W/2,900,60,W/2,900,1200);g.addColorStop(0,'#10241c');g.addColorStop(0.6,'#08120e');g.addColorStop(1,'#020403');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
+const LBL={'-4':'$0.0001','-2':'$0.01','0':'$1','2':'$100','4':'$10K','6':'$1M','8':'$100M'};
+function axes(a){ctx.save();ctx.globalAlpha=a;
+  for(let l=LMIN;l<=LMAX;l+=2){const y=py(l);ctx.strokeStyle=l===2?'rgba(255,255,255,0.45)':'rgba(255,255,255,0.1)';ctx.lineWidth=2;ctx.setLineDash(l===2?[10,8]:[]);ctx.beginPath();ctx.moveTo(X0,y);ctx.lineTo(X1,y);ctx.stroke();
+    text(LBL[l],X0-14,y,26,a,{align:'right',weight:700,color:'rgba(255,255,255,0.55)',nodrift:true,blur:0});}
+  ctx.setLineDash([]);text('start $100',X1-4,py(2)-24,26,a*(1-ph(window._u||0,15.2,15.6)),{align:'right',weight:800,color:'rgba(255,255,255,0.6)',nodrift:true,blur:0});
+  text('flip 0',X0,Y0+34,24,a,{weight:700,color:'rgba(255,255,255,0.5)',nodrift:true,blur:0});text('flip 100',X1,Y0+34,24,a,{weight:700,color:'rgba(255,255,255,0.5)',nodrift:true,blur:0});
+  ctx.restore();}
+function paths(n,a,dim=1){ if(a<=0)return; ctx.save();ctx.globalAlpha=a*0.16*dim;ctx.lineWidth=1.6;
+  const k=Math.floor(n), f=n-k;
+  for(const p of D.paths){const up=p[Math.min(k,100)]>=2;ctx.strokeStyle=(p[Math.min(Math.ceil(n),100)]>=2)?GREEN:RED;ctx.beginPath();ctx.moveTo(px(0),py(p[0]));
+    for(let t=1;t<=k;t++)ctx.lineTo(px(t),py(p[t]));
+    if(k<100&&f>0)ctx.lineTo(px(k+f),py(lerp(p[k],p[k+1],f)));ctx.stroke();}
+  ctx.restore();}
+function line(arr,n,col,a,w=6){if(a<=0)return;ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.shadowColor=col;ctx.shadowBlur=16;ctx.beginPath();
+  const k=Math.floor(n);ctx.moveTo(px(0),py(arr[0]));for(let t=1;t<=k;t++)ctx.lineTo(px(t),py(arr[t]));ctx.stroke();ctx.restore();}
+// 동전 그림
+function coin(x,y,r,face,a,spin=0){if(a<=0)return;ctx.save();ctx.globalAlpha=a;ctx.translate(x,y);ctx.scale(Math.max(0.05,Math.abs(Math.cos(spin))),1);
+  const g=ctx.createRadialGradient(-r*0.3,-r*0.3,r*0.1,0,0,r);g.addColorStop(0,'#fff1c2');g.addColorStop(1,'#b8892c');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();
+  ctx.strokeStyle='rgba(90,60,10,0.6)';ctx.lineWidth=6;ctx.beginPath();ctx.arc(0,0,r*0.84,0,7);ctx.stroke();ctx.restore();
+  if(Math.abs(Math.cos(spin))>0.35) text(face,x,y+4,r*0.62,a,{color:'#5a3c0a',blur:0,nodrift:true});}
+// 중앙값 경로(이론): 앞뒤가 번갈아 50:50
+const MED=[...Array(101).keys()].map(t=>2+Math.floor(t/2)*Math.log10(0.9)+(t%2?Math.log10(1.5):0));
+window.setData=d=>{D=d;initGrain();window.ready=true;};
+window.render=function(t){
+  const u=((t%T)+T)%T; window._u=u;
+  ctx.setTransform(1,0,0,1,0,0);bg();
+  // 훅 0~3.1
+  const hk=Math.max(1-ph(u,2.9,3.2),ph(u,24.4,25));
+  coin(W/2,780,150,u<1.5?'H':'T',hk,u*5);
+  text('Heads: +50%',W/2,420,84,hk,{color:GREEN,nodrift:true});
+  text('Tails: −40%',W/2,525,84,hk,{color:RED,nodrift:true});
+  caption('On average you gain 5% a flip.\nWould you play 100 times?',1130,hk,52);
+  // 한 판 예시 3.2~6.6
+  const ea=win(u,3.2,6.7,0.3,0.3);
+  caption('Start with $100.',380,ea,56);
+  coin(300,700,90,'H',ea*ph(u,3.5,3.8),(1-ph(u,3.5,3.9))*12);
+  text('$100 → $150',650,700,64,ea*ph(u,3.8,4.1),{color:GREEN,align:'center'});
+  coin(300,900,90,'T',ea*ph(u,4.4,4.7),(1-ph(u,4.4,4.8))*12);
+  text('$150 → $90',650,900,64,ea*ph(u,4.7,5.0),{color:RED,align:'center'});
+  text('One win, one loss: down 10%.',W/2,1120,50,ea*ph(u,5.4,5.7),{weight:800,color:GOLD});
+  // 1,000명 6.8~18.6
+  const ga=win(u,6.8,18.7,0.4,0.4);
+  caption('1,000 players. 100 flips each.',330,win(u,6.8,15.6,0.4,0.3),52);
+  axes(ga);
+  const n=100*eio(ph(u,7.4,14.6));
+  paths(n,ga,u>15.4?0.55:1);
+  text(`flip ${Math.round(n)}`,W/2,450,46,win(u,7.2,15.4,0.3,0.3),{weight:800,color:'rgba(255,255,255,0.8)',nodrift:true});
+  // 평균 vs 보통 15.6~18.6
+  const ma=win(u,15.6,18.7,0.3,0.4);
+  line(D.meanpath,100*ph(u,15.6,16.4),GOLD,ma);
+  line(MED,100*ph(u,16.6,17.4),'#ffffff',win(u,16.6,18.7,0.3,0.4),5);
+  text(`Average: $${fmt(Math.round(D.mean))}`,X1,py(D.meanpath[100])-46,50,ma*ph(u,16.1,16.4),{align:'right',color:GOLD,nodrift:true});
+  text(`Typical player: $${D.smed.toFixed(2)}`,X1,py(MED[100])+56,50,win(u,17.1,18.7,0.3,0.4),{align:'right',nodrift:true});
+  caption('Same game. Two answers.',1560,ma,52);
+  // 결과 18.8~22.2
+  const ra=win(u,18.8,22.2,0.3,0.3);
+  text(`${D.lost} of 1,000`,W/2,560,104,ra,{color:RED});
+  text('lost money.',W/2,670,70,ra);
+  text(`The top 10 players hold ${Math.round(D.top10*100)}% of all the cash.`,W/2,820,40,ra*ph(u,19.5,19.8),{weight:800,color:'rgba(255,255,255,0.8)'});
+  text('1.5 × 0.6 = 0.9',W/2,1000,84,ra*ph(u,20.3,20.6),{color:GOLD});
+  caption('Every win + loss shrinks you 10%.',1140,ra*ph(u,20.7,21.0),50);
+  // 결론 22.3~24.5
+  const fa=win(u,22.3,24.6,0.3,0.3);
+  text('The average wins.',W/2,760,80,fa,{color:GOLD});
+  text('You are not the average.',W/2,880,72,fa*ph(u,22.7,23.0));
+  finishFrame(u);
+};
+</script></body></html>
