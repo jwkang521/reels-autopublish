@@ -178,6 +178,54 @@
      "published": "2026-10-20"
     }
    ]
+  },
+  {
+   "slug": "sun-from-planets",
+   "topic": "How big is the Sun from Neptune? (to scale)",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=MBCFkBP39l4",
+     "views": 2953323,
+     "published": "2025-12-19",
+     "title": "What the Sun Looks Like From Different Places in the Universe (Simulation)"
+    },
+    {
+     "url": "https://www.youtube.com/watch?v=qmIuxiarUMk",
+     "views": 2237874,
+     "published": "2026-02-18",
+     "title": "The Planets Against The Sun"
+    }
+   ]
+  },
+  {
+   "slug": "infinite-hotel",
+   "topic": "Every room is full. Can 1 more guest check in? (Hilbert's Hotel)",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=TeSgUmh_7jc",
+     "views": 1222085,
+     "published": "2026-03-21",
+     "title": "Paradoxes Of Infinity (Infinity Part 1)"
+    }
+   ]
+  },
+  {
+   "slug": "laser-dot-ftl",
+   "topic": "Can a laser dot move faster than light?",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=NIk_0AW5hFU",
+     "views": 18101909,
+     "published": "2025-12-19",
+     "title": "There Is Something Faster Than Light"
+    },
+    {
+     "url": "https://www.youtube.com/watch?v=8z1WR4b0hJY",
+     "views": 1304576,
+     "published": "2026-10-20",
+     "title": "The Speed of Light Was NEVER About Light. Its About..."
+    }
+   ]
   }
  ],
  "reserve": [

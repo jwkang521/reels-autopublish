@@ -1,0 +1,47 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "How big is the Sun from Neptune? (to scale)",
+  "description": "Apparent size of the Sun from each planet's average distance, discs drawn to scale (from Earth 0.53°): Mercury 2.6× wider, Venus 1.4×, Mars 66%, Jupiter 19%, Saturn 10%, Uranus 5%, Neptune 3% (0.018°). Neptune gets 1/907 of our sunlight, yet the Sun there is still ~440× brighter than a full Moon (−26.74 vs −12.74 mag). Sun radius 695,700 km; NASA semi-major axes.\n\n해왕성에서 본 태양은 점 하나지만, 여전히 보름달보다 약 440배 밝아요.",
+  "tags": [
+   "space",
+   "astronomy",
+   "sun",
+   "solar system",
+   "scale"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-03T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "From Neptune, the Sun is a dot. Still 440× brighter than a full Moon. ☀️\n\n해왕성에서 본 태양은 점 하나지만, 여전히 보름달보다 약 440배 밝아요.\n\nSend this to a friend who'd get it wrong 👀\n\n#space #astronomy #sun #solarsystem #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=MBCFkBP39l4",
+    "views": 2953323,
+    "published": "2025-12-19",
+    "title": "What the Sun Looks Like From Different Places in the Universe (Simulation)"
+   },
+   {
+    "url": "https://www.youtube.com/watch?v=qmIuxiarUMk",
+    "views": 2237874,
+    "published": "2026-02-18",
+    "title": "The Planets Against The Sun"
+   }
+  ],
+  "search_query": "sun size from planets",
+  "checked": "2026-12-19"
+ },
+ "note": "2026-12-20 자동 묶음 제작. 2027-01-03 예약"
+}

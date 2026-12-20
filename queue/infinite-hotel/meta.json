@@ -1,0 +1,41 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "Every room is full. Can 1 more guest check in? (Hilbert's Hotel)",
+  "description": "Hilbert's Hotel: infinitely many rooms, all full. Move everyone from room n to n+1 and room 1 is free. A bus with infinitely many passengers? Move everyone from room n to 2n: every odd room empties, and passenger k takes room 2k−1. No one shares, no one is left out (checked as an exact one-to-one match for the first 1,000,000 rooms).\n\n방이 무한히 많은 호텔은 꽉 차 있어도 언제나 손님을 더 받을 수 있어요.",
+  "tags": [
+   "math",
+   "infinity",
+   "Hilbert hotel",
+   "paradox",
+   "set theory"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-04T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Every room is full. There's still room. ∞🏨\n\n방이 무한히 많은 호텔은 꽉 차 있어도 언제나 손님을 더 받을 수 있어요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #infinity #paradox #hilberthotel #mathematics",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=TeSgUmh_7jc",
+    "views": 1222085,
+    "published": "2026-03-21",
+    "title": "Paradoxes Of Infinity (Infinity Part 1)"
+   }
+  ],
+  "search_query": "infinity paradox",
+  "checked": "2026-12-19"
+ },
+ "note": "2026-12-20 자동 묶음 제작. 2027-01-04 예약"
+}
