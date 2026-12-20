@@ -7,6 +7,8 @@ on:
       item:      { description: "queue 폴더 이름 (예: galton-board)", required: true }
       platform:  { description: "youtube / instagram / both / comment(게시된 인스타에 첫 댓글만)", required: true, default: "youtube" }
       confirm:   { description: "실제 게시하려면 PUBLISH 입력 (그 외엔 드라이런)", required: false, default: "" }
+# 동시 실행 금지(2026-12-20 중복 업로드 사고): 실행을 한 줄로 세우고, 시작 시 최신 main의 published.json 을 받아 중복 업로드를 막는다
+concurrency: { group: publish-reel, cancel-in-progress: false }
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -21,6 +23,7 @@ jobs:
       ITEM: queue/${{ inputs.item }}
     steps:
       - uses: actions/checkout@v4
+      - run: git pull -q --ff-only origin main || true   # 앞선 실행이 남긴 published.json 반영
       - run: sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q requests
       - run: python3 publish.py check "$ITEM"
         if: inputs.platform != 'comment'
