@@ -1,0 +1,41 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "0.125 grams of antimatter. How big is the boom?",
+  "description": "Annihilating 0.125 g of antimatter with 0.125 g of matter releases E = mc² = 2.25 × 10¹³ J: about 5,370 tons of TNT, the energy in ~13,000 full 50-L gas tanks, roughly a third of Hiroshima (15 kt). Gram for gram, ~43 billion times TNT.\n\n반물질 0.125g이 물질과 만나면 TNT 5,370톤만큼의 에너지가 나와요.",
+  "tags": [
+   "physics",
+   "antimatter",
+   "E=mc2",
+   "energy",
+   "science"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2026-12-31T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "0.125 g of antimatter = 5,370 tons of TNT. 💥\n\n반물질 0.125g이 물질과 만나면 TNT 5,370톤만큼의 에너지가 나와요.\n\nSend this to a friend who'd get it wrong 👀\n\n#physics #antimatter #emc2 #science #scale",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=jjp3WC8Unj8",
+    "views": 13057522,
+    "published": "2026-03-21",
+    "title": "What happens if you drop 0.125 grams of antimatter?"
+   }
+  ],
+  "search_query": "antimatter energy",
+  "checked": "2026-12-19"
+ },
+ "note": "2026-12-19 자동 묶음 제작. 2026-12-31 예약"
+}

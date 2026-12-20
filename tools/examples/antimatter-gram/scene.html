@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<!-- 반물질 0.125 g. 에너지 값은 data.json(physics.py). 막대는 로그 눈금(10배마다 같은 높이). render(t) 결정적. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script>
+<script>
+const T=25.0, GOLD='#f4c76a', CYAN='#7fe3ff', MAG='#ff5fd2';
+let D=null; const CX=540, FLOOR=1250;
+function bg(u,flash){const g=ctx.createRadialGradient(W/2,900,60,W/2,900,1200);g.addColorStop(0,'#0e1a33');g.addColorStop(0.6,'#070b18');g.addColorStop(1,'#020205');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  if(flash>0){ctx.fillStyle=`rgba(255,250,235,${flash})`;ctx.fillRect(0,0,W,H);}}
+// 반물질 점: 자기장 덫(링) 안에 떠 있다가 3.2초에 덫이 꺼지고 떨어져 4.4초에 바닥에 닿음
+const dropY=u=>{const y0=760; if(u<3.2) return y0+Math.sin(u*3)*6; const s=u-3.2; return Math.min(FLOOR-8,y0+0.5*340*s*s);};
+const tHit=3.2+Math.sqrt(2*(FLOOR-8-760)/340);
+function trap(u,a){ if(a<=0)return; const on=u<3.2; ctx.save();ctx.globalAlpha=a;
+  for(let k=0;k<3;k++){ctx.strokeStyle=on?`rgba(127,227,255,${0.35-k*0.09})`:'rgba(127,227,255,0.08)';ctx.lineWidth=4;
+    ctx.beginPath();ctx.ellipse(CX,760,150+k*36,48+k*12,0,0,7);ctx.stroke();}
+  ctx.restore();}
+function speck(u,a){ if(a<=0||u>=tHit)return; const y=dropY(u); ctx.save();ctx.globalAlpha=a;
+  const g=ctx.createRadialGradient(CX,y,0,CX,y,40);g.addColorStop(0,'rgba(255,120,230,1)');g.addColorStop(0.25,'rgba(255,95,210,0.5)');g.addColorStop(1,'rgba(255,95,210,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(CX,y,40,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(CX,y,5,0,7);ctx.fill();ctx.restore();}
+function floor(a){ctx.save();ctx.globalAlpha=a*0.5;ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(130,FLOOR);ctx.lineTo(950,FLOOR);ctx.stroke();ctx.restore();}
+function blast(u){const s=u-tHit; if(s<0||s>3.2)return; const R=eout(s/3.2)*1500;
+  ctx.save();for(let k=0;k<3;k++){const r=R*(1-k*0.18);ctx.globalAlpha=clamp(1-s/3.2)*(0.7-k*0.2);ctx.strokeStyle=k?GOLD:'#fff';ctx.lineWidth=18-k*5;ctx.beginPath();ctx.arc(CX,FLOOR,r,0,7);ctx.stroke();}
+  ctx.restore();}
+// 로그 막대
+const ITEMS=()=>[
+  {lab:'0.125 g TNT',E:0.125e-3*4.184e6,col:'#9aa4b8'},
+  {lab:'AA battery',E:1.5*2.5*3600,col:'#9aa4b8'},
+  {lab:'1 ton TNT',E:4.184e9,col:'#c9b48a'},
+  {lab:'Car tank (50 L)',E:34.2e6*50,col:'#c9b48a'},
+  {lab:'0.125 g antimatter',E:D.E,col:MAG}];
+function ladder(u,a){ if(a<=0)return; const it=ITEMS().sort((p,q)=>p.E-q.E); const x0=180, base=1380, per=62; // 10배당 62px
+  ctx.save();ctx.globalAlpha=a;
+  // 눈금
+  for(let e=2;e<=14;e++){const y=base-(e-2)*per; ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0-20,y);ctx.lineTo(920,y);ctx.stroke();
+    if(e%2===0) text(`10${sup(e)} J`,x0-34,y,24,a,{align:'right',weight:700,color:'rgba(255,255,255,0.45)',nodrift:true,blur:0});}
+  ctx.restore();
+  it.forEach((o,i)=>{const t0=9.4+i*1.25; const p=eout(ph(u,t0,t0+0.9)); if(p<=0)return;
+    const h=(Math.log10(o.E)-2)*per*p, bx=x0+20+i*150, bw=110;
+    ctx.save();ctx.globalAlpha=a;ctx.fillStyle=o.col;ctx.shadowColor=o.col;ctx.shadowBlur=o.col===MAG?40:0;ctx.fillRect(bx,base-h,bw,h);ctx.restore();
+    const lines=o.lab.split(' ').reduce((L,w)=>{const l=L[L.length-1];(l&&l.length+w.length<11)?L[L.length-1]=l+' '+w:L.push(w);return L;},[]);
+    lines.forEach((l,k)=>text(l,bx+bw/2,base+40+k*32,26,a*ph(u,t0,t0+0.4),{weight:800,color:o.col===MAG?MAG:'rgba(255,255,255,0.8)',nodrift:true,blur:6}));
+  });
+}
+const sup=e=>String(e).split('').map(d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[+d]).join('');
+window.setData=d=>{D=d;initGrain();window.ready=true;};
+window.render=function(t){
+  const u=((t%T)+T)%T;
+  ctx.setTransform(1,0,0,1,0,0);
+  const flash=u>=tHit?clamp(1-(u-tHit)/0.5)*0.95:0;
+  // 화면 흔들림(균일 이동만)
+  const sh=u>=tHit&&u<tHit+0.6?(1-(u-tHit)/0.6)*14:0;
+  bg(u,0); ctx.save(); ctx.translate(Math.sin(u*90)*sh,Math.cos(u*77)*sh);
+  const sa=Math.max(1-ph(u,7.4,7.9),ph(u,24.4,25));
+  floor(sa); trap(u,sa); speck(u,sa); blast(u);
+  ctx.restore();
+  if(flash>0){ctx.fillStyle=`rgba(255,250,235,${flash})`;ctx.fillRect(0,0,W,H);}
+  // 훅 0~3.1
+  const hk=Math.max(1-ph(u,2.9,3.2),ph(u,24.4,25));
+  text('0.125 grams',W/2,400,104,hk,{color:MAG,nodrift:true});
+  text('of antimatter.',W/2,510,76,hk,{nodrift:true});
+  caption('Drop it. How big is the boom?',1440,hk,56);
+  text('1/8 of a gram',CX+120,820,30,hk,{weight:700,color:'rgba(255,255,255,0.6)',align:'left',nodrift:true});
+  // 낙하 3.2~tHit
+  caption('Trap off…',1440,win(u,3.2,tHit,0.15,0.1),56);
+  // 쌍소멸 설명 5.0~8.9
+  caption('Antimatter + matter = pure energy.',380,win(u,5.0,8.9,0.3,0.3),52);
+  const ea=win(u,5.6,8.9,0.3,0.3);
+  text('E = mc²',W/2,620,120,ea,{color:GOLD});
+  text('m = 0.125 g + 0.125 g',W/2,760,50,ea*ph(u,6.2,6.5),{weight:800});
+  const n=Math.floor(D.E*eio(ph(u,6.8,8.2)));
+  text(`${fmt(n)} J`,W/2,900,74,ea*ph(u,6.8,7.0),{color:MAG,nodrift:true});
+  text('22.5 trillion joules',W/2,990,40,ea*ph(u,8.0,8.3),{weight:800,color:'rgba(255,255,255,0.75)'});
+  // 막대 9.0~17.8
+  const la=win(u,9.0,17.9,0.3,0.4);
+  caption('Energy, ×10 per step:',300,la,52);
+  ladder(u,la);
+  // 비교 문구 18.0~21.9
+  const ca=win(u,18.0,22.0,0.3,0.3);
+  caption('0.125 g of antimatter =',360,ca,54);
+  text(`${fmt(Math.round(D.kt*1000/10)*10)} tons of TNT`,W/2,560,78,ca*ph(u,18.3,18.6),{color:GOLD});
+  text(`${fmt(Math.round(D.tanks/1000)*1000)} full gas tanks`,W/2,700,70,ca*ph(u,19.0,19.3));
+  text('about 1/3 of Hiroshima',W/2,840,64,ca*ph(u,19.7,20.0),{color:MAG});
+  text(`${Math.round(D.tnt_same_mass/1e9)} billion × TNT, gram for gram`,W/2,1000,44,ca*ph(u,20.5,20.8),{weight:800,color:'rgba(255,255,255,0.8)'});
+  // 결론 22.1~24.5
+  const fa=win(u,22.1,24.6,0.3,0.3);
+  text('Lighter than a raisin.',W/2,760,78,fa);
+  text('A 5-kiloton blast.',W/2,880,78,fa*ph(u,22.6,22.9),{color:GOLD});
+  caption('E = mc² is not a small number.',1080,fa*ph(u,23.1,23.4),52);
+  finishFrame(u);
+};
+</script></body></html>

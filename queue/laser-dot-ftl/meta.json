@@ -1,0 +1,47 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "Can a laser dot move faster than light?",
+  "description": "Flick a laser pointer 90° in 0.1 s (15.7 rad/s): its dot on the Moon (384,400 km away) sweeps at ~6,040,000 km/s, about 20× light speed. Any turn faster than ~45°/s beats light there. It crosses the Moon (3,475 km) in 0.58 ms; light would take 11.6 ms. Relativity is fine: each photon flies straight from Earth at c, the dot is only where they land, so no thing or message moves across. (A real pointer's dot would be far too faint to see on the Moon.)\n\n레이저 점은 빛보다 빨리 움직일 수 있어요. 하지만 점은 물체가 아니에요.",
+  "tags": [
+   "physics",
+   "speed of light",
+   "relativity",
+   "laser",
+   "moon"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-05T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "This red dot beats light by 20×. Einstein is still right. 🔴\n\n레이저 점은 빛보다 빨리 움직일 수 있어요. 하지만 점은 물체가 아니에요.\n\nSend this to a friend who'd get it wrong 👀\n\n#physics #speedoflight #relativity #space #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=NIk_0AW5hFU",
+    "views": 18101909,
+    "published": "2025-12-19",
+    "title": "There Is Something Faster Than Light"
+   },
+   {
+    "url": "https://www.youtube.com/watch?v=8z1WR4b0hJY",
+    "views": 1304576,
+    "published": "2026-10-20",
+    "title": "The Speed of Light Was NEVER About Light. Its About..."
+   }
+  ],
+  "search_query": "faster than light",
+  "checked": "2026-12-19"
+ },
+ "note": "2026-12-20 자동 묶음 제작. 2027-01-05 예약"
+}

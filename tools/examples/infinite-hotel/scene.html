@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<!-- 힐베르트의 무한 호텔. 방 n 위치는 기하급수로 줄어드는 문(무한 복도). 손님 이동은 n→n+1, n→2n, 승객 k→2k−1. render(t) 결정적. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script>
+<script>
+const T=25.0, GOLD='#f4c76a', CYAN='#7fe3ff', ROSE='#ff8fa8';
+const X0=60, W1=140, RT=0.85, RY=860, BY=1300, NV=60;
+function rw(n){return W1*Math.pow(RT,n-1);}                 // 방 n 너비
+function rx(n){return X0+W1*(1-Math.pow(RT,n-1))/(1-RT)+rw(n)/2;}  // 방 n 중심(실수 n도 연속)
+window.setData=d=>{initGrain();window.ready=true;};
+function hue(n){return `hsl(${(n*47)%360},75%,68%)`;}
+function door(n,y,lit,a){const w=rw(n),h=w*1.7,x=rx(n);if(w<1.2)return;ctx.save();ctx.globalAlpha=a;
+  ctx.fillStyle=lit?'rgba(255,214,140,0.16)':'rgba(120,140,200,0.10)';ctx.strokeStyle=lit?'rgba(255,214,140,0.55)':'rgba(150,170,230,0.45)';ctx.lineWidth=Math.max(1,w*0.03);
+  ctx.beginPath();ctx.rect(x-w*0.42,y-h/2,w*0.84,h);ctx.fill();ctx.stroke();ctx.restore();
+  if(n<=12) text(String(n),x,y-h/2-Math.max(14,w*0.22),Math.max(16,w*0.3),a*0.85,{weight:800,nodrift:true,blur:6,color:'rgba(255,255,255,0.8)'});}
+function guest(x,y,w,col,a){if(w<1.2||a<=0)return;ctx.save();ctx.globalAlpha=a;ctx.fillStyle=col;ctx.shadowColor=col;ctx.shadowBlur=w*0.15;
+  ctx.beginPath();ctx.arc(x,y-w*0.28,w*0.17,0,7);ctx.fill();ctx.beginPath();ctx.roundRect(x-w*0.22,y-w*0.08,w*0.44,w*0.55,w*0.12);ctx.fill();ctx.restore();}
+// 손님 n의 (실수)방 번호
+function roomOf(n,u){
+  let r=n; const s1=eio(clamp((u-4.2-n*0.05)/0.9)); r=n+s1;              // n→n+1
+  const s2=eio(clamp((u-10.8-n*0.05)/1.0)); r=lerp(r,2*n,s2);             // (n+1)→2n : 새 손님 포함 재번호
+  return r;
+}
+window.render=function(t){
+  const u=((t%T)+T)%T; ctx.setTransform(1,0,0,1,0,0);
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a0b1c');g.addColorStop(1,'#04040a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // 바닥 복도 선(소실점)
+  const VX=X0+W1/(1-RT);ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,RY+W1*0.95);ctx.lineTo(VX,RY);ctx.moveTo(0,RY-W1*0.95);ctx.lineTo(VX,RY);ctx.stroke();
+  const reset=ph(u,24.3,24.9); // 끝: 처음 상태로 페이드
+  const ga=1-reset;
+  // 홀수 방 강조(13.2~14.8)
+  const odd=win(u,13.2,15.2,0.3,0.4);
+  for(let n=1;n<=NV;n++){door(n,RY,true,1);
+    if(odd>0&&n%2===1&&rw(n)>2){const w=rw(n),h=w*1.7;ctx.save();ctx.globalAlpha=odd;ctx.strokeStyle=CYAN;ctx.lineWidth=Math.max(2,w*0.05);ctx.shadowColor=CYAN;ctx.shadowBlur=18;ctx.strokeRect(rx(n)-w*0.42,RY-h/2,w*0.84,h);ctx.restore();}}
+  // 기존 손님(원래 방 번호 m). 2단계 전에는 m→m+1, 이후 새 손님 포함 번호 k=m+1 이 2k로.
+  for(let m=1;m<=NV;m++){
+    let r=m; const s1=eio(clamp((u-4.2-Math.min(m,30)*0.05)/0.9)); r=m+s1;
+    const k=m+1, s2=eio(clamp((u-10.8-Math.min(k,30)*0.05)/1.0)); r=lerp(r,2*k,s2);
+    const hop=Math.sin(Math.PI*clamp((u-4.2-Math.min(m,30)*0.05)/0.9))+Math.sin(Math.PI*clamp((u-10.8-Math.min(k,30)*0.05)/1.0));
+    guest(rx(r),RY+rw(r)*0.25-hop*rw(r)*0.6,rw(r),hue(m),ga);
+  }
+  // 새 손님(흰색): 6.4~8.4 왼쪽에서 방 1로, 이후 방 1의 손님으로서 1→2
+  { let r, y=RY; const e=eio(ph(u,6.4,8.0)); if(u<8.0){r=1; } else r=1;
+    const s2=eio(clamp((u-10.8-0.05)/1.0)); r=lerp(1,2,s2);
+    const xin=lerp(-120,rx(1),e); const hop=Math.sin(Math.PI*clamp((u-10.85)/1.0));
+    const x=u<8.0?xin:rx(r); if(u>=6.4) guest(x,RY+rw(r)*0.25-hop*rw(r)*0.6,rw(r),'#ffffff',ga);}
+  // 버스 승객(금색) 8.8~: 아래 줄에 대기 → 14.8~17.2 에 방 2k−1 로
+  const ba=ph(u,8.8,9.6);
+  if(ba>0){
+    ctx.save();ctx.globalAlpha=ba*(1-ph(u,17.0,17.4))*ga;ctx.strokeStyle='rgba(244,199,106,0.5)';ctx.lineWidth=3;ctx.setLineDash([12,10]);ctx.beginPath();ctx.roundRect(30,BY-150,1020,270,26);ctx.stroke();ctx.restore();
+    text('BUS · ∞ passengers',W/2,BY-190,40,ba*(1-ph(u,17.0,17.4))*ga,{weight:800,color:GOLD,nodrift:true});
+    for(let k=1;k<=NV;k++){const s=eio(clamp((u-14.8-Math.min(k,30)*0.05)/1.1)); const dx=lerp(-1200,0,eout(ph(u,8.8,9.8)));
+      const r0=k, r1=2*k-1; const x=lerp(rx(r0)+dx,rx(r1),s), y=lerp(BY,RY,s), w=lerp(rw(r0),rw(r1),s);
+      guest(x,y+w*0.25-Math.sin(Math.PI*s)*120,w,GOLD,ba*ga);
+      if(k<=6&&s<0.02) text(String(k),x,BY-rw(k)*0.75-8,Math.max(16,rw(k)*0.28),ba*ga*0.8,{weight:800,color:GOLD,nodrift:true,blur:6});}
+  }
+  // 처음 상태로 복귀(루프)
+  if(reset>0){for(let m=1;m<=NV;m++)guest(rx(m),RY+rw(m)*0.25,rw(m),hue(m),reset);}
+  // 글자
+  const hk=Math.max(1-ph(u,2.8,3.1),ph(u,24.4,25));
+  text('A hotel with',W/2,380,64,hk,{nodrift:true,weight:800});
+  text('infinitely many rooms.',W/2,470,72,hk,{nodrift:true,color:CYAN});
+  caption('Every room is full.\nCan 1 more guest check in?',1300,hk,56,{color:GOLD});
+  text('∞ rooms →',W/2,RY+180,34,0.5*hk,{weight:700,nodrift:true,blur:4});
+  caption('Everyone moves:\nroom n → room n+1',420,win(u,3.2,6.3,0.3,0.3),56);
+  caption('Room 1 is free. Welcome! ✓',1300,win(u,6.6,8.7,0.3,0.3),54,{color:'#fff'});
+  caption('Then a bus with\ninfinitely many people arrives.',420,win(u,8.8,10.6,0.3,0.3),52,{color:GOLD});
+  caption('Everyone moves:\nroom n → room 2n',420,win(u,10.7,13.1,0.3,0.3),56);
+  caption('Every odd room is empty.\nInfinitely many of them.',420,win(u,13.2,15.2,0.3,0.3),54,{color:CYAN});
+  caption('Passenger k → room 2k−1',420,win(u,15.3,17.3,0.3,0.3),56,{color:GOLD});
+  const ta=win(u,17.5,20.7,0.3,0.3);
+  caption('Room 3 → room 6.  Passenger 3 → room 5.',420,ta,44);
+  caption('No one shares a room.\nNo one is left out.',1300,ta*ph(u,18.3,18.6),54,{color:CYAN});
+  const fa=win(u,20.9,24.4,0.3,0.3);
+  text('∞ + ∞ = ∞',W/2,430,110,fa,{color:GOLD});
+  caption("A full infinite hotel\nalways has room.",1300,fa*ph(u,21.5,21.8),56);
+  finishFrame(u);
+};
+</script></body></html>

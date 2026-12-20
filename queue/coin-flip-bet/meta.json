@@ -1,0 +1,41 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "Heads +50%. Tails −40%. Would you play?",
+  "description": "Each flip gains 5% on average (0.5×1.5 + 0.5×0.6 = 1.05), yet a typical player shrinks 10% every win+loss pair (1.5×0.6 = 0.9). After 100 flips the expected value is $13,150 but the median is $0.52, and 86.4% of players lose money. 1,000 simulated players: 845 lost money; the top 10 held 99% of the cash.\n\n평균은 이기는 게임인데, 대부분의 사람은 돈을 잃어요.",
+  "tags": [
+   "math",
+   "probability",
+   "ergodicity",
+   "paradox",
+   "statistics"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-01T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "The average wins. You don't. 🪙\n\n평균은 이기는 게임인데, 대부분의 사람은 돈을 잃어요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #probability #paradox #statistics #money",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=OSULm_VDO04",
+    "views": 1144918,
+    "published": "2026-10-20",
+    "title": "The math says take this bet. Don't."
+   }
+  ],
+  "search_query": "coin flip bet paradox",
+  "checked": "2026-12-19"
+ },
+ "note": "2026-12-19 자동 묶음 제작. 2027-01-01 예약"
+}

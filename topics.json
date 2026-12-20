@@ -140,6 +140,92 @@
      "note": "최근 12개월 최고 71만(100만 미달), 사용자 요청으로 제작"
     }
    ]
+  },
+  {
+   "slug": "antimatter-gram",
+   "topic": "반물질 0.125g 쌍소멸 에너지",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=jjp3WC8Unj8",
+     "views": 13057522,
+     "published": "2026-03-21"
+    }
+   ]
+  },
+  {
+   "slug": "coin-flip-bet",
+   "topic": "동전 내기 +50%/−40% (에르고딕성)",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=OSULm_VDO04",
+     "views": 1144918,
+     "published": "2026-10-20"
+    }
+   ]
+  },
+  {
+   "slug": "time-dilation",
+   "topic": "시간 지연(광속 99%) + GPS",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=8FT-oz9aZU4",
+     "views": 5877552,
+     "published": "2026-03-21"
+    },
+    {
+     "url": "https://www.youtube.com/watch?v=eyZEqSPeMwg",
+     "views": 8983089,
+     "published": "2026-10-20"
+    }
+   ]
+  },
+  {
+   "slug": "sun-from-planets",
+   "topic": "How big is the Sun from Neptune? (to scale)",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=MBCFkBP39l4",
+     "views": 2953323,
+     "published": "2025-12-19",
+     "title": "What the Sun Looks Like From Different Places in the Universe (Simulation)"
+    },
+    {
+     "url": "https://www.youtube.com/watch?v=qmIuxiarUMk",
+     "views": 2237874,
+     "published": "2026-02-18",
+     "title": "The Planets Against The Sun"
+    }
+   ]
+  },
+  {
+   "slug": "infinite-hotel",
+   "topic": "Every room is full. Can 1 more guest check in? (Hilbert's Hotel)",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=TeSgUmh_7jc",
+     "views": 1222085,
+     "published": "2026-03-21",
+     "title": "Paradoxes Of Infinity (Infinity Part 1)"
+    }
+   ]
+  },
+  {
+   "slug": "laser-dot-ftl",
+   "topic": "Can a laser dot move faster than light?",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=NIk_0AW5hFU",
+     "views": 18101909,
+     "published": "2025-12-19",
+     "title": "There Is Something Faster Than Light"
+    },
+    {
+     "url": "https://www.youtube.com/watch?v=8z1WR4b0hJY",
+     "views": 1304576,
+     "published": "2026-10-20",
+     "title": "The Speed of Light Was NEVER About Light. Its About..."
+    }
+   ]
   }
  ],
  "reserve": [
