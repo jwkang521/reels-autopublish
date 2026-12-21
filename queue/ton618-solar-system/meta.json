@@ -1,0 +1,47 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "Swap the Sun for TON 618. Where is its edge?",
+  "description": "TON 618, one of the most massive black holes known (mass estimate ~40 billion Suns, Ge et al. 2019; uncertain). Its event horizon radius 2GM/c² ≈ 800 AU, 27× Neptune's orbit. Placed where the Sun is, every planet and even Voyager 1 (~170 AU) would be inside. Light would need 4.6 days to cross from center to edge. Twist: its average density inside the horizon (mass ÷ volume) is only ~0.011 kg/m³, about 100× thinner than air. Its light left ~10.8 billion years ago (z = 2.219). Orbits drawn to scale.\n\nTON 618을 태양 자리에 두면 태양계 전체와 보이저 1호까지 사건의 지평선 안에 들어가요.",
+  "tags": [
+   "black hole",
+   "ton 618",
+   "space",
+   "astronomy",
+   "scale"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-08T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Put TON 618 where the Sun is. Every planet, even Voyager 1, ends up inside. Then the twist: it's 100× thinner than air. 🕳️\n\nTON 618을 태양 자리에 두면 태양계 전체와 보이저 1호까지 사건의 지평선 안에 들어가요.\n\nSend this to a friend who'd get it wrong 👀\n\n#blackhole #ton618 #space #astronomy #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=xU60JQSjxLc",
+    "views": 10597256,
+    "published": "2026-09-21",
+    "title": "What TON 618 Would Look Like at Different Distances"
+   },
+   {
+    "url": "https://www.youtube.com/watch?v=rqkml68akVc",
+    "views": 1763475,
+    "published": "2026-03-23",
+    "title": "What Black Holes Look Like At Different Distances (Simulation)"
+   }
+  ],
+  "search_query": "universe size comparison",
+  "checked": "2026-12-21"
+ },
+ "note": "2026-12-21 자동 묶음 제작. 2027-01-08 예약"
+}

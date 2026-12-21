@@ -1,0 +1,48 @@
+{
+ "dist_km": 40174991951814.375,
+ "dist_ly": 4.2465,
+ "V": [
+  {
+   "name": "Walking",
+   "label": "5 km/h",
+   "kmh": 5.0,
+   "years": 916609444.4858402,
+   "frac_c": 4.63283465552989e-09
+  },
+  {
+   "name": "Car",
+   "label": "100 km/h",
+   "kmh": 100.0,
+   "years": 45830472.22429201,
+   "frac_c": 9.26566931105978e-08
+  },
+  {
+   "name": "Airliner",
+   "label": "900 km/h",
+   "kmh": 900.0,
+   "years": 5092274.691588001,
+   "frac_c": 8.339102379953801e-07
+  },
+  {
+   "name": "Voyager 1",
+   "label": "61,200 km/h",
+   "kmh": 61200.0,
+   "years": 74886.39252335296,
+   "frac_c": 5.670589618368585e-05
+  },
+  {
+   "name": "Parker Solar Probe",
+   "label": "692,000 km/h \u00b7 fastest ever",
+   "kmh": 690120.0,
+   "years": 6640.942477292646,
+   "frac_c": 0.0006394423704948575
+  },
+  {
+   "name": "Light",
+   "label": "1.08 billion km/h",
+   "kmh": 1079252848.8,
+   "years": 4.246500000000001,
+   "frac_c": 1.0
+  }
+ ]
+}

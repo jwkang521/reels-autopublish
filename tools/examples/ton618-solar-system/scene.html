@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!-- TON 618을 태양 자리에. 위에서 본 태양계, 궤도 반지름은 실제 AU에 정확히 비례(균일 축척). 카메라는 균일 축소만. render(t) 결정적. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script>
+<script src="predict.js"></script>
+<script>
+const T=25.0, GOLD='#f4c76a', CYAN='#7fe3ff', ORANGE='#ff9a4a';
+const CX=540, CY=880;
+const S_A=130, S_B=0.45;               // px/AU: 시작(화성까지 보임) → 끝(지평선 804 AU = 418px)
+let D=null, STARS=[];
+window.setData=d=>{D=d;const R=rng(21);for(let i=0;i<450;i++)STARS.push({x:R()*W,y:R()*H,r:R()*1.6+0.3,a:R()});initGrain();window.ready=true;};
+function scale(u){const p=ph(u,4.6,13.6);return Math.exp(lerp(Math.log(S_A),Math.log(S_B),p));}
+const PCOL={Mercury:'#b9a89a',Venus:'#e8c98a',Earth:'#4f8fe0',Mars:'#c8643c',Jupiter:'#d8b48a',Saturn:'#e6d3a0',Uranus:'#9fdbe0',Neptune:'#4f6fe8'};
+window.render=function(t){
+  const u=((t%T)+T)%T; ctx.setTransform(1,0,0,1,0,0);
+  const s=scale(u), R=D.Rs_au*s;
+  ctx.fillStyle='#03040a';ctx.fillRect(0,0,W,H);
+  for(const st of STARS){ctx.fillStyle=`rgba(220,230,255,${0.2+0.55*st.a})`;ctx.fillRect(st.x,st.y,st.r,st.r);}
+  // 지평선: 내부는 어둠(화면에 들어오기 전엔 화면 전체가 내부 → 그 시점부터 서서히 어둡게)
+  const dark=ph(u,10.8,11.7);
+  if(dark>0){ctx.save();ctx.globalAlpha=dark*0.93;ctx.fillStyle='#000';ctx.beginPath();ctx.arc(CX,CY,R,0,7);ctx.fill();ctx.restore();
+    if(R<1400){ctx.save();ctx.globalAlpha=dark;ctx.strokeStyle=ORANGE;ctx.lineWidth=5;ctx.shadowColor=ORANGE;ctx.shadowBlur=40;ctx.beginPath();ctx.arc(CX,CY,R,0,7);ctx.stroke();
+      ctx.globalAlpha=dark*0.35;ctx.lineWidth=26;ctx.shadowBlur=80;ctx.beginPath();ctx.arc(CX,CY,R+14,0,7);ctx.stroke();ctx.restore();}}
+  // 궤도
+  for(const p of D.P){const r=p.a*s; if(r<3||r>2200)continue; const al=clamp((r-3)/12)*(dark>0?1-0.35*dark:1);
+    ctx.save();ctx.globalAlpha=0.55*al;ctx.strokeStyle=PCOL[p.name];ctx.lineWidth=2;ctx.beginPath();ctx.arc(CX,CY,r,0,7);ctx.stroke();ctx.restore();
+    const ang=-0.9+p.a*0.37; ctx.save();ctx.globalAlpha=al;ctx.fillStyle=PCOL[p.name];ctx.beginPath();ctx.arc(CX+r*Math.cos(ang),CY+r*Math.sin(ang),5,0,7);ctx.fill();ctx.restore();}
+  // 보이저 1호(~170 AU)
+  const vr=D.voyager*s; if(vr>4&&vr<1500){const va=clamp((vr-4)/10)*ph(u,10.5,10.9); const vx=CX+vr*Math.cos(-2.3), vy=CY+vr*Math.sin(-2.3);
+    ctx.save();ctx.globalAlpha=va;ctx.fillStyle=CYAN;ctx.beginPath();ctx.arc(vx,vy,6,0,7);ctx.fill();ctx.restore();
+    text('Voyager 1',vx-12,vy-26,28,va*(u<15.5?1:0),{align:'right',weight:700,nodrift:true,color:CYAN,blur:6});}
+  // 태양 / 블랙홀 중심
+  ctx.save();ctx.globalCompositeOperation='lighter';const sg=ctx.createRadialGradient(CX,CY,0,CX,CY,40);sg.addColorStop(0,'rgba(255,230,160,1)');sg.addColorStop(1,'rgba(255,170,80,0)');ctx.fillStyle=sg;ctx.globalAlpha=1-dark*0.6;ctx.beginPath();ctx.arc(CX,CY,40,0,7);ctx.fill();ctx.restore();
+  // 축척 표시
+  const sb=Math.pow(10,Math.floor(Math.log10(300/s))), sbw=sb*s;
+  ctx.save();ctx.globalAlpha=0.6;ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(140,1560);ctx.lineTo(140+sbw,1560);ctx.stroke();ctx.restore();
+  text(`${fmt(sb)} AU`,140+sbw+16,1560,26,0.6,{align:'left',weight:700,nodrift:true,blur:4});
+  // 훅
+  const hk=Math.max(1-ph(u,2.7,3.0),ph(u,24.4,25));
+  text('Swap the Sun for TON 618.',W/2,380,64,hk,{nodrift:true});
+  caption('Where would its edge be?',1365,hk,56,{color:GOLD});
+  predictBeat(u,3.0,4.6,['Earth','Jupiter','Neptune']);
+  // 이정표 캡션
+  caption('Earth: 1 AU',1365,win(u,4.7,5.6,0.2,0.2),54);
+  caption('Jupiter: 5 AU',1365,win(u,5.7,6.9,0.2,0.2),54);
+  caption('Uranus: 19 AU',1365,win(u,7.0,8.2,0.2,0.2),54);
+  caption('Neptune: 30 AU',1365,win(u,8.3,9.7,0.2,0.2),54);
+  caption('Voyager 1, our farthest probe:\n~170 AU',1365,win(u,10.5,11.8,0.2,0.2),52,{color:CYAN});
+  text('Still inside.',W/2,380,72,win(u,11.8,13.6,0.3,0.25),{nodrift:true,color:ORANGE});
+  caption('All of it is inside\nthe event horizon.',1365,win(u,11.9,13.6,0.2,0.2),54);
+  text('The edge:',W/2,360,72,win(u,13.7,16.0,0.3,0.25),{nodrift:true});
+  caption(`~${Math.round(D.Rs_au/100)*100} AU from the center.`,1365,win(u,13.8,16.0,0.2,0.25),54,{color:ORANGE});
+  text(`${Math.round(D.ratio)}× Neptune's orbit.`,W/2,380,66,win(u,16.1,18.4,0.3,0.25),{nodrift:true,color:GOLD});
+  caption('The whole solar system\nis that dot.',1365,win(u,16.2,18.4,0.2,0.25),54);
+  const fa=win(u,18.5,24.6,0.3,0.3);
+  text('Plot twist: its average',W/2,330,60,fa,{nodrift:true,color:GOLD});
+  text('density inside that edge…',W/2,405,60,fa,{nodrift:true});
+  caption('…is ~100× thinner than air.',1365,fa*ph(u,20.0,20.3),56,{color:ORANGE});
+  text(`mass ÷ volume = ${D.rho.toFixed(3)} kg/m³ · air 1.2 kg/m³`,W/2,1450,28,fa*ph(u,20.4,20.7)*0.8,{weight:700,nodrift:true,blur:6});
+  text('radius = 2GM/c² · mass est. 40 billion Suns (Ge 2019) · to scale',W/2,1490,22,0.5*(1-hk)*(u<3||u>4.6?1:0)*(u<20.4?1:0),{weight:600,blur:4,nodrift:true});
+  finishFrame(u);
+};
+</script></body></html>
