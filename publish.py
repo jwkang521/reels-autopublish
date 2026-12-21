@@ -60,6 +60,7 @@ def check(item):
     for e in errs: print("  ⚠", e)
     # 캡션 형식(2026-12-15 사용자 결정): 영어 캡션 → 빈 줄 → 한글 한 줄 → 빈 줄 → 해시태그. 게시는 막지 않고 알림만.
     if ig and not re.search("[\uac00-\ud7a3]", ig.get("caption", "")): print("  ⚠ 인스타 캡션에 한글 한 줄이 없습니다(영어 → 한글 한 줄 → 해시태그)")
+    if ig and not ig.get("first_comment"): print("  ⚠ 인스타 첫 댓글(first_comment)이 없습니다: 주제별 소통·댓글 유도 질문, 영어 한 줄 + 한글 한 줄(2026-12-21 사용자 결정)")
     if ig and "friend who'd get it wrong" not in ig.get("caption", ""): print("  ⚠ 인스타 캡션에 공유 유도 문구(Send this to a friend who'd get it wrong 👀)가 없습니다")
     return d, meta, video, not errs
 
@@ -133,7 +134,7 @@ def ig(method, path, **kw):
     if r.status_code >= 400: die(f"Instagram API {r.status_code}: {r.text}")
     return r.json()
 
-FIRST_COMMENT = "Who got it right? 🙋 정답 맞힌 사람? 🐥"  # 2026-12-15 사용자 결정. meta.instagram.first_comment 로 바꾸거나 "" 로 끔
+FIRST_COMMENT = "Who got it right? 🙋 정답 맞힌 사람? 🐥"  # 예비 문구. 2026-12-21 사용자 결정: 편마다 meta.instagram.first_comment 에 주제별 소통·댓글 유도 질문을 넣는다
 
 def ig_first_comment(d, meta, media_id, tok):
     """게시 직후 첫 댓글(instagram_manage_comments 권한 필요). 실패해도 게시는 성공으로 두고 경고만."""

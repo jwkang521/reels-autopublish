@@ -1,28 +1,29 @@
 {
-  "video": "video.mp4",
-  "approved": true,
-  "note": "2026-12-14 사용자 요청: 유튜브 비공개 테스트 업로드용",
-  "youtube": {
-    "title": "800 random balls. Same shape. Every time.",
-    "description": "Each ball goes left or right, 50/50. Nobody aims them.",
-    "tags": [
-      "math",
-      "probability",
-      "galton board",
-      "bell curve"
-    ],
-    "categoryId": 28,
-    "privacy": "private",
-    "publishAt": null,
-    "madeForKids": false,
-    "syntheticMedia": false,
-    "lang": "en"
-  },
-  "instagram": {
-    "caption": "Nobody aims a single ball.\n\n구슬 하나하나는 무작위인데, 모이면 종 모양이 돼요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #probability #science",
-    "trial": null,
-    "share_to_feed": true,
-    "cover_offset_ms": 0,
-    "video_url": null
-  }
+ "video": "video.mp4",
+ "approved": true,
+ "note": "2026-12-14 사용자 요청: 유튜브 비공개 테스트 업로드용",
+ "youtube": {
+  "title": "800 random balls. Same shape. Every time.",
+  "description": "Each ball goes left or right, 50/50. Nobody aims them.",
+  "tags": [
+   "math",
+   "probability",
+   "galton board",
+   "bell curve"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": null,
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Nobody aims a single ball.\n\n구슬 하나하나는 무작위인데, 모이면 종 모양이 돼요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #probability #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null,
+  "first_comment": "Left, right or dead center: where would your ball land? 🎯 내 공은 어디로 갈까요?"
+ }
 }

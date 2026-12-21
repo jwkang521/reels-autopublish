@@ -45,7 +45,7 @@
       스틸 3장 이상 뽑아 직접 눈으로 확인(글자 잘림·겹침·오타). 생성형 AI 영상은 쓰지 않는다.
    d. 대기열: `queue/<slug>/video.mp4` + `meta.json`
       (`approved: true`, youtube `privacy: private`, `publishAt: <next_free_date>T00:00:00Z`, `categoryId: 28`, `lang: en`,
-      instagram `trial: null`(일반 릴스, 2026-12-15 사용자 결정), 캡션은 "영어 문구 → 빈 줄 → 한글 한 줄 → 빈 줄 → Send this to a friend who'd get it wrong 👀 → 빈 줄 → 영어 해시태그 5개 이하" 형식(2026-12-15 사용자 결정, 유튜브 설명 끝에도 같은 한글 한 줄), `research` 에 근거 영상 url·views·published 기록).
+      instagram `trial: null`(일반 릴스, 2026-12-15 사용자 결정), 캡션은 "영어 문구 → 빈 줄 → 한글 한 줄 → 빈 줄 → Send this to a friend who'd get it wrong 👀 → 빈 줄 → 영어 해시태그 5개 이하" 형식(2026-12-15 사용자 결정, 유튜브 설명 끝에도 같은 한글 한 줄), `first_comment` 주제별 소통 질문, `research` 에 근거 영상 url·views·published 기록).
       소스는 `tools/examples/<slug>/`, `topics.json` 의 `used` 에 추가. `python3 publish.py check queue/<slug>` 경고 없으면
       브랜치 `claude/autopilot-batch-<날짜>` 에 커밋·푸시하고 PR을 연다(사용자가 검수 후 병합). 병합 전에는 게시하지 않는다.
       PR 본문: 편마다 주제, 근거 영상·조회수, 검증 수치, 스틸 3장 경로, 예약일. PR 은 Claude가 병합하지 않는다.
@@ -57,6 +57,6 @@
 
 ## 주의
 - 인스타 토큰은 시스템 사용자 토큰(만료 없음). 401/190 오류면 사용자에게 재발급 요청.
-- 인스타 게시 직후 첫 댓글 "Who got it right? 🙋 정답 맞힌 사람? 🐥" 자동(2026-12-15 사용자 결정, instagram_manage_comments 권한 필요). 실패해도 게시는 유지되고 로그에 ⚠. 빠진 항목은 publish.yml platform=comment 로 보충.
+- 인스타 게시 직후 첫 댓글 자동(instagram_manage_comments 권한 필요). 2026-12-21 사용자 결정: 고정 문구 대신 편마다 `meta.json` instagram.first_comment 에 주제와 관련된 소통·댓글 유도 질문(답하기 쉬운 선택·예상·경험 질문, 영어 한 줄 + 한글 한 줄, 이모지 1개)을 넣는다. 없으면 예비 문구 "Who got it right? 🙋 정답 맞힌 사람? 🐥". 실패해도 게시는 유지되고 로그에 ⚠. 빠진 항목은 publish.yml platform=comment 로 보충.
 - 유튜브 refresh token 이 `invalid_grant` 면 사용자에게 재발급 요청(SETUP.md).
 - 영상 파일은 저장소에 쌓인다. 게시가 끝난 지 7일 지난 항목의 `video.mp4` 는 지워도 된다(`published.json`·`meta.json` 은 유지).
