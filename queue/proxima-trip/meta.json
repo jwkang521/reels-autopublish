@@ -1,0 +1,47 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "How long to reach the nearest star?",
+  "description": "Proxima Centauri is 4.25 light-years away (40 trillion km). Walking at 5 km/h: ~917 million years. Car (100 km/h): 46 million. Airliner (900 km/h): 5.1 million. Voyager 1 (17 km/s): ~75,000 years. Parker Solar Probe, the fastest thing we've built (192 km/s): ~6,600 years. Launched when the Great Pyramid was built (~4,600 years ago), it would still have ~2,000 years to go. Light: 4.25 years. Years = distance ÷ speed, 365.25-day years.\n\n우리가 만든 가장 빠른 탐사선도 가장 가까운 별까지 6,600년이 걸려요.",
+  "tags": [
+   "space",
+   "astronomy",
+   "proxima centauri",
+   "light year",
+   "scale"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-06T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Our fastest machine ever would need 6,600 years to reach the nearest star. ✨\n\n우리가 만든 가장 빠른 탐사선도 가장 가까운 별까지 6,600년이 걸려요.\n\nSend this to a friend who'd get it wrong 👀\n\n#space #astronomy #lightyear #nasa #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=cEkozf-zCkY",
+    "views": 3092668,
+    "published": "2026-09-21",
+    "title": "The Entire Trip to the Nearest Star in Real Time – No Cuts (4K HDR)"
+   },
+   {
+    "url": "https://www.youtube.com/watch?v=cmko_gwE0HY",
+    "views": 2001239,
+    "published": "2026-09-21",
+    "title": "What If You Traveled at the Speed of Light?"
+   }
+  ],
+  "search_query": "proxima centauri travel time",
+  "checked": "2026-12-21"
+ },
+ "note": "2026-12-21 자동 묶음 제작. 2027-01-06 예약"
+}

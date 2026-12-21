@@ -1,0 +1,61 @@
+{
+ "L0": 8.8e+26,
+ "M": [
+  {
+   "name": "the Milky Way",
+   "size": 9.4607304725808e+20,
+   "cut": 20,
+   "len_after": 8.392333984375e+20
+  },
+  {
+   "name": "our Solar System",
+   "size": 8996815943898.0,
+   "cut": 47,
+   "len_after": 6252776074688.882
+  },
+  {
+   "name": "Earth",
+   "size": 12742000.0,
+   "cut": 66,
+   "len_after": 11926223.89734055
+  },
+  {
+   "name": "you",
+   "size": 1.7,
+   "cut": 89,
+   "len_after": 1.4217166778255164
+  },
+  {
+   "name": "a human hair",
+   "size": 7e-05,
+   "cut": 104,
+   "len_after": 4.338734978715565e-05
+  },
+  {
+   "name": "a virus",
+   "size": 1e-07,
+   "cut": 113,
+   "len_after": 8.474091755303838e-08
+  },
+  {
+   "name": "an atom",
+   "size": 1.06e-10,
+   "cut": 123,
+   "len_after": 8.275480229788904e-11
+  },
+  {
+   "name": "a proton",
+   "size": 1.682e-15,
+   "cut": 139,
+   "len_after": 1.2627380721723792e-15
+  },
+  {
+   "name": "the Planck length",
+   "size": 1.616255e-35,
+   "cut": 206,
+   "len_after": 8.55664600705907e-36
+  }
+ ],
+ "total": 206,
+ "mid": 8.67746995743113e-05
+}

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!-- 가장 가까운 별까지 이동 시간. 숫자는 data.json(physics.py)에서. 막대는 로그 눈금(log10 년). render(t) 결정적. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script>
+<script>
+const T=25.0, GOLD='#f4c76a', CYAN='#7fe3ff', RED='#ff7a5c';
+const S0=3.0, DUR=2.1, PY=700, X0=150, X1=930;   // 경로
+const PYR=2026+2560;                              // 기자 대피라미드 약 기원전 2560년 → 4,586년 전
+let D=null, STARS=[];
+window.setData=d=>{D=d;const R=rng(5);for(let i=0;i<380;i++)STARS.push({x:R()*W,y:R()*H,r:R()*1.6+0.3,a:R()});initGrain();window.ready=true;};
+function yrs(y){ if(y>=1e6) return (y/1e6).toFixed(y>=1e8?0:(y>=1e7?0:1))+' million years';
+  if(y>=100) return fmt(Math.round(y/10)*10)+' years'; return y.toFixed(2)+' years';}
+const NAMES=['Walking','Car','Airliner','Voyager 1','Parker Solar Probe','Light'];
+function star(x,y,r,col,glow){ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(x,y,0,x,y,glow);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,glow,0,7);ctx.fill();ctx.restore();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}
+window.render=function(t){
+  const u=((t%T)+T)%T; ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle='#03040a';ctx.fillRect(0,0,W,H);
+  for(const s of STARS){ctx.fillStyle=`rgba(220,230,255,${0.2+0.55*s.a})`;ctx.fillRect(s.x,s.y,s.r,s.r);}
+  // 경로
+  ctx.save();ctx.strokeStyle='rgba(255,255,255,0.35)';ctx.setLineDash([6,12]);ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X0,PY);ctx.lineTo(X1,PY);ctx.stroke();ctx.restore();
+  star(X0,PY,9,'rgba(255,210,120,0.9)',70); star(X1,PY,7,'rgba(255,110,80,0.9)',60);
+  text('Sun',X0,PY+70,30,0.85,{weight:700,nodrift:true,color:GOLD,blur:6});
+  text('Proxima Centauri',X1-40,PY+70,30,0.85,{weight:700,nodrift:true,color:RED,blur:6});
+  text('4.25 light-years · 40 trillion km',W/2,PY-110,32,0.8,{weight:700,nodrift:true,blur:6,color:'rgba(255,255,255,0.8)'});
+  // 훅 0~3 (+ 루프 끝)
+  const hk=Math.max(1-ph(u,2.7,3.0),ph(u,24.4,25));
+  text('The nearest star.',W/2,380,78,hk,{nodrift:true});
+  caption('How long to get there?',1330,hk,58,{color:GOLD});
+  // 단계: 이동체 6개
+  const st=u<S0?-1:Math.min(5,Math.floor((u-S0)/DUR));
+  const stageEnd=S0+6*DUR;
+  if(st>=0&&u<stageEnd){
+    const lu=u-S0-st*DUR, a=Math.min(ph(lu,0.1,0.35),1-ph(lu,DUR-0.15,DUR)), V=D.V[st];
+    const p=eio(ph(lu,0.2,DUR-0.35));
+    // 이동 표지
+    const mx=lerp(X0,X1,p); ctx.save();ctx.globalAlpha=a;star(mx,PY,6,st===5?'rgba(180,240,255,1)':'rgba(255,255,255,0.8)',34);ctx.restore();
+    text(V.name,W/2,370,st===4?66:80,a,{nodrift:true,color:st===5?CYAN:'#fff'});
+    text(V.label,W/2,460,38,a,{weight:700,nodrift:true,color:'rgba(255,255,255,0.75)'});
+    caption(yrs(V.years*p),1330,a,62,{color:st===5?CYAN:GOLD});
+  }
+  // 누적 막대(로그 눈금): 각 단계가 끝나면 고정
+  const rows=Math.max(0,Math.min(6,Math.floor((u-S0)/DUR+0.85)));
+  const listA=u<S0?0:(u<22.4?1:1-ph(u,22.4,22.8));
+  if(listA>0&&u<24.4){
+    for(let i=0;i<rows;i++){
+      const V=D.V[i], y=860+i*56, w=40+660*Math.log10(V.years+1)/9.2, ga=listA*ph(u,S0+i*DUR+DUR*0.6,S0+i*DUR+DUR*0.85+0.01);
+      const hi=(u>=stageEnd&&u<20.3&&i===4)||(u>=20.3&&i===5);
+      ctx.save();ctx.globalAlpha=ga*(hi||u<stageEnd?1:0.45);ctx.fillStyle=i===5?CYAN:(i===4?GOLD:'rgba(255,255,255,0.55)');
+      ctx.beginPath();ctx.roundRect(330,y-16,w*ph(u,S0+i*DUR+DUR*0.6,S0+i*DUR+DUR*0.95),32,8);ctx.fill();ctx.restore();
+      text(NAMES[i]==='Parker Solar Probe'?'Parker probe':NAMES[i],310,y,30,ga*(hi||u<stageEnd?1:0.5),{align:'right',weight:700,nodrift:true,blur:6});
+    }
+    text('bar length: log scale',W/2,860+6*56,24,0.5*listA*ph(u,S0+DUR,S0+DUR+0.3),{weight:600,nodrift:true,blur:4});
+  }
+  // 반전: 파커 15.6~20.2
+  const pa=win(u,stageEnd+0.1,20.2,0.3,0.25);
+  text('Fastest thing we ever built.',W/2,380,62,pa,{nodrift:true,color:GOLD});
+  caption('Launch it when the pyramids\nwere built (4,600 years ago)…',1330,pa*(1-ph(u,17.8,18.0)),52);
+  caption(`…it still has ${fmt(Math.round((D.V[4].years-(PYR))/10)*10)} years to go.`,1330,win(u,17.9,20.2,0.2,0.25),52,{color:GOLD});
+  if(pa>0){ // 피라미드 출발 위치 표시: 4,586/6,641 지점
+    const fx=lerp(X0,X1,PYR/D.V[4].years); ctx.save();ctx.globalAlpha=pa;star(fx,PY,7,'rgba(255,220,140,1)',40);ctx.restore();
+    text('today',fx,PY+75,30,pa*ph(u,17.9,18.2),{weight:700,nodrift:true,color:GOLD,blur:6});
+    ctx.save();ctx.globalAlpha=pa*ph(u,17.9,18.2);ctx.strokeStyle=GOLD;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(fx,PY+18);ctx.lineTo(fx,PY+50);ctx.stroke();ctx.restore();}
+  // 빛 20.3~22.6
+  const la=win(u,20.3,22.6,0.3,0.25);
+  text('Light does it in',W/2,380,66,la,{nodrift:true});
+  caption('4.25 years.',1330,la,66,{color:CYAN});
+  if(la>0){const p=ph(u,20.4,21.6);ctx.save();ctx.globalAlpha=la;ctx.strokeStyle=CYAN;ctx.lineWidth=5;ctx.shadowColor=CYAN;ctx.shadowBlur=20;ctx.beginPath();ctx.moveTo(X0,PY);ctx.lineTo(lerp(X0,X1,p),PY);ctx.stroke();ctx.restore();}
+  // 결론 22.7~24.5
+  const fa=win(u,22.7,24.6,0.3,0.3);
+  text('Space is not big.',W/2,380,72,fa,{nodrift:true});
+  caption("It's 40 trillion km to the next star.",1330,fa*ph(u,22.9,23.2),48,{color:GOLD});
+  text('years = distance ÷ speed · 365.25-day years',W/2,1480,24,0.5*(1-hk),{weight:600,blur:4,nodrift:true});
+  finishFrame(u);
+};
+</script></body></html>
