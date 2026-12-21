@@ -19,3 +19,7 @@ for i in range(N):
 lb=s*z/N/3.15576e7/1e9
 print(f"Rs = {Rs:.4e} m = {Rs_au:.1f} AU = {Rs_au/NEP:.1f}x Neptune orbit; light center->edge {light_days:.2f} days; lookback {lb:.2f} Gyr")
 json.dump(dict(Rs_au=Rs_au,nep=NEP,ratio=Rs_au/NEP,light_days=light_days,voyager=170,lookback=lb,P=[dict(name=n,a=a) for n,a in P]),open('data.json','w'),indent=1)
+# 반전용 평균 밀도(질량 ÷ 지평선 안 부피), 독립식 3c⁶/(32πG³M²)로 교차 검증 → 0.0111 kg/m³, 공기(20°C 해수면 1.204)의 약 1/108
+G=6.67430e-11; Msun=1.98847e30; Mkg=M*Msun
+rho=Mkg/(4/3*math.pi*Rs**3); rho2=3*C**6/(32*math.pi*G**3*Mkg**2); assert abs(rho-rho2)/rho<1e-3
+d=json.load(open('data.json')); d['rho']=rho; json.dump(d,open('data.json','w'),indent=1); print('density',rho,'kg/m3; air/rho',1.204/rho)
