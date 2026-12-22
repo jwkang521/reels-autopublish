@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<!-- 지구 자전을 빠르게: 적도 몸무게. 화면 회전 속도는 실제 주기에 반비례(24 h = 8°/s). render(t) 결정적. 숫자는 data.json(physics.py). -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script>
+<script src="predict.js"></script>
+<script>
+const T=25.0, GOLD='#f4c76a', CYAN='#7fe3ff', RED='#ff7a5c';
+
+const CX=540, CY=860, RR=300, KG=70;
+let D=null, STARS=[], PHI=[];
+// 자전 주기(시간) 키프레임
+const TC=()=>D.Tc/3600;
+let KEY=[];
+function period(u){for(let i=1;i<KEY.length;i++)if(u<=KEY[i][0]){const [a,x]=KEY[i-1],[b,y]=KEY[i];return Math.exp(lerp(Math.log(x),Math.log(y),eio(ph(u,a,b))));}return KEY[KEY.length-1][1];}
+window.setData=d=>{D=d;const R=rng(31);for(let i=0;i<380;i++)STARS.push({x:R()*W,y:R()*H,r:R()*1.6+0.3,a:R()});
+  KEY=[[0,24],[4.8,24],[6.0,12],[7.4,12],[8.4,6],[9.8,6],[10.8,2],[12.4,2],[14.2,TC()],[24.4,TC()],[25,24]];
+  let p=0;for(let i=0;i<=25*240;i++){PHI.push(p);p+=8*24/period(i/240)/240;}initGrain();window.ready=true;};
+const phi=u=>{const x=u*240,i=Math.min(PHI.length-2,Math.floor(x));return lerp(PHI[i],PHI[i+1],x-i);};
+const dayTxt=h=>{const m=Math.round(h*60);return m>=120&&m%60===0?`${m/60} hours`:(m>=120?`${Math.floor(m/60)} h ${m%60} min`:`${m} minutes`);};
+function pt(lon,lat,rot,tilt,r=1){const a=lon+rot,la=lat*Math.PI/180,x=Math.cos(la)*Math.sin(a*Math.PI/180),z=Math.cos(la)*Math.cos(a*Math.PI/180),y=Math.sin(la);
+  const c=Math.cos(tilt),s=Math.sin(tilt);return{x:CX+RR*r*x,y:CY-RR*r*(y*c-z*s),z:y*s+z*c};}
+window.render=function(t){
+  const u=((t%T)+T)%T; ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle='#03040a';ctx.fillRect(0,0,W,H);
+  for(const s of STARS){ctx.fillStyle=`rgba(220,230,255,${0.2+0.55*s.a})`;ctx.fillRect(s.x,s.y,s.r,s.r);}
+  const P=period(u), rot=phi(u), tilt=lerp(0.25,Math.PI/2,eio(ph(u,16.6,18.0))*(1-ph(u,24.4,24.95)));
+  const w=(1-Math.pow(D.Tc/(P*3600),2))/(1-Math.pow(D.Tc/D.T0,2)), zero=ph(u,14.0,14.3)*(1-ph(u,24.4,24.6));
+  // 지구
+  const g0=ctx.createRadialGradient(CX,CY,RR*0.95,CX,CY,RR*1.25);g0.addColorStop(0,'rgba(90,170,255,0.45)');g0.addColorStop(1,'rgba(90,170,255,0)');ctx.fillStyle=g0;ctx.beginPath();ctx.arc(CX,CY,RR*1.25,0,7);ctx.fill();
+  const g=ctx.createRadialGradient(CX-110,CY-130,20,CX,CY,RR);g.addColorStop(0,'#1c5fa8');g.addColorStop(1,'#071a38');ctx.fillStyle=g;ctx.beginPath();ctx.arc(CX,CY,RR,0,7);ctx.fill();
+  // 자전이 빠를 때 앨리어싱 대신 잔상: 프레임당 회전각을 3개 하위 프레임으로
+  const dps=8*24/P, sub=dps>40?3:1;
+  for(let k=0;k<sub;k++){const rr=rot-dps/30*k/sub*0.6;for(const [lo,la] of D.land){const q=pt(lo,la,rr,tilt);if(q.z<=0.02)continue;ctx.fillStyle=`rgba(150,225,150,${(0.25+0.7*q.z)/(sub>1?1.9:1)})`;ctx.beginPath();ctx.arc(q.x,q.y,2.2+3.8*q.z,0,7);ctx.fill();}}
+  // 적도
+  ctx.save();ctx.strokeStyle=GOLD;ctx.lineWidth=3;ctx.globalAlpha=0.75;ctx.beginPath();let pen=false;for(let a=0;a<=360;a+=3){const q=pt(a,0,0,tilt,1.004);if(q.z<-0.02){pen=false;continue;}pen?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);pen=true;}ctx.stroke();ctx.restore();
+  // 북극에서 본 장면: 적도의 사람과 집이 같은 각속도로 돈다(사람은 살짝 떠 있음, 높이는 과장)
+  const pv=ph(u,17.6,18.1)*(1-ph(u,24.2,24.5));
+  if(pv>0){const a=(rot)*Math.PI/180;ctx.save();ctx.globalAlpha=pv;
+    ctx.strokeStyle='rgba(244,199,106,0.55)';ctx.setLineDash([10,12]);ctx.lineWidth=3;ctx.beginPath();ctx.arc(CX,CY,RR+62,0,7);ctx.stroke();ctx.setLineDash([]);
+    ctx.translate(CX,CY);ctx.rotate(-a);ctx.fillStyle='#ff7a5c';ctx.fillRect(-60,-RR-26,34,28);ctx.beginPath();ctx.moveTo(-66,-RR-26);ctx.lineTo(-43,-RR-46);ctx.lineTo(-20,-RR-26);ctx.fill();
+    ctx.translate(20,-RR-62);ctx.strokeStyle='#fff';ctx.fillStyle='#fff';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.arc(0,-20,9,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(0,10);ctx.moveTo(-17,-12);ctx.lineTo(0,-3);ctx.lineTo(17,-12);ctx.moveTo(-11,28);ctx.lineTo(0,10);ctx.lineTo(11,28);ctx.stroke();ctx.restore();}
+  // 훅
+  const hk=Math.max(1-ph(u,2.7,3.0),ph(u,24.6,25));
+  text('Spin Earth faster.',W/2,340,80,hk,{nodrift:true});text('When do you float?',W/2,430,80,hk,{nodrift:true,color:GOLD});
+  caption('Standing on the equator.',1330,hk,54);
+  text('A full day would last…',W/2,460,46,win(u,3.0,4.7,0.2,0.2),{weight:700,nodrift:true});
+  predictBeat(u,3.0,4.7,['12 hours','6 hours','84 min']);
+  // 본문 HUD
+  const ha=ph(u,4.8,5.1)*(1-ph(u,16.4,16.7));
+  text('1 day = '+dayTxt(P),W/2,360,80,ha,{nodrift:true});
+  text(`equator speed ${fmt(Math.round(D.now_kmh*24/P/100)*100)} km/h`,W/2,450,38,ha,{weight:700,nodrift:true,color:'rgba(255,255,255,0.75)'});
+  // 체중계 막대
+  if(ha>0){const kg=Math.max(0,KG*w);ctx.save();ctx.globalAlpha=ha;ctx.fillStyle='rgba(255,255,255,0.15)';ctx.beginPath();ctx.roundRect(190,1215,700,26,13);ctx.fill();ctx.fillStyle=kg<20?RED:GOLD;if(kg>0.3){ctx.beginPath();ctx.roundRect(190,1215,Math.max(26,700*w),26,13);ctx.fill();}ctx.restore();
+    caption(`A ${KG} kg person: scale reads ${kg<0.05?'0':kg.toFixed(kg<69.95?1:0)} kg`,1310,ha*(1-zero),46);}
+  caption('84 minutes. The scale reads zero.\nYou float.',1330,win(u,14.2,16.6,0.25,0.2),50,{color:GOLD});
+  // 반전
+  const ta=win(u,18.0,24.5,0.3,0.3);
+  text("Plot twist: you don't fly off.",W/2,340,62,ta,{nodrift:true,color:GOLD});text("You're in orbit.",W/2,425,76,ta*ph(u,19.0,19.3),{nodrift:true});
+  caption('The ground just turns\nexactly as fast as you do.',1330,ta*(1-ph(u,21.3,21.5))*ph(u,19.4,19.7),54);
+  caption(`${fmt(Math.round(D.v_kmh/100)*100)} km/h:\nthe speed of a ground-level satellite.`,1330,ta*ph(u,21.5,21.8),46,{color:CYAN});
+  text('assumes Earth keeps its shape (it would not) · no air drag',W/2,1480,24,0.55*(1-hk)*(u<3||u>4.7?1:0),{weight:600,blur:4,nodrift:true});
+
+  finishFrame(u);
+};
+</script></body></html>

@@ -1,0 +1,49 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "Earth is a grain of sand. How far is 1 light-year?",
+  "description": "Shrink Earth (12,742 km) to 1 mm. The Moon: 3 cm away. The Sun: an 11 cm grapefruit 12 m away. Neptune: 353 m. One light-year: 742 km. The nearest star, Proxima Centauri (4.25 light-years): 3,150 km, about New York to Salt Lake City. At this scale light moves only 2.4 cm per second, slower than a giant tortoise (~8 cm/s).\n\n지구가 모래알이면 1광년은 742km, 빛은 거북이보다 느려요.",
+  "tags": [
+   "light year",
+   "space",
+   "astronomy",
+   "scale",
+   "science"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-12T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "If Earth were a grain of sand, one light-year would be 742 km. ✨\n\n지구가 모래알이면 1광년은 742km, 빛은 거북이보다 느려요.\n\nSend this to a friend who'd get it wrong 👀\n\n#space #astronomy #lightyear #universe #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null,
+  "first_comment": "What city is about 742 km from you? 🗺️ 우리 집에서 742km 떨어진 도시는 어디예요?",
+  "pinAt": "2026-12-23T12:00:00Z"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=nEFUq1ZyEMo",
+    "views": 3644298,
+    "published": "2026-09-21",
+    "title": "A Light-Year Is So Huge Your Brain Can’t Comprehend It"
+   },
+   {
+    "url": "https://www.youtube.com/watch?v=cEkozf-zCkY",
+    "views": 3092668,
+    "published": "2026-09-21",
+    "title": "The Entire Trip to the Nearest Star in Real Time – No Cuts (4K HDR)"
+   }
+  ],
+  "search_query": "universe size comparison",
+  "checked": "2026-12-22"
+ },
+ "note": "2026-12-22 자동 묶음 제작. 2027-01-12 예약. 인스타 12/23 21:00 KST 고정(pinAt, 2026-12-22 사용자 결정: 거대한 숫자 주제 반응 시험)"
+}
