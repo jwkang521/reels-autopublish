@@ -24,7 +24,8 @@
   "share_to_feed": true,
   "cover_offset_ms": 0,
   "video_url": null,
-  "first_comment": "What city is about 742 km from you? 🗺️ 우리 집에서 742km 떨어진 도시는 어디예요?"
+  "first_comment": "What city is about 742 km from you? 🗺️ 우리 집에서 742km 떨어진 도시는 어디예요?",
+  "pinAt": "2026-12-23T12:00:00Z"
  },
  "research": {
   "evidence": [
@@ -44,5 +45,5 @@
   "search_query": "universe size comparison",
   "checked": "2026-12-22"
  },
- "note": "2026-12-22 자동 묶음 제작. 2027-01-12 예약"
+ "note": "2026-12-22 자동 묶음 제작. 2027-01-12 예약. 인스타 12/23 21:00 KST 고정(pinAt, 2026-12-22 사용자 결정: 거대한 숫자 주제 반응 시험)"
 }
