@@ -1,0 +1,42 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "Spin Earth faster. When do you float?",
+  "description": "At the equator, spin cancels a little of gravity. With a 12-hour day a 70 kg person reads 69.3 kg, 6 hours: 66.4 kg, 2 hours: 35.4 kg. At about 84 minutes the scale reads zero. You wouldn't fly off: at ~28,500 km/h you'd be in orbit at ground level, the same period as a surface-skimming satellite, T = 2π√(R³/GM). Assumes Earth keeps its shape (it wouldn't) and ignores air.\n\n하루가 84분이 되면 적도에서 몸무게가 0이 돼요. 튕겨 나가는 게 아니라 궤도를 도는 거예요.",
+  "tags": [
+   "physics",
+   "gravity",
+   "earth",
+   "orbit",
+   "science"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-10T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Make a day 84 minutes long and your scale reads zero. 🌍\n\n하루가 84분이 되면 적도에서 몸무게가 0이 돼요. 튕겨 나가는 게 아니라 궤도를 도는 거예요.\n\nSend this to a friend who'd get it wrong 👀\n\n#physics #gravity #earth #space #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null,
+  "first_comment": "24-hour days or 12-hour days: which would you pick? 🌍 하루 24시간 vs 12시간, 뭘 고를래요?"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=cqlHrns32sg",
+    "views": 2112782,
+    "published": "2026-09-22",
+    "title": "What If Earth Spun Faster and Couldn’t Stop?"
+   }
+  ],
+  "search_query": "what if earth stopped spinning",
+  "checked": "2026-12-22"
+ },
+ "note": "2026-12-22 자동 묶음 제작. 2027-01-10 예약"
+}

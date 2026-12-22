@@ -274,6 +274,65 @@
      "published": "2026-03-23"
     }
    ]
+  },
+  {
+   "slug": "ocean-depth",
+   "topic": "가장 깊은 바다(실제 비율) + 농구공 크기 지구",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=MvzE0y4rpsk",
+     "views": 4288626,
+     "published": "2026-07-23"
+    },
+    {
+     "url": "https://www.youtube.com/watch?v=7zkt-FdPC2Y",
+     "views": 3422817,
+     "published": "2026-07-23"
+    },
+    {
+     "url": "https://www.youtube.com/watch?v=Ttl2yDLtot4",
+     "views": 2374376,
+     "published": "2026-06-23"
+    }
+   ]
+  },
+  {
+   "slug": "earth-spin",
+   "topic": "지구가 얼마나 빨리 돌면 적도에서 몸이 뜰까(84분)",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=cqlHrns32sg",
+     "views": 2112782,
+     "published": "2026-09-22"
+    }
+   ]
+  },
+  {
+   "slug": "cosmic-calendar",
+   "topic": "우주 138억 년을 1년으로(우주 달력) + 티라노사우루스 반전",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=QTQVZuBV9oA",
+     "views": 1967798,
+     "published": "2026-05-22"
+    }
+   ]
+  },
+  {
+   "slug": "sand-light-year",
+   "topic": "지구를 모래알(1 mm)로 줄이면 1광년은 742 km",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=nEFUq1ZyEMo",
+     "views": 3644298,
+     "published": "2026-09-21"
+    },
+    {
+     "url": "https://www.youtube.com/watch?v=cEkozf-zCkY",
+     "views": 3092668,
+     "published": "2026-09-21"
+    }
+   ]
   }
  ],
  "reserve": [

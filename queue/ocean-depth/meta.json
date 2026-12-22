@@ -1,0 +1,54 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "How deep is the ocean at its deepest?",
+  "description": "Dive to the bottom at true vertical scale. 200 m: too little light for photosynthesis. 332 m: deepest scuba dive (Ahmed Gabr, 2014). ~3,800 m: the Titanic. 8,849 m: Everest's height. 10,935 m: Challenger Deep. But shrink Earth to a 24 cm basketball and the average ocean (3,682 m) is just 0.07 mm deep, thinner than a sheet of paper (~0.1 mm).\n\n에베레스트가 잠기는 바다도, 지구를 농구공만큼 줄이면 종이 한 장보다 얇아요.",
+  "tags": [
+   "ocean",
+   "mariana trench",
+   "science",
+   "scale",
+   "earth"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-09T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Mount Everest would fit in the ocean with 2 km to spare. 🌊\n\n에베레스트가 잠기는 바다도, 지구를 농구공만큼 줄이면 종이 한 장보다 얇아요.\n\nSend this to a friend who'd get it wrong 👀\n\n#ocean #marianatrench #science #scale #earth",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null,
+  "first_comment": "Would you ride a sub to the very bottom? Yes or no 🌊 가장 깊은 바닥까지 내려가 볼래요?"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=MvzE0y4rpsk",
+    "views": 4288626,
+    "published": "2026-07-23",
+    "title": "The Ocean Is Much Deeper Than You Think!"
+   },
+   {
+    "url": "https://www.youtube.com/watch?v=7zkt-FdPC2Y",
+    "views": 3422817,
+    "published": "2026-07-23",
+    "title": "I sank to the bottom of the deepest ocean in real time"
+   },
+   {
+    "url": "https://www.youtube.com/watch?v=Ttl2yDLtot4",
+    "views": 2374376,
+    "published": "2026-06-23",
+    "title": "The Ocean Is Way Deeper Than You Think."
+   }
+  ],
+  "search_query": "ocean depth comparison",
+  "checked": "2026-12-22"
+ },
+ "note": "2026-12-22 자동 묶음 제작. 2027-01-09 예약"
+}
