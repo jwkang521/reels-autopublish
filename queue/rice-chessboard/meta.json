@@ -2,7 +2,7 @@
  "video": "video.mp4",
  "approved": true,
  "youtube": {
-  "title": "Gut vs Math #1: 1 grain of rice, doubled 63 times",
+  "title": "Gut vs Math #1: All the rice on Earth can't fill this chessboard",
   "description": "1 grain on the first square, 2 on the second, 4 on the third. By square 64 the board holds 18,446,744,073,709,551,615 grains: about 461 billion tonnes (at 25 mg a grain), roughly 800 years of world rice harvests, or a cone about 6 km tall. And the last square alone holds exactly 1 grain more than the other 63 combined.\n\n체스판 마지막 칸 하나가 나머지 63칸을 다 합친 것보다 딱 한 알 더 많아요.",
   "tags": [
    "exponential growth",
@@ -19,12 +19,12 @@
   "lang": "en"
  },
  "instagram": {
-  "caption": "Gut vs Math #1 🧠\n64 squares. 461 billion tonnes of rice. 🍚\n\n체스판 마지막 칸 하나가 나머지 63칸을 다 합친 것보다 딱 한 알 더 많아요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #exponential #chess #rice #mindblown",
+  "caption": "Gut vs Math #1 🧠\nAll the rice on Earth can't fill this chessboard. 🍚\n\n체스판 마지막 칸 하나가 나머지 63칸을 다 합친 것보다 딱 한 알 더 많아요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #exponential #chess #rice #mindblown",
   "trial": null,
   "share_to_feed": true,
   "cover_offset_ms": 0,
   "video_url": null,
-  "first_comment": "What did your gut say: a truck, a ship or a mountain? 🍚 직감은 트럭, 배, 산 중에 뭐였어요?"
+  "first_comment": "Your gut: 1, 80 or 800 years of the world's rice? 🍚 직감은 1년, 80년, 800년치 중에 뭐였어요?"
  },
  "research": {
   "evidence": [
