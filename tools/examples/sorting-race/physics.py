@@ -33,4 +33,26 @@ N=1e9; Y=31557600
 big=dict(merge_s=(N*math.log2(N)-N)/1e9,insertion_y=N*N/4/1e9/Y,bubble_y=N*N/2/1e9/Y)
 bogo=math.factorial(27)/1e9/Y; assert abs(math.exp(math.lgamma(28))/1e9/Y/bogo-1)<1e-9
 print(cnt,inv,big,bogo/1e9,bogo/13.787e9)
+# 마지막 문제: 5개를 항상 정렬하는 최소 비교 = 7. 하한 ceil(log2 120)=7, 상한은 병합 삽입을 120가지 순서에 모두 실행
+from itertools import permutations
+def five(p):
+    c=0
+    def lt(x,y):
+        nonlocal c; c+=1; return x<y
+    a,b,d,e,f=p
+    if not lt(a,b):a,b=b,a
+    if not lt(d,e):d,e=e,d
+    if not lt(b,e):a,b,d,e=d,e,a,b          # a<b<e, d<e
+    L=[a,b,e]
+    i=1 if not lt(f,b) else 0                 # f를 이분 삽입(2회)
+    if i: L.insert(2 if lt(f,e) else 3,f)
+    else: L.insert(0 if lt(f,a) else 1,f)
+    M=L[:L.index(e)]; lo,hi=0,len(M)          # d는 e보다 작은 쪽에만(2회 이하)
+    while lo<hi:
+        m=(lo+hi)//2
+        if lt(d,M[m]):hi=m
+        else:lo=m+1
+    L.insert(lo,d); return L,c
+W=[five(p) for p in permutations(range(5))]
+assert all(o==sorted(o) for o,_ in W) and max(c for _,c in W)==7==math.ceil(math.log2(120))
 json.dump(dict(a=a,cnt=cnt,big=big,bogo_Gy=bogo/1e9,ages=bogo/13.787e9),open('data.json','w'))

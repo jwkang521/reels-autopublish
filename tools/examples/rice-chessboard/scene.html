@@ -4,9 +4,10 @@
 <body><canvas id="c" width="1080" height="1920"></canvas>
 <script src="common.js"></script>
 <script src="predict.js"></script>
+<script src="series.js"></script>
 <script>
 const T=25.0, GOLD='#f4c76a', CYAN='#7fe3ff', RED='#ff7a5c';
-const C=96, BX=156, BY=462;
+const C=90, BX=180, BY=500;
 let D=null, CELLS=[], DUST=[];
 const short=k=>{const n=2**k;if(n<1e6)return fmt(n);for(const [v,s] of [[1e18,'quintillion'],[1e15,'quadrillion'],[1e12,'trillion'],[1e9,'billion'],[1e6,'million']])if(n>=v)return (n/v).toFixed(n/v<10?1:0)+' '+s;};
 function grainAt(g,x,y,a,l,c){g.save();g.translate(x,y);g.rotate(a);g.fillStyle=c;g.beginPath();g.ellipse(0,0,l,l*.36,0,0,7);g.fill();g.restore();}
@@ -18,8 +19,9 @@ window.setData=d=>{D=d;const R=rng(5);
       const b=200+R()*55;grainAt(g,x,y,R()*7,l,k>=8?`rgba(${b},${b*lerp(.94,.78,hot)},${b*lerp(.8,.4,hot)},0.75)`:`rgb(${b},${b*.96},${b*.84})`);}
     CELLS.push(c);}
   for(let i=0;i<140;i++)DUST.push({x:R()*W,y:R()*H,r:R()*2+.4,v:Math.ceil(R()*3),p:R()*7});initGrain();window.ready=true;};
-const KEY=[[4.9,5],[6.3,8],[7.9,16],[9.5,32],[11.2,48],[13.0,64]];
-function count(u){if(u>24.6)return 64;if(u<.55)return Math.round(lerp(64,1,eio(ph(u,.12,.5))));if(u<4.9)return Math.min(5,1+Math.floor(ph(u,.6,2.4)*4.001));for(let i=1;i<KEY.length;i++)if(u<=KEY[i][0])return Math.floor(lerp(KEY[i-1][1],KEY[i][1],ph(u,KEY[i-1][0],KEY[i][0]))+1e-6);return 64;}
+function power(x,y,s,al){text('10',x-s*.62,y,s,al,{nodrift:true,glow:'#6f8fff',blur:50});text('10',x+s*.32,y-s*.48,s*.55,al,{nodrift:true,color:GOLD});text('100',x+s*.92,y-s*.78,s*.32,al,{nodrift:true,color:RED});}
+const KEY=[[4.8,5],[5.7,8],[6.9,16],[8.1,32],[9.1,48],[10.1,64]];
+function count(u){if(u>24.6)return 64;if(u<.55)return Math.round(lerp(64,1,eio(ph(u,.12,.5))));if(u<4.8)return Math.min(5,1+Math.floor(ph(u,.6,2.4)*4.001));for(let i=1;i<KEY.length;i++)if(u<=KEY[i][0])return Math.floor(lerp(KEY[i-1][1],KEY[i][1],ph(u,KEY[i-1][0],KEY[i][0]))+1e-6);return 64;}
 function board(n,al,u,hl){if(al<=0)return;ctx.save();ctx.globalAlpha=al;
   ctx.fillStyle='#1a110b';ctx.shadowColor='rgba(244,199,106,0.35)';ctx.shadowBlur=60;ctx.beginPath();ctx.roundRect(BX-18,BY-18,C*8+36,C*8+36,20);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='rgba(244,199,106,0.55)';ctx.lineWidth=3;ctx.stroke();
   for(let k=0;k<64;k++){const x=BX+(k%8)*C,y=BY+(k>>3)*C;ctx.fillStyle=((k%8)+(k>>3))%2?'#3a2819':'#5d4129';ctx.fillRect(x,y,C,C);
@@ -30,45 +32,45 @@ window.render=function(t){
   const u=((t%T)+T)%T; ctx.setTransform(1,0,0,1,0,0);
   const bg=ctx.createRadialGradient(W/2,820,80,W/2,820,1200);bg.addColorStop(0,'#2a1a10');bg.addColorStop(1,'#070403');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
   for(const p of DUST){const y=((p.y-p.v*H*u/T)%H+H)%H;ctx.fillStyle=`rgba(255,220,160,${.12+.12*Math.sin(p.p+2*Math.PI*u/T*3)})`;ctx.beginPath();ctx.arc(p.x,y,p.r,0,7);ctx.fill();}
-  const hk=Math.max(1-ph(u,2.7,3.0),ph(u,24.6,25)), mt=win(u,15.5,18.2,.3,.3), tw=win(u,18.2,24.6,.3,.3);
+  const hk=Math.max(1-ph(u,2.7,3.0),ph(u,24.6,25)), mt=win(u,12.2,15.4,.3,.3), tw=win(u,15.4,20.7,.3,.3);
   const n=count(u);
-  board(n,(1-mt)*(tw>0&&u>19.9&&u<24.6?1-ph(u,19.9,20.3)*.75:1)*(u>24.3?Math.max(1-ph(u,24.3,24.6),ph(u,24.6,24.95)):1),u,u>18.3&&u<24.6);
-  text('1 grain. Double it',W/2,300,76,hk,{nodrift:true});text('on every square.',W/2,385,76,hk,{nodrift:true});
+  board(n,(1-mt)*(tw>0&&u>16.9?1-ph(u,16.9,17.3)*.75:1)*(u>20.4?Math.max(1-ph(u,20.4,20.7),ph(u,24.6,24.95)):1),u,u>15.4&&u<24.6);
+  badge('GUT vs MATH  #1',290,hk);text('1 grain. Double it',W/2,370,64,hk,{nodrift:true});text('on every square.',W/2,440,64,hk,{nodrift:true});
   caption('How much rice fills the board?',1335,hk,54,{color:GOLD});
-  predictBeat(u,3.0,4.7,['1 truck','1 ship','A mountain']);
+  predictBeat(u,3.0,4.7,['1 truck','1 ship','A mountain'],'What does your gut say?');
   // 세는 단계
-  const ca=win(u,4.9,13.4,.2,.25);
-  text(`Square ${n}`,W/2,300,46,ca,{nodrift:true,weight:800,color:GOLD});text(short(n-1)+(n>1?' grains':' grain'),W/2,378,n>20?68:80,ca,{nodrift:true});
-  caption('Row 1: 6 grams.',1335,win(u,6.2,7.4,.15,.15),56);
-  caption('Row 2: a 1.6 kg bag.',1335,win(u,7.8,9.1,.15,.15),56);
-  caption('Half the board: 107 tonnes.',1335,win(u,9.4,11.0,.15,.15),56);
-  caption('Row 6: 7 million tonnes.',1335,win(u,11.2,12.8,.15,.15),56);
-  const f=win(u,13.2,15.5,.25,.25);
-  text('461 billion',W/2,290,92,f,{nodrift:true,color:GOLD});text('tonnes of rice',W/2,385,64,f,{nodrift:true});
+  const ca=win(u,4.8,10.4,.2,.2);
+  text(`Square ${n}`,W/2,330,46,ca,{nodrift:true,weight:800,color:GOLD});text(short(n-1)+(n>1?' grains':' grain'),W/2,410,n>20?68:80,ca,{nodrift:true});
+  caption('Row 1: 6 grams.',1335,win(u,5.5,6.75,.15,.15),56);
+  caption('Row 2: a 1.6 kg bag.',1335,win(u,6.9,8.1,.15,.15),56);
+  caption('Half the board: 107 tonnes.',1335,win(u,8.2,9.6,.15,.15),56);
+  const f=win(u,10.4,12.3,.2,.2);
+  text('461 billion',W/2,320,92,f,{nodrift:true,color:GOLD});text('tonnes of rice',W/2,415,64,f,{nodrift:true});
   caption('About 800 years of\nthe whole world’s harvests.',1352,f,54);
   // 산: 40 px = 1 km (가로·세로 동일)
-  if(mt>0){const px=40,by=1090,h=D.h_km*px,r=D.r_km*px,g=eout(ph(u,15.6,16.7));
+  if(mt>0){const px=40,by=1090,h=D.h_km*px,r=D.r_km*px,g=eout(ph(u,12.25,13.1));
     ctx.save();ctx.globalAlpha=mt;ctx.fillStyle='#160e08';ctx.fillRect(0,by,W,H-by);
     ctx.beginPath();ctx.moveTo(W/2-r*g,by);ctx.lineTo(W/2,by-h*g);ctx.lineTo(W/2+r*g,by);ctx.closePath();
     const q=ctx.createLinearGradient(W/2-r,0,W/2+r,0);q.addColorStop(0,'#fff3d0');q.addColorStop(.5,'#f0d59a');q.addColorStop(1,'#8d6a35');ctx.fillStyle=q;ctx.shadowColor=GOLD;ctx.shadowBlur=50;ctx.fill();ctx.shadowBlur=0;ctx.clip();
     const R=rng(9);for(let i=0;i<1500;i++)grainAt(ctx,W/2+(R()*2-1)*r,by-R()*h,R()*7,4,`rgba(255,250,230,${.15+R()*.35})`);
-    ctx.restore();ctx.save();ctx.globalAlpha=mt*ph(u,16.4,16.8);
+    ctx.restore();ctx.save();ctx.globalAlpha=mt*ph(u,12.9,13.2);
     ctx.fillStyle=CYAN;ctx.fillRect(130-2,by-.828*px,4,.828*px);
     ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(W/2-r,by+40);ctx.lineTo(W/2+r,by+40);ctx.moveTo(W/2-r,by+28);ctx.lineTo(W/2-r,by+52);ctx.moveTo(W/2+r,by+28);ctx.lineTo(W/2+r,by+52);ctx.stroke();ctx.restore();
-    const b=mt*ph(u,16.4,16.8);text('Burj Khalifa',115,by-105,28,b,{align:'left',weight:700,nodrift:true,color:CYAN,blur:6});text('~19 km wide · drawn to scale',W/2,by+86,30,b,{weight:700,nodrift:true,blur:6});
+    const b=mt*ph(u,12.9,13.2);text('Burj Khalifa',115,by-105,28,b,{align:'left',weight:700,nodrift:true,color:CYAN,blur:6});text('~19 km wide · drawn to scale',W/2,by+86,30,b,{weight:700,nodrift:true,blur:6});
     text('~6 km tall',W/2,by-h-60,44,b,{weight:800,nodrift:true,color:GOLD});
-    text('Pour it out:',W/2,330,72,mt,{nodrift:true});text('a mountain of rice.',W/2,415,72,mt,{nodrift:true,color:GOLD});
-    caption('About as tall as Kilimanjaro.',1335,mt*ph(u,16.6,16.9),54);}
+    badge('MATH says',330,mt);text('A mountain of rice.',W/2,430,78,mt,{nodrift:true,color:GOLD});
+    caption('About as tall as Kilimanjaro.',1335,mt*ph(u,13.1,13.4),54);}
   // 반전
-  if(tw>0){text('Plot twist:',W/2,250,76,tw,{nodrift:true,color:GOLD});text('the last square beats',W/2,325,56,tw,{nodrift:true});
-    text('the other 63 combined.',W/2,392,56,tw,{nodrift:true});
-    const a=tw*ph(u,20.0,20.4);
+  if(tw>0){text('Plot twist:',W/2,300,72,tw,{nodrift:true,color:GOLD});text('the last square beats',W/2,372,56,tw,{nodrift:true});
+    text('the other 63 combined.',W/2,436,56,tw,{nodrift:true});
+    const a=tw*ph(u,17.0,17.4);
     if(a>0){const nn=(s,y,c)=>{ctx.save();ctx.font=`900 50px ${FONT}`;const q=s.replace(/\B(?=(\d{3})+$)/g,','),w=ctx.measureText(q).width,x=W/2-w/2,h=q.slice(0,-1);const wh=ctx.measureText(h).width;ctx.restore();
-        text(h,x,y,50,a,{align:'left',nodrift:true});text(q.slice(-1),x+wh,y,50+14*ph(u,21.4,21.7),a,{align:'left',nodrift:true,color:u>21.4?c:'#fff'});};
+        text(h,x,y,50,a,{align:'left',nodrift:true});text(q.slice(-1),x+wh,y,50+14*ph(u,18.2,18.5),a,{align:'left',nodrift:true,color:u>18.2?c:'#fff'});};
       text('Square 64 alone',W/2,680,42,a,{weight:800,nodrift:true,color:RED});nn(D.last,750,RED);
       text('Squares 1 to 63 together',W/2,900,42,a,{weight:800,nodrift:true,color:CYAN});nn(D.before,970,CYAN);}
-    caption('By exactly 1 grain.',1335,tw*ph(u,21.4,21.7),64,{color:RED});}
-  text('1 grain ≈ 25 mg · world harvest ≈ 546 million t a year (USDA)',W/2,1450,24,0.6*win(u,13.2,18.2,.2,.2),{weight:600,blur:4,nodrift:true});
+    caption('By exactly 1 grain.',1335,tw*ph(u,18.2,18.5),64,{color:RED});}
+  text('1 grain ≈ 25 mg · world harvest ≈ 546 million t a year (USDA)',W/2,1450,24,0.6*win(u,10.4,15.4,.2,.2),{weight:600,blur:4,nodrift:true});
+  nextCard(u,20.6,24.7,{tag:'NEXT  ·  GUT vs MATH  #2',lines:['Write one zero on','every atom in the universe.','Enough for a googolplex?'],draw:al=>power(520,1040,230,al*ph(u,21.4,21.8)),foot:'What does your gut say?'});
   finishFrame(u);
 };
 </script></body></html>

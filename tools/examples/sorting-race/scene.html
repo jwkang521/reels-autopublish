@@ -4,6 +4,7 @@
 <body><canvas id="c" width="1080" height="1920"></canvas>
 <script src="common.js"></script>
 <script src="predict.js"></script>
+<script src="series.js"></script>
 <script>
 const T=25.0, GOLD='#f4c76a', CYAN='#7fe3ff', RED='#ff7a5c', GREEN='#8ff0b0', N=100, X0=125, BW=8.2;
 let D=null, RUN={}, SHUF=[], BOGO=[];
@@ -21,42 +22,44 @@ window.setData=d=>{D=d;for(const k in A){RUN[k]=record(d.a,A[k]);if(RUN[k].n!==d
 const col=(v,n,l=60)=>`hsl(${lerp(190,395,v/n)},92%,${l}%)`;
 function bars(a,x,y,bw,h,al,hi,n,done){ctx.save();ctx.globalAlpha=al;for(let i=0;i<a.length;i++){const q=h*(.06+.94*a[i]/n),on=hi&&(i===hi[0]||i===hi[1]);ctx.fillStyle=on?'#fff':col(a[i],n,done?66:58);ctx.fillRect(x+i*bw,y-q,bw*.82,q);}
   ctx.restore();}
-// 재생 속도: 초당 비교 130회 → 10배속 1,300회
-const cmp=u=>u<4.9?0:u<9.4?(u-4.9)*130:585+(u-9.4)*1300;
+// 재생 속도: 초당 비교 130회 → 20배속 2,600회
+const cmp=u=>u<4.9?0:u<9.4?(u-4.9)*130:585+(u-9.4)*2600;
 window.render=function(t){
   const u=((t%T)+T)%T; ctx.setTransform(1,0,0,1,0,0);
   const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0b1024');bg.addColorStop(.5,'#121a3a');bg.addColorStop(1,'#05060f');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
   const hk=Math.max(1-ph(u,2.7,3.0),ph(u,24.6,25));
   // 훅: 한 덩어리가 섞이고, 세 줄로 나뉨
   const one=Math.max(1-ph(u,2.75,3.05),ph(u,24.6,25));
-  if(one>0){const k=u>24?0:Math.floor(ph(u,.45,2.4)*100);bars(SHUF[k],X0,1190,BW,690,one,k>0&&k<100?[k-1,-1]:null,N,false);}
-  text('Same 100 bars.',W/2,300,80,hk,{nodrift:true});text('3 ways to sort them.',W/2,390,80,hk,{nodrift:true});
+  if(one>0){const k=u>24?0:Math.floor(ph(u,.45,2.4)*100);bars(SHUF[k],X0,1210,BW,670,one,k>0&&k<100?[k-1,-1]:null,N,false);}
+  text('Same 100 bars.',W/2,385,68,hk,{nodrift:true});badge('GUT vs MATH  #3',295,hk);text('3 ways to sort them.',W/2,460,68,hk,{nodrift:true});
   caption('One is 9× faster. Which?',1335,hk,60,{color:GOLD});
-  predictBeat(u,3.0,4.7,['Bubble','Insertion','Merge']);
-  const ra=ph(u,2.85,3.1)*(1-ph(u,13.7,14.0));
+  predictBeat(u,3.0,4.7,['Bubble','Insertion','Merge'],'What does your gut say?');
+  const ra=ph(u,2.85,3.1)*(1-ph(u,12.3,12.6));
   if(ra>0){const c=Math.floor(cmp(u));[['bubble','Bubble sort'],['insertion','Insertion sort'],['merge','Merge sort']].forEach(([k,nm],i)=>{const y=705+i*265,r=RUN[k],done=c>=r.n+1&&u>4.9,j=Math.min(c,r.n+1);
       bars(r.st[j],X0,y,BW,190,ra,!done&&u>4.9?r.hi[j]:null,N,done);
       text(nm,X0,y-222,34,ra*(u>4.8?1:ph(u,4.6,4.8)),{align:'left',weight:800,nodrift:true,color:done?GREEN:'#fff',blur:6});
       if(u>4.9)text((done?'✓ ':'')+fmt(Math.min(c,r.n))+' comparisons',X0+820,y-222,32,ra,{align:'right',weight:700,nodrift:true,color:done?GREEN:'#aab6d8',blur:6});});}
   const f=win(u,4.9,13.7,.2,.25);
   text('Same speed. Go!',W/2,350,76,win(u,4.9,6.6,.15,.2),{nodrift:true});
-  text('Merge sort: done.',W/2,350,76,win(u,9.05,10.6,.12,.2),{nodrift:true,color:GREEN});
-  text('Bubble needed 9× the work.',W/2,350,64,win(u,12.75,13.7,.15,.2),{nodrift:true,color:RED});
+  badge('MATH says',300,win(u,9.05,11.05,.12,.12));text('Merge sort wins.',W/2,395,76,win(u,9.05,11.05,.12,.12),{nodrift:true,color:GREEN});
+  text('Bubble needed 9× the work.',W/2,350,64,win(u,11.12,12.3,.12,.2),{nodrift:true,color:RED});
   caption('Swap neighbors, one by one?',1335,win(u,5.0,6.9,.2,.15),54);caption('Or split, then merge?',1335,win(u,7.0,8.9,.2,.15),54,{color:GOLD});
-  caption('Now 10× speed',1335,win(u,9.4,12.7,.15,.15),54);
+  caption('Others at 20× speed',1335,win(u,9.4,11.2,.15,.15),54);
   // 10억 개
-  const b=win(u,14.0,18.3,.3,.25);
+  const b=win(u,12.6,16.1,.25,.2);
   text('Now sort 1 billion.',W/2,340,80,b,{nodrift:true});
-  if(b>0){[['Merge sort','29 seconds',GREEN,14.5,.012],['Insertion sort','7.9 years',GOLD,15.3,.5],['Bubble sort','15.8 years',RED,16.1,1]].forEach(([n,v,c,s,w],i)=>{const y=580+i*220,a=b*ph(u,s,s+.25);text(n,140,y,42,a,{align:'left',weight:800,nodrift:true});text(v,930,y,64,a,{align:'right',nodrift:true,color:c});ctx.save();ctx.globalAlpha=a;ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(140,y+48,790,22);ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=18;ctx.fillRect(140,y+48,Math.max(3,790*w*eout(ph(u,s,s+.7))*(i===0?0:1)),22);ctx.restore();});}
-  caption('At a billion comparisons a second.',1335,b*ph(u,14.6,14.9),50);
+  if(b>0){[['Merge sort','29 seconds',GREEN,12.9,.012],['Insertion sort','7.9 years',GOLD,13.4,.5],['Bubble sort','15.8 years',RED,13.9,1]].forEach(([n,v,c,s,w],i)=>{const y=580+i*220,a=b*ph(u,s,s+.25);text(n,140,y,42,a,{align:'left',weight:800,nodrift:true});text(v,930,y,64,a,{align:'right',nodrift:true,color:c});ctx.save();ctx.globalAlpha=a;ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(140,y+48,790,22);ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=18;ctx.fillRect(140,y+48,Math.max(3,790*w*eout(ph(u,s,s+.7))*(i===0?0:1)),22);ctx.restore();});}
+  caption('At a billion comparisons a second.',1335,b*ph(u,12.9,13.2),50);
   // 반전: 무작위 섞기
-  const w=win(u,18.4,24.6,.3,.3);
+  const w=win(u,16.2,20.7,.25,.3);
   text('Plot twist: just shuffle',W/2,310,70,w,{nodrift:true,color:GOLD});text('until it’s sorted.',W/2,392,70,w,{nodrift:true});
-  if(w>0){bars(BOGO[Math.floor((u-18.4)*10)%70],135,960,30,440,w,null,27,false);text('27 bars · a billion shuffles a second',W/2,1010,34,w*ph(u,19.6,19.9),{weight:700,nodrift:true,blur:6});
-    text('345 billion years',W/2,1135,88,w*ph(u,20.8,21.1),{nodrift:true,color:RED});}
-  caption('Only 27 bars. How long?',1335,win(u,19.4,20.7,.2,.12),56);
-  caption('25× the age of the universe.',1335,w*ph(u,21.3,21.6),58,{color:RED});
-  text(u>18?'average time: 27! shuffles':'average case, n²/4 and n²/2 vs n·log₂n comparisons',W/2,1450,26,.6*Math.max(b*ph(u,15,15.3),w*ph(u,21,21.3)),{weight:600,blur:4,nodrift:true});
+  if(w>0){bars(BOGO[Math.floor((u-16.2)*10)%70],135,960,30,440,w,null,27,false);text('27 bars · a billion shuffles a second',W/2,1010,34,w*ph(u,16.8,17.1),{weight:700,nodrift:true,blur:6});
+    text('345 billion years',W/2,1135,88,w*ph(u,17.9,18.2),{nodrift:true,color:RED});}
+  caption('Only 27 bars. How long?',1335,win(u,16.7,17.8,.15,.12),56);
+  caption('25× the age of the universe.',1335,w*ph(u,18.4,18.7),58,{color:RED});
+  text(u>16.15?'average time: 27! shuffles':'average case, n²/4 and n²/2 vs n·log₂n comparisons',W/2,1450,26,.6*Math.max(b*ph(u,13.4,13.7),w*ph(u,18.1,18.4)),{weight:600,blur:4,nodrift:true});
+  // 답은 7(physics.py에서 120가지 순서 전부 확인). 화면에는 답을 남기지 않는다.
+  nextCard(u,20.6,24.7,{tag:'NOW A HARDER ONE',lines:['5 bars. Compare two at a time.','Fewest comparisons that','always sort them?'],size:58,draw:al=>{const v=[3,5,1,4,2],q=al*ph(u,21.3,21.6),k=Math.floor((u-21.3)*1.6),P=[[0,1],[2,3],[1,3],[0,4],[2,4]][((k%5)+5)%5];ctx.save();ctx.globalAlpha=q;v.forEach((x,i)=>{const h=x*78,on=P.includes(i);ctx.fillStyle=on?'#fff':col(x,5);ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=on?30:0;ctx.fillRect(240+i*125,1200-h,95,h);});ctx.restore();},foot:'Comment your number.'});
   finishFrame(u);
 };
 </script></body></html>

@@ -2,7 +2,7 @@
  "video": "video.mp4",
  "approved": true,
  "youtube": {
-  "title": "Same 100 bars. Which sort wins?",
+  "title": "Gut vs Math #3: Which sort wins?",
   "description": "Same 100 bars, same number of comparisons per second. Merge sort: 536 comparisons. Insertion sort: 2,724. Bubble sort: 4,905. For 1 billion items at a billion comparisons a second: 29 seconds vs 7.9 years vs 15.8 years (average case). Shuffling 27 bars at random until they are sorted: 27! shuffles on average, 345 billion years at a billion shuffles a second.\n\n막대 27개를 마구 섞어서 정렬되길 기다리면 우주 나이의 25배가 걸려요.",
   "tags": [
    "sorting algorithms",
@@ -19,12 +19,12 @@
   "lang": "en"
  },
  "instagram": {
-  "caption": "29 seconds or 16 years. Same job. 📊\n\n막대 27개를 마구 섞어서 정렬되길 기다리면 우주 나이의 25배가 걸려요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #algorithm #coding #sorting #satisfying",
+  "caption": "Gut vs Math #3 🧠\n29 seconds or 16 years. Same job. 📊\n\n막대 27개를 마구 섞어서 정렬되길 기다리면 우주 나이의 25배가 걸려요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #algorithm #coding #sorting #satisfying",
   "trial": null,
   "share_to_feed": true,
   "cover_offset_ms": 0,
   "video_url": null,
-  "first_comment": "Which one did you pick: Bubble, Insertion or Merge? 📊 버블·삽입·병합 중에 뭐 골랐어요?"
+  "first_comment": "5 bars, two at a time. Fewest comparisons to always sort them? 🤔 막대 5개, 몇 번 비교하면 무조건 정렬될까요?"
  },
  "research": {
   "evidence": [
@@ -44,5 +44,9 @@
   "search_query": "sorting algorithm visualization",
   "checked": "2026-12-23"
  },
- "note": "2026-12-23 자동 제작(12/21 묶음 8~10번째). 2027-01-15 예약"
+ "note": "2026-12-23 자동 제작(12/21 묶음 8~10번째). 2027-01-15 예약. 2026-12-23 사용자 요청으로 \"GUT vs MATH(직감 vs 수학)\" #3로 수정(첫 화면 회차, 15초 전 정답, 마지막 다음 문제)",
+ "series": {
+  "name": "GUT vs MATH",
+  "episode": 3
+ }
 }

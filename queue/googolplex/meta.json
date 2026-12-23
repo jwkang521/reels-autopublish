@@ -2,7 +2,7 @@
  "video": "video.mp4",
  "approved": true,
  "youtube": {
-  "title": "Could you write out a googolplex?",
+  "title": "Gut vs Math #2: Could you write out a googolplex?",
   "description": "A googolplex is 1 followed by a googol (10^100) zeros. One zero per atom in the observable universe (about 10^80) would need 10^20 universes. A trillion zeros every second since the Big Bang gets you 0.(68 zeros)4% of the way. Graham's number is far bigger, yet its last 10 digits are known: 2464195387.\n\n우주의 모든 원자에 0을 하나씩 써도 구골플렉스는 다 못 적어요.",
   "tags": [
    "googolplex",
@@ -19,12 +19,12 @@
   "lang": "en"
  },
  "instagram": {
-  "caption": "A number too big for the universe. ♾️\n\n우주의 모든 원자에 0을 하나씩 써도 구골플렉스는 다 못 적어요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #googolplex #universe #numbers #mindblown",
+  "caption": "Gut vs Math #2 🧠\nA number too big for the universe. ♾️\n\n우주의 모든 원자에 0을 하나씩 써도 구골플렉스는 다 못 적어요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #googolplex #universe #numbers #mindblown",
   "trial": null,
   "share_to_feed": true,
   "cover_offset_ms": 0,
   "video_url": null,
-  "first_comment": "What’s the biggest number you can name? 🔢 아는 수 중에 제일 큰 수는 뭐예요?"
+  "first_comment": "Your gut: a year, a billion years or never? 🔢 직감으로는 1년, 10억 년, 영원히 불가능 중에 뭐였어요?"
  },
  "research": {
   "evidence": [
@@ -38,5 +38,9 @@
   "search_query": "graham number explained",
   "checked": "2026-12-23"
  },
- "note": "2026-12-23 자동 제작(12/21 묶음 8~10번째). 2027-01-14 예약"
+ "note": "2026-12-23 자동 제작(12/21 묶음 8~10번째). 2027-01-14 예약. 2026-12-23 사용자 요청으로 \"GUT vs MATH(직감 vs 수학)\" #2로 수정(첫 화면 회차, 15초 전 정답, 마지막 다음 문제)",
+ "series": {
+  "name": "GUT vs MATH",
+  "episode": 2
+ }
 }
