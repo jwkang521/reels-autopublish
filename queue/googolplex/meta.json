@@ -1,0 +1,46 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "Gut vs Math #2: One digit on every atom. Enough for this number?",
+  "description": "A googolplex is 1 followed by a googol (10^100) zeros. One zero per atom in the observable universe (about 10^80) would need 10^20 universes. A trillion zeros every second since the Big Bang gets you 0.(68 zeros)4% of the way. Graham's number is far bigger, yet its last 10 digits are known: 2464195387.\n\n우주의 모든 원자에 숫자를 하나씩 쓰면, 이 수를 끝까지 적을 수 있을까요?",
+  "tags": [
+   "googolplex",
+   "googol",
+   "grahams number",
+   "big numbers",
+   "math"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-14T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Gut vs Math #2 🧠\nOne digit on every atom in the universe. Enough to write this number? ⚛️\n\n우주의 모든 원자에 숫자를 하나씩 쓰면, 이 수를 끝까지 적을 수 있을까요?\n\nSend this to a friend who'd get it wrong 👀\n\n#math #googolplex #universe #numbers #mindblown",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null,
+  "first_comment": "Your gut: easily, barely or not even close? ⚛️ 직감은 충분하다, 겨우 된다, 어림없다 중에 뭐였어요?"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=Lq52irnwDNQ",
+    "views": 2159514,
+    "published": "2026-01-23",
+    "title": "(Finite) Numbers So Large They'd Destroy You"
+   }
+  ],
+  "search_query": "graham number explained",
+  "checked": "2026-12-23"
+ },
+ "note": "2026-12-23 자동 제작(12/21 묶음 8~10번째). 2027-01-14 예약. 2026-12-23 사용자 요청으로 \"GUT vs MATH(직감 vs 수학)\" #2로 수정(첫 화면 회차, 15초 전 정답, 마지막 다음 문제)",
+ "series": {
+  "name": "GUT vs MATH",
+  "episode": 2
+ }
+}

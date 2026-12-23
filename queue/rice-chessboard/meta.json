@@ -1,0 +1,46 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "Gut vs Math #1: All the rice on Earth can't fill this chessboard",
+  "description": "1 grain on the first square, 2 on the second, 4 on the third. By square 64 the board holds 18,446,744,073,709,551,615 grains: about 461 billion tonnes (at 25 mg a grain), roughly 800 years of world rice harvests, or a cone about 6 km tall. And the last square alone holds exactly 1 grain more than the other 63 combined.\n\n체스판 마지막 칸 하나가 나머지 63칸을 다 합친 것보다 딱 한 알 더 많아요.",
+  "tags": [
+   "exponential growth",
+   "chessboard",
+   "rice",
+   "math",
+   "doubling"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-13T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Gut vs Math #1 🧠\nAll the rice on Earth can't fill this chessboard. 🍚\n\n체스판 마지막 칸 하나가 나머지 63칸을 다 합친 것보다 딱 한 알 더 많아요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #exponential #chess #rice #mindblown",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null,
+  "first_comment": "Your gut: 1, 80 or 800 years of the world's rice? 🍚 직감은 1년, 80년, 800년치 중에 뭐였어요?"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=ktRpU1cvv78",
+    "views": 1068230,
+    "published": "2026-12-09",
+    "title": "Rice Doubles on Every Chessboard Square. This Is Square 64"
+   }
+  ],
+  "search_query": "rice chessboard doubling",
+  "checked": "2026-12-23"
+ },
+ "note": "2026-12-23 자동 제작(12/21 묶음 8~10번째). 2027-01-13 예약. 2026-12-23 사용자 요청으로 \"GUT vs MATH(직감 vs 수학)\" #1로 수정(첫 화면 회차, 15초 전 정답, 마지막 다음 문제)",
+ "series": {
+  "name": "GUT vs MATH",
+  "episode": 1
+ }
+}
