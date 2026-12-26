@@ -2,8 +2,8 @@
  "video": "video.mp4",
  "approved": true,
  "youtube": {
-  "title": "This number is a trap: 6174",
-  "description": "Take almost any 4 digits. Biggest order minus smallest order. Repeat. 2027 falls into 6174 in 4 steps, and 6174 gives itself back forever. We checked all 9,990 starting numbers (any 4 digits that aren't all the same, leading zeros kept): none needs more than 7 steps.\n\n네 자리 숫자를 큰 순서에서 작은 순서로 빼다 보면, 늦어도 7번 안에 전부 6174가 돼요.",
+  "title": "Every number falls into 6174 (almost)",
+  "description": "Take any 4 digits that aren't all the same. Biggest order minus smallest order. Repeat. 2027 falls into 6174 in 4 steps, and 6174 gives itself back forever. We checked all 9,990 starting numbers: none needs more than 7 steps. But add one digit and it never settles: every 5-digit number ends up circling in one of 3 loops.\n\n네 자리 숫자는 늦어도 7번 안에 6174가 돼요. 그런데 한 자리만 늘리면 영원히 멈추지 않아요.",
   "tags": [
    "6174",
    "kaprekar",
@@ -19,7 +19,7 @@
   "lang": "en"
  },
  "instagram": {
-  "caption": "Pick 4 digits. Any order. You can’t escape 6174. 🕳️\nBiggest order minus smallest order. Repeat.\nSave this trick for your next dinner.\n\n네 자리 숫자를 큰 순서에서 작은 순서로 빼다 보면, 늦어도 7번 안에 전부 6174가 돼요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #6174 #numbers #mathtrick #mindblown",
+  "caption": "Pick 4 digits. You’ll land on 6174. 🕳️\nBiggest order minus smallest order. Repeat.\nSave it, then try your birth year.\n\n네 자리 숫자는 늦어도 7번 안에 6174가 돼요. 그런데 한 자리만 늘리면 영원히 멈추지 않아요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #6174 #numbers #mathtrick #mindblown",
   "trial": null,
   "share_to_feed": true,
   "cover_offset_ms": 0,
@@ -44,5 +44,5 @@
   "search_query": "kaprekar constant 6174",
   "checked": "2026-12-26"
  },
- "note": "2026-12-26 자동 제작(12/26 묶음 1차 5편). 2027-01-16 예약. 저장: 태어난 해로 직접 해 보는 숫자 마술"
+ "note": "2026-12-26 제작, v2(12/27 새 구성: 훅→해결→반전→결말, 0초부터 움직임). 호기심갭(숫자가 6174로 떨어짐) → 9,990개 전부 확인(해결) → 다섯 자리는 끝나지 않음(반전) → 태어난 해는 몇 번?(클리프행어, 저장 이유)"
 }

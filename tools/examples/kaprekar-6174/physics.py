@@ -17,5 +17,10 @@ path=[2027]
 while path[-1]!=6174: path.append(st(path[-1]))
 assert path==[2027,6993,6264,4176,6174]
 fix=[n for n in range(1,10000) if st(n)==n]; assert fix==[6174]
-json.dump(dict(steps=steps,path=path),open('data.json','w'))
+def s5(n): s=sorted(f'{n:05d}'); return int(''.join(s[::-1]))-int(''.join(s))
+assert not [n for n in range(1,100000) if s5(n)==n]          # 다섯 자리는 멈추는 수가 없다(전수)
+cyc=[61974]
+while s5(cyc[-1])!=61974: cyc.append(s5(cyc[-1]))
+assert cyc==[61974,82962,75933,63954]
+json.dump(dict(cyc=cyc,steps=steps,path=path),open('data.json','w'))
 print(path,[steps.count(k) for k in range(8)])

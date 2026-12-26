@@ -2,8 +2,8 @@
  "video": "video.mp4",
  "approved": true,
  "youtube": {
-  "title": "The Space Station flies past your street. Don't blink.",
-  "description": "A 100 m street at true speed: a car at 100 km/h takes 3.6 seconds, an airliner 0.4, a rifle bullet (900 m/s) 0.11, and the Space Station (about 7.66 km/s) 0.013 seconds, less than one frame of this video. And you? Earth carries you around the Sun at about 29.8 km/s, almost 4 times faster than the station moves around Earth.\n\n우주정거장은 100 m를 0.013초에 지나가요. 그런데 가만히 있는 우리는 태양 둘레를 그보다 약 4배 빠르게 돌고 있어요.",
+  "title": "Car vs plane vs Space Station: who crosses first?",
+  "description": "A 100 m street at true speed: a car at 100 km/h takes 3.6 seconds, an airliner 0.4, and the Space Station (about 7.66 km/s) 0.013 seconds, less than one frame of this video. In that time the car moves 36 cm. And you? Earth carries you around the Sun at about 29.8 km/s, almost 4 times faster than the station moves around Earth.\n\n우주정거장이 100m를 지나는 동안 자동차는 36cm 갔어요. 그런데 가만히 앉아 있는 우리가 그보다 약 4배 빨라요.",
   "tags": [
    "space station",
    "ISS",
@@ -19,12 +19,12 @@
   "lang": "en"
  },
  "instagram": {
-  "caption": "The Space Station at street level. Real speed. 🛰️\nAnd you’re moving almost 4× faster right now.\n\n우주정거장은 100 m를 0.013초에 지나가요. 그런데 가만히 있는 우리는 태양 둘레를 그보다 약 4배 빠르게 돌고 있어요.\n\nSend this to a friend who'd get it wrong 👀\n\n#space #iss #physics #speed #science",
+  "caption": "Car, plane or Space Station? 100 m, real speed. 🛰️\nThe fastest one is you.\n\n우주정거장이 100m를 지나는 동안 자동차는 36cm 갔어요. 그런데 가만히 앉아 있는 우리가 그보다 약 4배 빨라요.\n\nSend this to a friend who'd get it wrong 👀\n\n#space #iss #physics #speed #science",
   "trial": null,
   "share_to_feed": true,
   "cover_offset_ms": 0,
   "video_url": null,
-  "first_comment": "Did you catch it the first time? 👀 처음에 지나가는 거 보였어요?"
+  "first_comment": "Which one did you pick? 🚗✈️🛰️ 셋 중 뭘 골랐어요?"
  },
  "research": {
   "evidence": [
@@ -44,5 +44,5 @@
   "search_query": "flyby speed street level",
   "checked": "2026-12-26"
  },
- "note": "2026-12-26 자동 제작(12/26 묶음 1차 5편). 2027-01-20 예약. 공유: 소파에서 안 일어나는 친구에게"
+ "note": "2026-12-26 제작, v2(12/27 새 구성: 훅→해결→반전→결말, 0초부터 움직임). 비주얼훅(셋이 동시 출발) → 200배 느린 화면(해결) → 가장 빠른 건 나(반전) → 처음 거리에 앉은 나(미러링, 공유 이유)"
 }

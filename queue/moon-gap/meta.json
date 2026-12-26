@@ -2,8 +2,8 @@
  "video": "video.mp4",
  "approved": true,
  "youtube": {
-  "title": "The Moon is this far away (to scale)",
-  "description": "Earth and the Moon at true scale, with the other 7 planets lined up in the gap. Using mean diameters (380,016 km in total) and the average surface-to-surface gap (376,292 km), Mercury misses by about 3,700 km. When the Moon is near its farthest point (about 405,500 km), all 7 fit with about 17,000 km to spare. Turned pole to pole, the slightly squashed planets add up to about 364,800 km, so they would fit on an average day too.\n\n달까지의 틈에 행성 7개가 다 들어간다는 말, 평균 거리에서는 수성이 빠져요. 달이 멀어지면 다 들어가요.",
+  "title": "The Moon isn't where you think it is",
+  "description": "Most drawings put the Moon right next to Earth. At true scale the other 7 planets almost fit in the gap. Using mean diameters (380,016 km in total) and the average surface-to-surface gap (376,292 km), Mercury misses by about 3,700 km. Near the Moon's farthest point (about 405,500 km) all 7 fit. And the Moon moves about 3.8 cm farther away every year: at that rate, all 7 would fit on an average day in roughly 98 million years. (Turned pole to pole, the slightly squashed planets add up to about 364,800 km and would already fit.)\n\n달까지의 틈에 행성 6개는 들어가는데 수성이 빠져요. 그런데 달은 지금도 해마다 3.8cm씩 멀어지는 중이에요.",
   "tags": [
    "moon",
    "planets",
@@ -19,7 +19,7 @@
   "lang": "en"
  },
  "instagram": {
-  "caption": "The Moon is much farther than you think. 🌕\n7 planets, 1 gap. On an average day, Mercury doesn’t fit.\n\n달까지의 틈에 행성 7개가 다 들어간다는 말, 평균 거리에서는 수성이 빠져요. 달이 멀어지면 다 들어가요.\n\nSend this to a friend who'd get it wrong 👀\n\n#space #moon #planets #astronomy #science",
+  "caption": "You think the Moon is right there. It isn’t. 🌕\n7 planets, 1 gap, and Mercury doesn’t fit. Yet.\n\n달까지의 틈에 행성 6개는 들어가는데 수성이 빠져요. 그런데 달은 지금도 해마다 3.8cm씩 멀어지는 중이에요.\n\nSend this to a friend who'd get it wrong 👀\n\n#space #moon #planets #astronomy #science",
   "trial": null,
   "share_to_feed": true,
   "cover_offset_ms": 0,
@@ -44,5 +44,5 @@
   "search_query": "moon falling orbit | universe size comparison",
   "checked": "2026-12-26"
  },
- "note": "2026-12-26 자동 제작(12/26 묶음 1차 5편). 2027-01-18 예약. 공유: 달이 가깝다고 생각하는 친구에게"
+ "note": "2026-12-26 제작, v2(12/27 새 구성: 훅→해결→반전→결말, 0초부터 움직임). 인지충돌(달이 진짜 거리로 튕겨 나감) → 원지점에서 7개가 딱(해결) → 달은 멀어지는 중(반전) → 처음 그림으로 돌아감(미러링, 공유 이유)"
 }

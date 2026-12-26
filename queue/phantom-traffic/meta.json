@@ -2,8 +2,8 @@
  "video": "video.mp4",
  "approved": true,
  "youtube": {
-  "title": "No accident. No roadworks. So why are they stopped?",
-  "description": "22 cars on a 230 m loop, all driving normally. Tiny speed wobbles grow into a full stop, and the jam rolls backward at about 14 km/h. Then one driver stops chasing the car ahead, holds a steady 9 km/h, and nobody has to stop anymore. Computer simulation (IDM car-following model) set up like the 2008 Sugiyama ring-road experiment; real cars showed the one-car effect in Stern et al. 2018.\n\n아무도 잘못하지 않아도 길은 막혀요. 그런데 앞차를 쫓지 않는 한 대가 정체를 없앨 수 있어요.",
+  "title": "No crash. No red light. So why do they stop?",
+  "description": "22 cars on a 230 m loop, all driving normally. Tiny speed wobbles grow into a full stop, and the jam rolls backward at about 14 km/h. One driver stops chasing the car ahead, holds a steady 9 km/h, and the jam disappears. Then that driver gets impatient, and within a minute it's back. Computer simulation (IDM car-following model) set up like the 2008 Sugiyama ring-road experiment; real cars showed the one-car effect in Stern et al. 2018.\n\n차분한 운전자 한 명이 정체를 없앴어요. 그 한 명이 조급해지자 1분도 안 돼 다시 막혔어요.",
   "tags": [
    "traffic jam",
    "phantom traffic",
@@ -19,10 +19,10 @@
   "lang": "en"
  },
  "instagram": {
-  "caption": "No accident. No roadworks. Still a traffic jam. 🚗\nOne calm driver who leaves a gap can erase it.\n\n아무도 잘못하지 않아도 길은 막혀요. 그런데 앞차를 쫓지 않는 한 대가 정체를 없앨 수 있어요.\n\nSend this to a friend who'd get it wrong 👀\n\n#traffic #physics #driving #simulation #science",
+  "caption": "No crash. No red light. Still a traffic jam. 🚗\nOne calm driver erases it. One impatient driver brings it back.\n\n차분한 운전자 한 명이 정체를 없앴어요. 그 한 명이 조급해지자 1분도 안 돼 다시 막혔어요.\n\nSend this to a friend who'd get it wrong 👀\n\n#traffic #physics #driving #simulation #science",
   "trial": null,
   "share_to_feed": true,
-  "cover_offset_ms": 1000,
+  "cover_offset_ms": 2200,
   "video_url": null,
   "first_comment": "Be honest: do you tailgate or leave a gap? 🚗 솔직히, 바짝 붙는 편이에요, 거리를 두는 편이에요?"
  },
@@ -44,5 +44,5 @@
   "search_query": "traffic jam simulation",
   "checked": "2026-12-26"
  },
- "note": "2026-12-26 자동 제작(12/26 묶음 1차 5편). 2027-01-17 예약. 공유: 바짝 붙어 운전하는 지인에게"
+ "note": "2026-12-26 제작, v2(12/27 새 구성: 훅→해결→반전→결말, 0초부터 움직임). 인지충돌(이유 없이 멈춤) → 차분한 1대가 정체 제거(해결) → 조급해지자 재발(반전) → 처음과 같은 정체 화면 \"Just us.\"(미러링, 공유 이유)"
 }

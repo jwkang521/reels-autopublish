@@ -4,12 +4,12 @@
 <body><canvas id="c" width="1080" height="1920"></canvas>
 <script src="common.js"></script><script src="predict.js"></script><script src="kit.js"></script>
 <script>
-const T=25,GOLD="#f4c76a",CYAN="#7fe3ff",RED="#ff5f4c",GREEN="#7dffb0";
+const T=16,GOLD="#f4c76a",CYAN="#7fe3ff",RED="#ff5f4c",GREEN="#7dffb0";
 let D; window.setData=d=>{D=d;initGrain();window.ready=true;};
 const CX=540,CY=860,Rm=230/(2*Math.PI),PX=350/Rm;           // px/m
 const at=s=>{const f=clamp(s/D.dt,0,D.X.length-1.001),i=Math.floor(f),q=f-i;return D.X[i].map((x,j)=>({x:lerp(x,D.X[i+1][j],q),v:lerp(D.V[i][j],D.V[i+1][j],q)}));};
 // 영상 시각 → 시뮬레이션 시각(초)
-const M=[[0,172],[4.8,186],[4.81,0],[7.6,22],[9.6,120],[11.6,176],[15.4,194],[15.41,196],[16.4,201],[18.3,314],[20.6,350],[24.6,378],[25,379.6]];
+const M=[[0,122],[2.2,161],[3.7,184],[5.6,199],[6.2,206],[8.9,325],[10.2,378],[11.9,431],[13.6,446],[16,462]];
 const sim=u=>{for(let i=1;i<M.length;i++)if(u<=M[i][0])return lerp(M[i-1][1],M[i][1],ph(u,M[i-1][0],M[i][0]));return 379;};
 const mix=(a,b,t)=>a.map((v,i)=>Math.round(lerp(v,b[i],t)));
 const col=v=>{const k=v*3.6;return k<8?mix([255,70,60],[255,190,80],k/8):mix([255,190,80],[110,255,180],clamp((k-8)/9));};
@@ -24,27 +24,24 @@ function jamArrow(s,al){ if(al<=0)return; let cx=0,cy=0;for(const c of at(s)){co
   ctx.save();ctx.globalAlpha=al;ctx.strokeStyle=RED;ctx.lineWidth=12;ctx.lineCap='round';ctx.shadowColor=RED;ctx.shadowBlur=30;ctx.beginPath();ctx.arc(CX,CY,266,a+.42,a-.42,true);ctx.stroke();
   const e=a-.42,x=CX+266*Math.cos(e),y=CY+266*Math.sin(e);ctx.translate(x,y);ctx.rotate(e-Math.PI/2);ctx.beginPath();ctx.moveTo(-24,-22);ctx.lineTo(6,0);ctx.lineTo(-24,22);ctx.stroke();ctx.restore();
   text('JAM',CX+190*Math.cos(a),CY+190*Math.sin(a),40,al,{color:RED,nodrift:true}); }
+// v2 16초: 시작하자마자 정체가 생김(인지충돌) → 금색 차가 없앰(해결) → 금색 차가 조급해지자 재발(반전) → 처음과 같은 화면(미러링)
 window.render=t=>{const u=((t%T)+T)%T;ctx.setTransform(1,0,0,1,0,0);backdrop(u,T,'#152036','#04060c');
-  const s=sim(u),cut=Math.min(1,Math.abs(u-4.8)/.18,Math.abs(u-15.4)/.14,Math.abs(u-25)/.25+0,u<.2?u/.2+.5:1),hero=u>15.5;
-  road(1);cars(s,cut,hero);
-  const hk=Math.max(1-ph(u,2.8,3.05),ph(u,24.7,25));
-  T1('No accident. No roadworks.',310,66,hk);T1('So why are they stopped?',392,72,hk,{color:GOLD});
-  caption('You’ve been stuck in this jam.',1335,hk,54);
-  predictBeat(u,3.1,4.75,['1 bad driver','A red light','Nobody'],'Who caused it?');
-  const slow=Math.min(...at(s).map(c=>c.v))*3.6,ca=Math.max(win(u,4.9,11.7,.2,.2),win(u,15.6,20.7,.2,.2));
-  text('slowest car',CX,CY-52,34,ca,{weight:700,nodrift:true,color:'#b9c6e6'});text(`${Math.round(slow)} km/h`,CX,CY+14,82,ca,{nodrift:true,color:slow<3?RED:slow>7?GREEN:GOLD});
-  text(hero?'(gold = 1 calm driver)':'22 cars',CX,CY+82,hero?28:34,ca,{weight:700,nodrift:true,color:hero?GOLD:'#b9c6e6'});
-  const a1=win(u,4.9,7.6,.2,.15),a2=win(u,7.6,11.7,.15,.2),a3=win(u,11.7,15.3,.2,.2);
-  T1('22 cars. Same speed.',310,66,a1);T1('Same gap. A perfect circle.',392,66,a1);caption('Everyone is a normal driver.',1335,a1,54);
-  T1('Tiny wobbles grow.',310,72,a2);T1('Nobody did anything wrong.',392,66,a2*ph(u,9,9.3),{color:GOLD});
-  caption(u<9.6?'One taps the brake.\nThe next brakes a bit harder.':'Until someone has to stop.',1345,a2,54);
-  T1('Cars drive forward.',310,72,a3);T1('The jam rolls backward.',392,72,a3*ph(u,12.4,12.7),{color:RED});jamArrow(s,a3*ph(u,12.2,12.5));
-  caption(`At about ${Math.round(-D.jam)} km/h, against traffic.`,1335,a3*ph(u,13,13.3),54);
-  const tw=win(u,15.5,20.7,.2,.2);T1('Plot twist:',300,70,tw,{color:GOLD});T1('one driver can erase it.',384,72,tw);
-  caption(u<18.2?'Gold stops chasing the car ahead.\nSlow, steady, 9 km/h.':'No one stops anymore.\nAnd the average speed goes up.',1345,tw*ph(u,16.2,16.5)*Math.min(1,Math.abs(u-18.2)/.15),54,{color:u<18.2?'#fff':GREEN});
-  const e=win(u,20.8,24.75,.25,.25);T1('Leave a gap.',310,86,e);T1('Be the gold car.',400,76,e*ph(u,21.3,21.6),{color:GOLD});
-  text('Everyone moving.',CX,CY-20,36,e,{weight:800,nodrift:true,color:GREEN});text('Zero stops.',CX,CY+34,46,e,{nodrift:true,color:GREEN});
-  caption('Send this to someone\nwho always tailgates.',1335,e*ph(u,22,22.3),58);
-  note('Simulation, 230 m loop. Based on real tests: Sugiyama 2008, Stern 2018',Math.max(ca,a3,tw,e));
+  const s=sim(u),cut=Math.min(1,u>15.8?1-(u-15.8)/.2*.55:1),hero=u>5.7;
+  road(1);cars(s,cut,hero&&(u<10.45||Math.floor(u*6)%2===0||u>11.6));
+  const h=Math.max(1-ph(u,3.5,3.7),ph(u,15.85,16)),a3=win(u,3.7,5.6,.15,.15),fx=win(u,5.7,10.1,.15,.15),tw=win(u,10.2,13.5,.12,.15),e=win(u,13.6,15.85,.15,.1);
+  T1('No crash. No red light.',310,72,h);T1('So why do they stop?',395,72,h,{color:GOLD});
+  const slow=Math.min(...at(s).map(c=>c.v))*3.6;
+  text('slowest car',CX,CY-58,36,1-a3,{weight:700,nodrift:true,color:'#b9c6e6'});text(`${Math.round(slow)} km/h`,CX,CY+14,96,1-a3,{nodrift:true,color:slow<3?RED:slow>7?GREEN:GOLD});
+  caption('Guess: bad driver · rain · nobody',1335,Math.max(1-ph(u,1.9,2.1),ph(u,15.85,16)),52,{color:GOLD});
+  caption('Nobody. Tiny wobbles add up.',1335,win(u,2.2,3.7,.15,.12),56);
+  T1('Cars go forward.',310,72,a3);T1('The jam rolls backward.',395,72,a3,{color:RED});jamArrow(s,a3);
+  T1('Now 1 driver stays calm.',310,72,fx);T1(u<8.9?'Steady 9 km/h. Leaves a gap.':'The jam is gone.',395,u<8.9?56:76,fx*Math.min(1,Math.abs(u-8.9)/.12),{color:u<8.9?GOLD:GREEN});
+  text(hero&&u<10.2?'gold = calm driver':'',CX,CY+86,32,fx,{weight:700,nodrift:true,color:GOLD});
+  caption(u<8.9?'No chasing the car ahead.':'Zero stops. Everyone moves.',1335,fx*ph(u,6.2,6.4)*Math.min(1,Math.abs(u-8.9)/.12),56,{color:u<8.9?'#fff':GREEN});
+  T1('Plot twist:',310,72,tw,{color:GOLD});T1('gold gets impatient.',395,72,tw);
+  caption(u<11.9?'Back to chasing the car ahead…':'Within a minute, it’s back.',1335,tw*Math.min(1,Math.abs(u-11.9)/.12),56,{color:u<11.9?'#fff':RED});
+  T1('No crash. No red light.',310,72,e);T1('Just us.',395,84,e*ph(u,14.1,14.3),{color:RED});
+  caption('Send this to someone\nwho always tailgates.',1345,e*ph(u,14.4,14.6),56);
+  note('Simulation, 230 m loop. Based on real tests: Sugiyama 2008, Stern 2018',Math.max(h,a3,fx,tw,e));
   finishFrame(u);};
 </script></body></html>
