@@ -1,0 +1,48 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "This number is a trap: 6174",
+  "description": "Take almost any 4 digits. Biggest order minus smallest order. Repeat. 2027 falls into 6174 in 4 steps, and 6174 gives itself back forever. We checked all 9,990 starting numbers (any 4 digits that aren't all the same, leading zeros kept): none needs more than 7 steps.\n\n네 자리 숫자를 큰 순서에서 작은 순서로 빼다 보면, 늦어도 7번 안에 전부 6174가 돼요.",
+  "tags": [
+   "6174",
+   "kaprekar",
+   "number trick",
+   "math",
+   "2027"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-16T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Pick 4 digits. Any order. You can’t escape 6174. 🕳️\nBiggest order minus smallest order. Repeat.\nSave this trick for your next dinner.\n\n네 자리 숫자를 큰 순서에서 작은 순서로 빼다 보면, 늦어도 7번 안에 전부 6174가 돼요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #6174 #numbers #mathtrick #mindblown",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null,
+  "first_comment": "How many steps did your birth year take? 🔢 태어난 해는 몇 번 만에 6174가 됐어요?"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=cZ6cOhLBVpQ",
+    "views": 1278375,
+    "published": "2026-04-27",
+    "title": "The Most Mysterious Number in Mathematics - Kaprekar's Constant"
+   },
+   {
+    "url": "https://www.youtube.com/watch?v=eQlhk87m1Gw",
+    "views": 508890,
+    "published": "2026-05-27",
+    "title": "Math has been hiding this from you: The mystery of 6174!"
+   }
+  ],
+  "search_query": "kaprekar constant 6174",
+  "checked": "2026-12-26"
+ },
+ "note": "2026-12-26 자동 제작(12/26 묶음 1차 5편). 2027-01-16 예약. 저장: 태어난 해로 직접 해 보는 숫자 마술"
+}

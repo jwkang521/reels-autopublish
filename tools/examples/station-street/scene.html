@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!-- 100 m 거리를 실제 속도(1×)로 지나가기. 화면 가로 1000px = 100 m. 잔상 = 한 프레임(1/30초) 동안 이동한 거리. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script><script src="predict.js"></script><script src="kit.js"></script>
+<script>
+const T=25,GOLD="#f4c76a",CYAN="#7fe3ff",RED="#ff5f4c",GREEN="#7dffb0";
+let D,B=[]; const P=10,X0=40,GY=1130; // px/m, 땅
+window.setData=d=>{D=d;const R=rng(8);let x=-30;while(x<1110){const w=70+R()*110;B.push({x,w,h:260+R()*330,c:R(),l:[...Array(80)].map(()=>R())});x+=w+4;}initGrain();window.ready=true;};
+function street(u,al){ctx.save();ctx.globalAlpha=al;const g=ctx.createLinearGradient(0,450,0,GY);g.addColorStop(0,'rgba(20,24,60,0)');g.addColorStop(1,'rgba(255,140,90,.28)');ctx.fillStyle=g;ctx.fillRect(0,450,W,GY-450);
+  for(const b of B){ctx.fillStyle=`rgb(${14+b.c*12},${16+b.c*12},${34+b.c*18})`;ctx.fillRect(b.x,GY-b.h,b.w,b.h);let i=0;for(let y=GY-b.h+18;y<GY-40;y+=34)for(let x=b.x+12;x<b.x+b.w-16;x+=26){const q=b.l[i++%80];if(q>.55){ctx.fillStyle=`rgba(255,${200+q*40},${130+q*60},${.25+q*.45})`;ctx.fillRect(x,y,11,17);}}}
+  ctx.fillStyle='#0d0f1a';ctx.fillRect(0,GY,W,H-GY);ctx.fillStyle='#1a1d2c';ctx.fillRect(0,GY,W,70);ctx.fillStyle='rgba(255,255,255,.5)';for(let x=10;x<W;x+=90)ctx.fillRect(x,GY+33,46,5);
+  ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X0,GY+110);ctx.lineTo(X0+1000,GY+110);for(const x of [X0,X0+1000]){ctx.moveTo(x,GY+95);ctx.lineTo(x,GY+125);}ctx.stroke();ctx.restore();text('100 m',W/2,GY+140,34,al,{weight:800,nodrift:true,blur:6});}
+const S={
+ car:(g)=>{g.fillStyle='#ff6a4d';rr(-45,-11,45,9,3);g.fill();rr(-34,-17,22,9,3);g.fill();g.fillStyle='#111';for(const x of [-36,-10]){g.beginPath();g.arc(x,-2,4,0,7);g.fill();}g.fillStyle='#fff6c8';g.fillRect(-3,-9,4,4);},
+ jet:(g)=>{g.fillStyle='#eaf0ff';rr(-380,-20,380,40,20);g.fill();g.fillStyle='#7f9be0';g.beginPath();g.moveTo(-370,-16);g.lineTo(-345,-85);g.lineTo(-310,-85);g.lineTo(-318,-16);g.fill();g.beginPath();g.moveTo(-230,8);g.lineTo(-290,60);g.lineTo(-250,60);g.lineTo(-150,8);g.fill();g.fillStyle='#2b3a66';for(let x=-320;x<-40;x+=16)g.fillRect(x,-7,8,8);},
+ bullet:(g)=>{g.fillStyle='#ffd98a';g.beginPath();g.ellipse(-8,0,9,3,0,0,7);g.fill();},
+ iss:(g)=>{g.fillStyle='#d8deea';g.fillRect(-1090,-6,1090,12);for(const x of [-1080,-960,-250,-130])for(const s of [-1,1]){g.fillStyle='#c8892e';g.fillRect(x,s>0?16:-186,100,170);g.strokeStyle='#5a3a12';g.lineWidth=2;for(let k=0;k<=5;k++){g.strokeRect(x,(s>0?16:-186)+k*34,100,0);}g.strokeRect(x+50,s>0?16:-186,0,170);}g.fillStyle='#f3f5fa';rr(-640,-30,250,60,24);g.fill();rr(-575,-100,54,200,22);g.fill();rr(-480,-80,46,160,20);g.fill();g.fillStyle='#9fb0cc';g.fillRect(-760,-60,80,44);g.fillRect(-350,-60,80,44);}};
+const LEN={car:4.5,jet:38,bullet:.02,iss:109};
+// 앞머리가 t0에 x=0을 지나 v로 이동. slow=느린 배속(잔상 없음)
+function fly(k,u,t0,y,slow=1){const v=D.v[k]/slow,dt=1/30,f=X0+v*(u-t0)*P,L=LEN[k]*P,tr=v*dt*P; if(f<0||f-L-tr>W)return;
+  ctx.save();if(slow===1&&tr>30){const n=k==='iss'?1:Math.min(24,Math.ceil(tr/6));const c={car:'255,120,90',jet:'234,240,255',bullet:'255,217,138',iss:'255,214,150'}[k],hh={car:8,jet:18,bullet:4,iss:90}[k];
+      const g=ctx.createLinearGradient(f-L-tr,0,f,0);g.addColorStop(0,`rgba(${c},0)`);g.addColorStop(1,`rgba(${c},${k==='iss'?.85:.75})`);ctx.fillStyle=g;ctx.shadowColor=`rgb(${c})`;ctx.shadowBlur=30;ctx.fillRect(f-L-tr,y-hh,L+tr,hh*2);ctx.shadowBlur=0;}
+  if(!(slow===1&&k==='iss')){ctx.translate(f,y);ctx.shadowColor='rgba(255,255,255,.5)';ctx.shadowBlur=14;S[k](ctx);}ctx.restore();}
+function flash(u,t0){ // 한 프레임(30fps)에 거리 전체를 지나감
+  const i=Math.round((u-t0)*30); if(i<0||i>5)return; ctx.save();ctx.globalAlpha=i===0?1:.35*Math.pow(.55,i);const g=ctx.createLinearGradient(0,620,0,900);g.addColorStop(0,'rgba(255,200,120,0)');g.addColorStop(.5,'rgba(255,240,210,1)');g.addColorStop(1,'rgba(255,200,120,0)');ctx.fillStyle=g;ctx.fillRect(0,i===0?620:720,W,i===0?280:80);ctx.restore();}
+function space(u,al){ if(al<=0)return; ctx.save();ctx.globalAlpha=al;ctx.fillStyle='#03040b';ctx.fillRect(0,0,W,H);ctx.restore();ctx.save();ctx.globalAlpha=al;
+  const sx=540,sy=850;let g=ctx.createRadialGradient(sx,sy,10,sx,sy,190);g.addColorStop(0,'#fffbe0');g.addColorStop(.35,'#ffd060');g.addColorStop(.5,'rgba(255,160,40,.35)');g.addColorStop(1,'rgba(255,120,20,0)');ctx.fillStyle=g;ctx.fillRect(sx-200,sy-200,400,400);
+  ctx.strokeStyle='rgba(140,180,255,.45)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(sx,sy,370,300,0,0,7);ctx.stroke();const a=-2.2+u*.16;for(let i=0;i<50;i++){const b=a-i*.016;ctx.fillStyle=`rgba(120,190,255,${.6*(1-i/50)})`;ctx.beginPath();ctx.arc(sx+370*Math.cos(b),sy+300*Math.sin(b),12*(1-i/60),0,7);ctx.fill();}
+  const ex=sx+370*Math.cos(a),ey=sy+300*Math.sin(a);g=ctx.createRadialGradient(ex-10,ey-10,3,ex,ey,34);g.addColorStop(0,'#d8f6ff');g.addColorStop(.5,'#3f8cff');g.addColorStop(1,'#0d2c70');ctx.fillStyle=g;ctx.shadowColor='#5fa8ff';ctx.shadowBlur=40;ctx.beginPath();ctx.arc(ex,ey,32,0,7);ctx.fill();ctx.restore();text('You',ex,ey-62,36,al,{nodrift:true,color:'#bfe0ff'});}
+window.render=t=>{const u=((t%T)+T)%T;ctx.setTransform(1,0,0,1,0,0);backdrop(u,T,'#141a38','#05060f');
+  const sp=win(u,17.1,24.9,.3,.3);street(u,1);
+  const hk=Math.max(1-ph(u,2.8,3.05),ph(u,24.7,25));
+  T1('The Space Station flies past',310,64,hk);T1('your street. Don’t blink.',392,70,hk,{color:GOLD});flash(u,1.6);
+  caption(u<1.75||u>24.6?'Real speed. Real size.':'That was it. You blinked.',1385,hk,56);
+  T1('Time to cross 100 m?',455,50,win(u,3.05,4.75,.2,.2),{weight:800});
+  const pb=win(u,3.05,4.75,.2,.2);T1('Make your guess.',372,72,pb,{color:GOLD});if(pb>0){['1 s','0.1 s','0.01 s'].forEach((o,i)=>{const x=235+i*305,a=pb*ph(u,3.2+i*.15,3.4+i*.15);ctx.save();ctx.globalAlpha=a*.85;ctx.fillStyle='rgba(0,0,0,.6)';ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=3;rr(x-130,1330,260,100,24);ctx.fill();ctx.stroke();ctx.restore();text(o,x,1383,48,a,{weight:800,nodrift:true});});const l=Math.ceil((4.6-u)/.47);if(l>=1&&l<=3)text(String(l),W/2,1475,40,pb*.8,{color:GOLD,nodrift:true});}
+  const row=(a,b,n,sp2,tm,tt)=>{const al=win(u,a,b,.15,.15);T1(n,310,72,al);T1(sp2,392,58,al,{color:CYAN,weight:800});caption(tm,1385,al*ph(u,tt,tt+.15),64,{color:GOLD});};
+  row(4.8,8.9,'A car','100 km/h','3.6 seconds',8.2);fly('car',u,4.8,GY+18);
+  row(8.9,10.7,'An airliner','900 km/h','0.4 seconds',9.9);fly('jet',u,9.4,760);
+  row(10.7,12.3,'A rifle bullet','3,240 km/h','0.11 seconds',11.5);fly('bullet',u,11.25,900);
+  row(12.3,14.1,'The Space Station','27,600 km/h','0.013 seconds. One frame.',13.2);flash(u,13.0);
+  const sl=win(u,14.1,17.2,.15,.2);T1('Slowed down 200×',310,72,sl,{color:GOLD});T1('It’s longer than the street.',392,60,sl);fly('iss',u,14.2,770,150*4/3);caption('109 meters, end to end.',1385,sl*ph(u,15,15.2),56);
+  space(u,sp);const km=D.earth*u,tw=win(u,17.2,21.2,.25,.2);
+  T1('Plot twist:',310,72,tw,{color:GOLD});T1('you’re almost 4× faster.',395,70,tw);caption('Earth circles the Sun at\n30 km every second.',1345,tw*ph(u,18,18.3),56);
+  const e=win(u,21.3,24.8,.2,.2);T1('Since this video started,',310,60,e);T1('you’ve moved',385,60,e);T1(`${fmt(Math.floor(km))} km`,490,112,e,{color:GOLD});
+  caption('Send this to someone\nwho never leaves the couch.',1345,e*ph(u,22.2,22.5),58);
+  note(u<17.2?'Crossings shown at true speed · speed at 420 km altitude':'Average orbital speed 29.8 km/s, relative to the Sun',Math.max(win(u,4.8,17.1,.2,.2),tw,e));
+  finishFrame(u);};
+</script></body></html>

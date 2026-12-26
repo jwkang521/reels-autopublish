@@ -1,0 +1,48 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "No accident. No roadworks. So why are they stopped?",
+  "description": "22 cars on a 230 m loop, all driving normally. Tiny speed wobbles grow into a full stop, and the jam rolls backward at about 14 km/h. Then one driver stops chasing the car ahead, holds a steady 9 km/h, and nobody has to stop anymore. Computer simulation (IDM car-following model) set up like the 2008 Sugiyama ring-road experiment; real cars showed the one-car effect in Stern et al. 2018.\n\n아무도 잘못하지 않아도 길은 막혀요. 그런데 앞차를 쫓지 않는 한 대가 정체를 없앨 수 있어요.",
+  "tags": [
+   "traffic jam",
+   "phantom traffic",
+   "simulation",
+   "physics",
+   "driving"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-17T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "No accident. No roadworks. Still a traffic jam. 🚗\nOne calm driver who leaves a gap can erase it.\n\n아무도 잘못하지 않아도 길은 막혀요. 그런데 앞차를 쫓지 않는 한 대가 정체를 없앨 수 있어요.\n\nSend this to a friend who'd get it wrong 👀\n\n#traffic #physics #driving #simulation #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 1000,
+  "video_url": null,
+  "first_comment": "Be honest: do you tailgate or leave a gap? 🚗 솔직히, 바짝 붙는 편이에요, 거리를 두는 편이에요?"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=kRPm3VDGqWE",
+    "views": 5844313,
+    "published": "2026-02-25",
+    "title": "Creating Traffic Jams with LEGO Cars"
+   },
+   {
+    "url": "https://www.youtube.com/watch?v=8H8JDxuFQTU",
+    "views": 4551429,
+    "published": "2026-09-26",
+    "title": "Why Traffic Stops for No Reason, and How One Driver Can Fix It"
+   }
+  ],
+  "search_query": "traffic jam simulation",
+  "checked": "2026-12-26"
+ },
+ "note": "2026-12-26 자동 제작(12/26 묶음 1차 5편). 2027-01-17 예약. 공유: 바짝 붙어 운전하는 지인에게"
+}

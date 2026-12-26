@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!-- 유령 정체. 차 위치·속도는 data.json(physics.py 시뮬레이션) 그대로, 도로·차 길이는 같은 축척. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script><script src="predict.js"></script><script src="kit.js"></script>
+<script>
+const T=25,GOLD="#f4c76a",CYAN="#7fe3ff",RED="#ff5f4c",GREEN="#7dffb0";
+let D; window.setData=d=>{D=d;initGrain();window.ready=true;};
+const CX=540,CY=860,Rm=230/(2*Math.PI),PX=350/Rm;           // px/m
+const at=s=>{const f=clamp(s/D.dt,0,D.X.length-1.001),i=Math.floor(f),q=f-i;return D.X[i].map((x,j)=>({x:lerp(x,D.X[i+1][j],q),v:lerp(D.V[i][j],D.V[i+1][j],q)}));};
+// 영상 시각 → 시뮬레이션 시각(초)
+const M=[[0,172],[4.8,186],[4.81,0],[7.6,22],[9.6,120],[11.6,176],[15.4,194],[15.41,196],[16.4,201],[18.3,314],[20.6,350],[24.6,378],[25,379.6]];
+const sim=u=>{for(let i=1;i<M.length;i++)if(u<=M[i][0])return lerp(M[i-1][1],M[i][1],ph(u,M[i-1][0],M[i][0]));return 379;};
+const mix=(a,b,t)=>a.map((v,i)=>Math.round(lerp(v,b[i],t)));
+const col=v=>{const k=v*3.6;return k<8?mix([255,70,60],[255,190,80],k/8):mix([255,190,80],[110,255,180],clamp((k-8)/9));};
+function road(al){ctx.save();ctx.globalAlpha=al;ctx.lineWidth=74;ctx.strokeStyle='#1d2230';ctx.shadowColor='rgba(120,150,255,.35)';ctx.shadowBlur=50;ctx.beginPath();ctx.arc(CX,CY,350,0,7);ctx.stroke();ctx.shadowBlur=0;
+  ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,.35)';for(const r of [313,387]){ctx.beginPath();ctx.arc(CX,CY,r,0,7);ctx.stroke();}ctx.restore();}
+function cars(s,al,hero){ at(s).forEach((c,i)=>{const a=c.x/Rm-Math.PI/2,x=CX+350*Math.cos(a),y=CY+350*Math.sin(a),h=hero&&i===0,q=h?[244,199,106]:col(c.v),css=`rgb(${q})`,L=4.5*PX,B=1.9*PX;
+    ctx.save();ctx.globalAlpha=al;ctx.translate(x,y);ctx.rotate(a+Math.PI/2);ctx.shadowColor=css;ctx.shadowBlur=h?50:24;ctx.fillStyle=css;rr(-L/2,-B/2,L,B,6);ctx.fill();ctx.shadowBlur=0;
+    ctx.fillStyle='rgba(8,12,24,.75)';rr(L*.08,-B*.38,L*.2,B*.76,3);ctx.fill();ctx.fillStyle='rgba(8,12,24,.45)';rr(-L*.34,-B*.36,L*.12,B*.72,3);ctx.fill();
+    if(c.v<2.2&&!h){ctx.fillStyle='#ff2a1c';ctx.shadowColor='#ff2a1c';ctx.shadowBlur=22;ctx.fillRect(-L/2-3,-B*.42,5,B*.25);ctx.fillRect(-L/2-3,B*.17,5,B*.25);}
+    if(h){ctx.shadowBlur=0;ctx.strokeStyle='#fff';ctx.lineWidth=3;rr(-L/2-5,-B/2-5,L+10,B+10,9);ctx.stroke();}ctx.restore();}); }
+function jamArrow(s,al){ if(al<=0)return; let cx=0,cy=0;for(const c of at(s)){const w=Math.max(0,2-c.v),a=c.x/Rm-Math.PI/2;cx+=w*Math.cos(a);cy+=w*Math.sin(a);} const a=Math.atan2(cy,cx);
+  ctx.save();ctx.globalAlpha=al;ctx.strokeStyle=RED;ctx.lineWidth=12;ctx.lineCap='round';ctx.shadowColor=RED;ctx.shadowBlur=30;ctx.beginPath();ctx.arc(CX,CY,266,a+.42,a-.42,true);ctx.stroke();
+  const e=a-.42,x=CX+266*Math.cos(e),y=CY+266*Math.sin(e);ctx.translate(x,y);ctx.rotate(e-Math.PI/2);ctx.beginPath();ctx.moveTo(-24,-22);ctx.lineTo(6,0);ctx.lineTo(-24,22);ctx.stroke();ctx.restore();
+  text('JAM',CX+190*Math.cos(a),CY+190*Math.sin(a),40,al,{color:RED,nodrift:true}); }
+window.render=t=>{const u=((t%T)+T)%T;ctx.setTransform(1,0,0,1,0,0);backdrop(u,T,'#152036','#04060c');
+  const s=sim(u),cut=Math.min(1,Math.abs(u-4.8)/.18,Math.abs(u-15.4)/.14,Math.abs(u-25)/.25+0,u<.2?u/.2+.5:1),hero=u>15.5;
+  road(1);cars(s,cut,hero);
+  const hk=Math.max(1-ph(u,2.8,3.05),ph(u,24.7,25));
+  T1('No accident. No roadworks.',310,66,hk);T1('So why are they stopped?',392,72,hk,{color:GOLD});
+  caption('You’ve been stuck in this jam.',1335,hk,54);
+  predictBeat(u,3.1,4.75,['1 bad driver','A red light','Nobody'],'Who caused it?');
+  const slow=Math.min(...at(s).map(c=>c.v))*3.6,ca=Math.max(win(u,4.9,11.7,.2,.2),win(u,15.6,20.7,.2,.2));
+  text('slowest car',CX,CY-52,34,ca,{weight:700,nodrift:true,color:'#b9c6e6'});text(`${Math.round(slow)} km/h`,CX,CY+14,82,ca,{nodrift:true,color:slow<3?RED:slow>7?GREEN:GOLD});
+  text(hero?'(gold = 1 calm driver)':'22 cars',CX,CY+82,hero?28:34,ca,{weight:700,nodrift:true,color:hero?GOLD:'#b9c6e6'});
+  const a1=win(u,4.9,7.6,.2,.15),a2=win(u,7.6,11.7,.15,.2),a3=win(u,11.7,15.3,.2,.2);
+  T1('22 cars. Same speed.',310,66,a1);T1('Same gap. A perfect circle.',392,66,a1);caption('Everyone is a normal driver.',1335,a1,54);
+  T1('Tiny wobbles grow.',310,72,a2);T1('Nobody did anything wrong.',392,66,a2*ph(u,9,9.3),{color:GOLD});
+  caption(u<9.6?'One taps the brake.\nThe next brakes a bit harder.':'Until someone has to stop.',1345,a2,54);
+  T1('Cars drive forward.',310,72,a3);T1('The jam rolls backward.',392,72,a3*ph(u,12.4,12.7),{color:RED});jamArrow(s,a3*ph(u,12.2,12.5));
+  caption(`At about ${Math.round(-D.jam)} km/h, against traffic.`,1335,a3*ph(u,13,13.3),54);
+  const tw=win(u,15.5,20.7,.2,.2);T1('Plot twist:',300,70,tw,{color:GOLD});T1('one driver can erase it.',384,72,tw);
+  caption(u<18.2?'Gold stops chasing the car ahead.\nSlow, steady, 9 km/h.':'No one stops anymore.\nAnd the average speed goes up.',1345,tw*ph(u,16.2,16.5)*Math.min(1,Math.abs(u-18.2)/.15),54,{color:u<18.2?'#fff':GREEN});
+  const e=win(u,20.8,24.75,.25,.25);T1('Leave a gap.',310,86,e);T1('Be the gold car.',400,76,e*ph(u,21.3,21.6),{color:GOLD});
+  text('Everyone moving.',CX,CY-20,36,e,{weight:800,nodrift:true,color:GREEN});text('Zero stops.',CX,CY+34,46,e,{nodrift:true,color:GREEN});
+  caption('Send this to someone\nwho always tailgates.',1335,e*ph(u,22,22.3),58);
+  note('Simulation, 230 m loop. Based on real tests: Sugiyama 2008, Stern 2018',Math.max(ca,a3,tw,e));
+  finishFrame(u);};
+</script></body></html>

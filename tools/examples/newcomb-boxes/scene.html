@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!-- 뉴컴의 역설. 기댓값은 data.json(physics.py). -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script><script src="predict.js"></script><script src="kit.js"></script>
+<script>
+const T=25,GOLD="#f4c76a",CYAN="#7fe3ff",RED="#ff5f4c",GREEN="#7dffb0";
+let D; window.setData=d=>{D=d;initGrain();window.ready=true;};
+function eye(x,y,s,al,u){ if(al<=0)return; ctx.save();ctx.globalAlpha=al;ctx.translate(x,y);ctx.scale(s,s);ctx.shadowColor='#5f8cff';ctx.shadowBlur=60;
+  const g=ctx.createRadialGradient(-30,-40,10,0,0,150);g.addColorStop(0,'#3a4a86');g.addColorStop(1,'#0b1026');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,145,0,7);ctx.fill();ctx.lineWidth=5;ctx.strokeStyle='#8fb0ff';ctx.stroke();
+  for(let i=0;i<3;i++){ctx.save();ctx.rotate(2*Math.PI*u/T*(i+1)*(i%2?-1:1));ctx.strokeStyle=`rgba(143,176,255,${.7-.18*i})`;ctx.lineWidth=4;ctx.setLineDash([30+i*14,22]);ctx.beginPath();ctx.arc(0,0,62+i*24,0,7);ctx.stroke();ctx.restore();}
+  const dx=18*Math.sin(2*Math.PI*u/T*4);ctx.fillStyle=GOLD;ctx.shadowColor=GOLD;ctx.shadowBlur=50;ctx.beginPath();ctx.arc(dx,6*Math.cos(2*Math.PI*u/T*6),34,0,7);ctx.fill();ctx.fillStyle='#201400';ctx.shadowBlur=0;ctx.beginPath();ctx.arc(dx,6*Math.cos(2*Math.PI*u/T*6),14,0,7);ctx.fill();ctx.restore(); }
+function box(x,y,w,h,al,c,name,inside,open){ if(al<=0)return; ctx.save();ctx.globalAlpha=al;ctx.shadowColor=c;ctx.shadowBlur=40;ctx.fillStyle=open?'rgba(20,30,60,.55)':'#1b1430';ctx.strokeStyle=c;ctx.lineWidth=6;rr(x-w/2,y-h/2,w,h,26);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+  if(!open){ctx.strokeStyle='rgba(244,199,106,.35)';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x-w/2+10,y-h*.2);ctx.lineTo(x+w/2-10,y-h*.2);ctx.stroke();}ctx.restore();
+  text(name,x,y-h/2-46,48,al,{nodrift:true,color:c});inside.forEach((l,i)=>text(l,x,y+22+(i-(inside.length-1)/2)*62,l.length>9?48:60,al,{nodrift:true,color:c})); }
+const A=[310,1030,330,300],B=[770,1030,330,300];
+const grid=(x,y,al,n,win1,cw,cl)=>{for(let i=0;i<n;i++){const X=x+(i%10)*36,Y=y+Math.floor(i/10)*36;ctx.save();ctx.globalAlpha=al;ctx.fillStyle=win1(i)?cw:cl;ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=win1(i)?10:0;ctx.beginPath();ctx.arc(X,Y,13,0,7);ctx.fill();ctx.restore();}};
+window.render=t=>{const u=((t%T)+T)%T;ctx.setTransform(1,0,0,1,0,0);backdrop(u,T,'#1a1838','#05040c');
+  const hk=Math.max(1-ph(u,2.8,3.05),ph(u,24.6,25)),st=Math.max(1-ph(u,12.2,12.5),ph(u,24.5,25));
+  eye(540,630,1,st,u);
+  const inB=u<6.4||u>24?['?']:u<8.6?['$1 million']:u<10.3?['EMPTY']:['?'];
+  box(...A,st,CYAN,'BOX A',['$1,000'],true);box(...B,st,GOLD,'BOX B',inB,false);
+  T1('This machine already knows',320,66,hk);T1('what you’ll choose.',400,72,hk,{color:GOLD});caption('And it’s right 99% of the time.',1345,hk,56);
+  const s1=win(u,3.1,6.3,.2,.15),s2=win(u,6.4,8.5,.15,.1),s3=win(u,8.6,10.3,.1,.1);
+  T1('You can take box B alone.',320,64,s1);T1('Or take both boxes.',400,64,s1*ph(u,4.3,4.6),{color:GOLD});caption(u<4.6?'A always holds $1,000.':'B: $1,000,000… or nothing.',1345,s1,56);
+  T1('If it predicted “only B”,',320,64,s2);T1('it put $1 million inside.',400,68,s2,{color:GOLD});caption('It filled the boxes yesterday.',1345,s2,54);
+  T1('If it predicted “both”,',320,64,s3);T1('it left B empty.',400,72,s3,{color:RED});caption('It filled the boxes yesterday.',1345,s3,54);
+  predictBeat(u,10.4,12.2,['Only B','Both','No idea'],'What do you take?');
+  // 100명씩
+  const m=win(u,12.5,16.2,.25,.25);
+  if(m>0){T1('100 people try each.',320,72,m);const k=Math.floor(100*eio(ph(u,12.8,14)));
+    text('Only B',310,480,56,m,{nodrift:true,color:GOLD});text('Both',770,480,56,m,{nodrift:true,color:CYAN});
+    grid(148,560,m,k,i=>i!==37,GOLD,'#4a4560');grid(608,560,m,k,i=>i===62,GOLD,'#2f7f97');
+    const a=m*ph(u,14,14.3);text('average',310,975,36,a,{weight:700,nodrift:true});text('$990,000',310,1040,72,a,{nodrift:true,color:GOLD});text('average',770,975,36,a,{weight:700,nodrift:true});text('$11,000',770,1040,72,a,{nodrift:true,color:CYAN});
+    text('99 win $1,000,000',310,1115,32,a,{weight:700,nodrift:true});text('99 get only $1,000',770,1115,32,a,{weight:700,nodrift:true});
+    caption('So take only B. Easy?',1345,m*ph(u,14.9,15.2),58);}
+  // 반론
+  const o=win(u,16.3,19.2,.25,.25);
+  if(o>0){T1('But the money is already inside.',320,58,o);T1('Nothing you do now changes it.',400,56,o*ph(u,16.9,17.2),{color:GOLD});box(...A.slice(0,1),760,330,300,o,CYAN,'BOX A',['$1,000'],true);box(770,760,330,300,o,GOLD,'BOX B',['?'],false);
+    text('+',540,770,110,o,{nodrift:true});caption('Both = always $1,000 more.\nSo take both?',1130,o*ph(u,17.5,17.8),60,{color:CYAN});}
+  const tw=win(u,19.3,22.2,.25,.2);
+  if(tw>0){T1('Plot twist:',320,72,tw,{color:GOLD});T1('even experts are split.',405,68,tw);
+    const bar=(y,p,n,c)=>{const w=760*p/50*eout(ph(u,19.7,20.5));ctx.save();ctx.globalAlpha=tw;ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=26;rr(160,y,Math.max(w,30),110,20);ctx.fill();ctx.restore();text(n,185,y+58,44,tw,{align:'left',nodrift:true,color:'#0b0a16',blur:0});text(`${p}%`,160+w+25,y+58,60,tw*ph(u,20.3,20.6),{align:'left',nodrift:true,color:c});};
+    text('1,071 philosophers asked',540,600,42,tw,{weight:800,nodrift:true});bar(680,39,'Both boxes',CYAN);bar(830,31,'Only box B',GOLD);
+    caption('The rest said something else,\nor couldn’t decide.',1130,tw*ph(u,20.7,21),50);}
+  const e=win(u,22.3,24.7,.2,.2);T1('One box or two?',420,96,e);if(e>0){eye(540,760,1.15,e*(1-ph(u,24.4,24.7)),u);}caption('Ask your best friend.\nYou’ll probably argue.',1150,e*ph(u,22.7,22.9),62,{color:GOLD});
+  note(tw>0?'2020 PhilPapers Survey: 39% two boxes, 31% one box':'Newcomb’s paradox (1960)',Math.max(s1,s2,s3,m,o,tw,e));
+  finishFrame(u);};
+</script></body></html>

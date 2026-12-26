@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!-- 카프리카 상수 6174. 값은 data.json(physics.py 전수 검사). render(t) 결정적. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script><script src="predict.js"></script><script src="kit.js"></script>
+<script>
+const T=25,GOLD='#f4c76a',CYAN='#7fe3ff',RED='#ff7a5c';
+let D,NUM=[],GRID=[];
+const COL=['#fff6d8','#ffe08a','#f4c76a','#f09a5a','#e0607a','#a558c8','#5a62e0','#2f86c8'];
+window.setData=d=>{D=d;const R=rng(3);
+  for(let i=0;i<150;i++){let n;do n=Math.floor(R()*10000);while(n%1111===0);NUM.push({s:String(n).padStart(4,'0'),a:R()*6.283,p:R(),z:26+R()*30,w:R()-.5});}
+  for(let k=0;k<8;k++){const c=document.createElement('canvas');c.width=c.height=800;const g=c.getContext('2d');g.fillStyle=COL[k];
+    for(let n=0;n<10000;n++)if(d.steps[n]===k)g.fillRect((n%100)*8+.6,Math.floor(n/100)*8+.6,6.8,6.8);GRID.push(c);}
+  initGrain();window.ready=true;};
+function swirl(u,al){ if(al<=0)return; for(const n of NUM){const q=(n.p+u*.32)%1,r=lerp(820,40,q*q),a=n.a+q*3.4;
+    const y=860+Math.sin(a)*r;if((y>270&&y<480)||(y>1230&&y<1500))continue;text(n.s,W/2+Math.cos(a)*r*.75,y,n.z*(1-q*.6),al*Math.min(1,q*5)*(1-q)*.9,{weight:700,nodrift:true,blur:0,color:q>.6?GOLD:CYAN});} }
+function core(x,y,s,al,g=60){ text('6174',x,y,s,al,{nodrift:true,color:GOLD,glow:'#ff9a3c',blur:g}); }
+// 숫자 타일
+function tile(ch,x,y,al,c='#fff',s=1){ if(al<=0)return; ctx.save();ctx.globalAlpha=al;ctx.fillStyle='rgba(18,24,52,.92)';ctx.strokeStyle=c;ctx.lineWidth=4;ctx.shadowColor=c;ctx.shadowBlur=18;rr(x-74*s,y-88*s,148*s,176*s,22);ctx.fill();ctx.stroke();ctx.restore();
+  text(ch,x,y+6,124*s,al,{nodrift:true,color:c,blur:0}); }
+const X=i=>W/2-255+i*170;
+function step(u,a,b,n){ // n → 큰 순서 − 작은 순서
+  const al=win(u,a,b,.12,.12); if(al<=0)return; const L=b-a,s=String(n).padStart(4,'0'),ds=[...s].map((c,i)=>({c,i}));
+  const desc=[...ds].sort((p,q)=>q.c-p.c||p.i-q.i),asc=[...desc].reverse(),m1=eio(ph(u,a+L*.12,a+L*.38)),m2=eio(ph(u,a+L*.3,a+L*.55)),r=ph(u,a+L*.62,a+L*.72);
+  desc.forEach((d,j)=>tile(d.c,lerp(X(d.i),X(j),m1),lerp(640,560,m1),al,'#fff'));
+  asc.forEach((d,j)=>tile(d.c,lerp(X(d.i),X(j),m2),lerp(640,790,m2),al*m2,CYAN));
+  text('−',W/2-385,790,90,al*m2,{nodrift:true,color:RED});
+  ctx.save();ctx.globalAlpha=al*r;ctx.fillStyle='#fff';ctx.fillRect(170,905,740,6);ctx.restore();
+  const v=String(+desc.map(d=>d.c).join('')-+asc.map(d=>d.c).join('')).padStart(4,'0');
+  [...v].forEach((c,j)=>tile(c,X(j),1035+(1-eout(r))*40,al*r,v==='6174'?GOLD:RED)); }
+window.render=t=>{const u=((t%T)+T)%T;ctx.setTransform(1,0,0,1,0,0);backdrop(u,T,'#141a3c','#04050d');
+  const hk=Math.max(1-ph(u,2.8,3.05),ph(u,24.6,25));
+  swirl(u,Math.max(1-ph(u,2.9,4.9),ph(u,24.4,25)));
+  if(hk>0||u<4.9){const al=Math.max(1-ph(u,4.6,4.8),ph(u,24.6,25));core(W/2,860,210+12*Math.sin(u*5.03),al,80);}
+  T1('This number is a trap.',345,84,hk);caption('Start with almost any 4 digits.\nYou always end up here.',1330,hk,54,{color:GOLD});
+  predictBeat(u,3.1,4.8,['4 steps','40 steps','Never'],'Start: 2027');T1('How soon does it hit 6174?',450,50,win(u,3.1,4.8,.2,.2),{weight:800});
+  const S=[[4.9,8.3],[8.3,10],[10,11.6],[11.6,13.2],[13.2,15.6]],P=D.path;
+  S.forEach(([a,b],i)=>step(u,a,b,P[i]));
+  S.forEach(([a,b],i)=>T1(i<4?`Step ${i+1}:  ${P[i]}`:'Do it again:  6174',345,72,win(u,a,b,.12,.12),{color:i<4?'#fff':GOLD}));
+  caption('Biggest order minus smallest order.',1330,win(u,5.1,8.3,.2,.1),50);
+  caption('Now repeat with the answer.',1330,win(u,8.3,10,.1,.1),54);caption('Keep going…',1330,win(u,10,11.6,.1,.1),54);
+  caption('Step 4. There it is.',1330,win(u,11.9,13.2,.15,.1),58,{color:GOLD});caption('It gives itself back. Forever.',1330,win(u,13.5,15.6,.15,.15),56,{color:GOLD});
+  const tw=win(u,15.7,20.6,.25,.25);
+  if(tw>0){T1('Plot twist:',310,72,tw,{color:GOLD});T1('nobody ever needs more than 7.',395,56,tw);
+    ctx.save();ctx.globalAlpha=tw;ctx.fillStyle='rgba(255,255,255,.035)';ctx.fillRect(140,470,800,800);
+    for(let k=0;k<8;k++){ctx.globalAlpha=tw*ph(u,16.1+k*.32,16.4+k*.32);ctx.drawImage(GRID[k],140,470);}ctx.restore();
+    const k=Math.min(7,Math.floor((u-16.1)/.32));if(k>=0)caption(u<18.9?`${k} step${k===1?'':'s'} away`:'All 9,990 starting numbers. Checked.',1340,tw,52,{color:u<18.9?COL[Math.min(k,5)]:'#fff'});}
+  const e=win(u,20.7,24.7,.25,.25);
+  T1('Now try your birth year.',345,70,e);T1('How many steps?',440,76,e*ph(u,21.2,21.5),{color:GOLD});
+  '????'.split('').forEach((c,j)=>tile(c,X(j),760+10*Math.sin(u*4+j),e*ph(u,21+j*.12,21.2+j*.12),CYAN));
+  caption('Save this trick.\nTry it on a friend.',1200,e*ph(u,21.9,22.2),60);
+  note('Digits can’t all be the same (1111, 2222…). Keep leading zeros.',Math.max(hk,win(u,4.9,20.6,.2,.2),e));
+  finishFrame(u);};
+</script></body></html>
