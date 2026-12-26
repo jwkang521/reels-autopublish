@@ -1,0 +1,43 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "5 dots. How long do they survive?",
+  "description": "Conway's Game of Life. Three simple rules: exactly 3 neighbors, a dot is born; 2 or 3, it stays; otherwise it's gone. These 5 dots (the R-pentomino) take 1,103 steps to settle down. And the same rules can build glider guns that send signals, signals that cancel like logic, and in the end a computing machine (Paul Rendell's Turing machine, 2000).\n\n점 5개가 1,103세대를 살아요. 그리고 이 점들로 컴퓨터도 만들 수 있어요.",
+  "tags": [
+   "game of life",
+   "conway",
+   "simulation",
+   "cellular automaton",
+   "math"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-25T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "5 dots. 3 rules. Nobody playing. 🟨\nThey lasted way longer than you think.\n\n점 5개가 1,103세대를 살아요. 그리고 이 점들로 컴퓨터도 만들 수 있어요.\n\nSend this to a friend who'd get it wrong 👀\n\n#gameoflife #math #simulation #coding #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null,
+  "first_comment": "10, 100 or 1,000+? What did you guess? 🟨 10, 100, 1,000 이상 중에 뭘 골랐어요?",
+  "queueAt": "2027-01-04T23:00:00Z"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=QK_KZv-YyOc",
+    "views": 1636932,
+    "published": "2026-05-28",
+    "title": "The Conway Multiverse"
+   }
+  ],
+  "search_query": "game of life",
+  "checked": "2026-12-26"
+ },
+ "note": "2026-12-26 자동 제작(새 구성 17초). 2027-01-25 유튜브 예약. 공유: 작게 시작하는 사람에게"
+}

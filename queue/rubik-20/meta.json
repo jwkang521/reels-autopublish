@@ -1,0 +1,49 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "43 quintillion scrambles. How many moves to fix the worst?",
+  "description": "A 3x3 cube has 43,252,003,274,489,856,000 reachable positions, and every one can be solved in 20 moves or fewer (proven by computer in 2010, counting a half turn as one move). The scramble here, the superflip, really needs all 20. But twist a single corner in place and no sequence of turns can ever solve it: turning layers always keeps the total corner twist the same.\n\n4,325경 가지 어떤 배열도 20번이면 풀려요. 그런데 모서리 하나만 비틀면 영원히 못 풀어요.",
+  "tags": [
+   "rubiks cube",
+   "gods number",
+   "puzzle",
+   "math",
+   "cube"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-22T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "43 quintillion scrambles. One small number fixes them all. 🧊\nThen one corner ruins everything.\n\n4,325경 가지 어떤 배열도 20번이면 풀려요. 그런데 모서리 하나만 비틀면 영원히 못 풀어요.\n\nSend this to a friend who'd get it wrong 👀\n\n#rubikscube #puzzle #math #cube #satisfying",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null,
+  "first_comment": "20, 200 or 2,000? What was your guess? 🧊 20번, 200번, 2,000번 중에 뭘 골랐어요?",
+  "queueAt": "2027-01-02T12:00:00Z"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=nMzAfiC4i3w",
+    "views": 6761178,
+    "published": "2026-04-28",
+    "title": "Rubik’s Cubes That Look Easy, But Are Actually IMPOSSIBLE!"
+   },
+   {
+    "url": "https://www.youtube.com/watch?v=-1MZxTcj_FI",
+    "views": 677183,
+    "published": "2026-10-27",
+    "title": "Tại Sao Mọi Khối Rubik Đều Có Thể Giải Trong 20 Bước?"
+   }
+  ],
+  "search_query": "Rubik cube math",
+  "checked": "2026-12-26"
+ },
+ "note": "2026-12-26 자동 제작(새 구성 17초). 2027-01-22 유튜브 예약. 공유: 큐브를 가진 친구에게 장난"
+}

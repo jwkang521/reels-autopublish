@@ -1,0 +1,49 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "The Moon isn't where you think it is",
+  "description": "Most drawings put the Moon right next to Earth. At true scale the other 7 planets almost fit in the gap. Using mean diameters (380,016 km in total) and the average surface-to-surface gap (376,292 km), Mercury misses by about 3,700 km. Near the Moon's farthest point (about 405,500 km) all 7 fit. And the Moon moves about 3.8 cm farther away every year: at that rate, all 7 would fit on an average day in roughly 98 million years. (Turned pole to pole, the slightly squashed planets add up to about 364,800 km and would already fit.)\n\n달까지의 틈에 행성 6개는 들어가는데 수성이 빠져요. 그런데 달은 지금도 해마다 3.8cm씩 멀어지는 중이에요.",
+  "tags": [
+   "moon",
+   "planets",
+   "solar system",
+   "to scale",
+   "space"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-18T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "You think the Moon is right there. It isn’t. 🌕\n7 planets, 1 gap, and Mercury doesn’t fit. Yet.\n\n달까지의 틈에 행성 6개는 들어가는데 수성이 빠져요. 그런데 달은 지금도 해마다 3.8cm씩 멀어지는 중이에요.\n\nSend this to a friend who'd get it wrong 👀\n\n#space #moon #planets #astronomy #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null,
+  "first_comment": "Did you guess 1, 3 or all 7? 🪐 몇 개 들어간다고 예상했어요, 1개, 3개, 7개?",
+  "queueAt": "2027-01-02T23:00:00Z"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=2D9vHQOaauM",
+    "views": 5105782,
+    "published": "2026-03-24",
+    "title": "Universe Size Comparison | Solar System To Observable Universe | True Scale"
+   },
+   {
+    "url": "https://www.youtube.com/watch?v=eGfbwdXL3wg",
+    "views": 2064976,
+    "published": "2026-09-26",
+    "title": "What would happen If the Moon Crashed Into Earth?"
+   }
+  ],
+  "search_query": "moon falling orbit | universe size comparison",
+  "checked": "2026-12-26"
+ },
+ "note": "2026-12-26 제작, v2(12/27 새 구성: 훅→해결→반전→결말, 0초부터 움직임). 인지충돌(달이 진짜 거리로 튕겨 나감) → 원지점에서 7개가 딱(해결) → 달은 멀어지는 중(반전) → 처음 그림으로 돌아감(미러링, 공유 이유)"
+}

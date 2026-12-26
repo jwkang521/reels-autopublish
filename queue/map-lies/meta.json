@@ -1,0 +1,49 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "Greenland looks as big as Africa. Drag it down.",
+  "description": "On the Mercator map, Greenland looks as big as Africa. Slide it to the equator and it shrinks: Africa is about 14 times larger (30.4 vs 2.17 million km²). An equal-area map such as Equal Earth fixes the sizes, but it crushes shapes near the poles: in Greenland, a small circle is squashed about 3.5 to 1. Gauss proved in 1827 that no flat map can keep a globe undistorted. Coastlines: Natural Earth.\n\n아프리카는 그린란드보다 14배 커요. 그런데 넓이를 바로잡은 지도도 모양은 거짓말을 해요.",
+  "tags": [
+   "map",
+   "mercator",
+   "greenland",
+   "africa",
+   "geography"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-23T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Greenland looks as big as Africa. It’s not even close. 🗺️\nAnd the “fixed” map lies too.\n\n아프리카는 그린란드보다 14배 커요. 그런데 넓이를 바로잡은 지도도 모양은 거짓말을 해요.\n\nSend this to a friend who'd get it wrong 👀\n\n#maps #geography #africa #greenland #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null,
+  "first_comment": "2×, 5× or 14×? What did you guess? 🗺️ 2배, 5배, 14배 중에 뭘 골랐어요?",
+  "queueAt": "2026-12-31T23:00:00Z"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=fsrLLTrdcAE",
+    "views": 2212632,
+    "published": "2026-08-27",
+    "title": "UN CHANGES THE WORLD MAP | Africa’s True Size Revealed After 450 Years! | BY ANKIT SIR"
+   },
+   {
+    "url": "https://www.youtube.com/watch?v=uQ0DLSaIuUc",
+    "views": 1958669,
+    "published": "2026-08-27",
+    "title": "UN votes to adopt new world map to reflect Africa's true size | BBC News"
+   }
+  ],
+  "search_query": "map projection true size",
+  "checked": "2026-12-26"
+ },
+ "note": "2026-12-26 자동 제작(새 구성 17초). 2027-01-23 유튜브 예약. 공유: 지도를 믿는 사람에게"
+}

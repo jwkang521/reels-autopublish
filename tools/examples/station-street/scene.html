@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!-- 100 m 거리를 실제 속도(1×)로 지나가기. 화면 가로 1000px = 100 m. 잔상 = 한 프레임(1/30초) 동안 이동한 거리. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script><script src="predict.js"></script><script src="kit.js"></script>
+<script>
+const T=16,GOLD="#f4c76a",CYAN="#7fe3ff",RED="#ff5f4c",GREEN="#7dffb0";
+let D,B=[]; const P=10,X0=40,GY=1130; // px/m, 땅
+window.setData=d=>{D=d;const R=rng(8);let x=-30;while(x<1110){const w=70+R()*110;B.push({x,w,h:260+R()*330,c:R(),l:[...Array(80)].map(()=>R())});x+=w+4;}initGrain();window.ready=true;};
+function street(u,al){ctx.save();ctx.globalAlpha=al;const g=ctx.createLinearGradient(0,450,0,GY);g.addColorStop(0,'rgba(20,24,60,0)');g.addColorStop(1,'rgba(255,140,90,.28)');ctx.fillStyle=g;ctx.fillRect(0,450,W,GY-450);
+  for(const b of B){ctx.fillStyle=`rgb(${14+b.c*12},${16+b.c*12},${34+b.c*18})`;ctx.fillRect(b.x,GY-b.h,b.w,b.h);let i=0;for(let y=GY-b.h+18;y<GY-40;y+=34)for(let x=b.x+12;x<b.x+b.w-16;x+=26){const q=b.l[i++%80];if(q>.55){ctx.fillStyle=`rgba(255,${200+q*40},${130+q*60},${.25+q*.45})`;ctx.fillRect(x,y,11,17);}}}
+  ctx.fillStyle='#0d0f1a';ctx.fillRect(0,GY,W,H-GY);ctx.fillStyle='#1a1d2c';ctx.fillRect(0,GY,W,70);ctx.fillStyle='rgba(255,255,255,.5)';for(let x=10;x<W;x+=90)ctx.fillRect(x,GY+33,46,5);
+  ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X0,GY+110);ctx.lineTo(X0+1000,GY+110);for(const x of [X0,X0+1000]){ctx.moveTo(x,GY+95);ctx.lineTo(x,GY+125);}ctx.stroke();ctx.restore();text('100 m',W/2,GY+140,34,al,{weight:800,nodrift:true,blur:6});}
+const S={
+ car:(g)=>{g.fillStyle='#ff6a4d';rr(-45,-11,45,9,3);g.fill();rr(-34,-17,22,9,3);g.fill();g.fillStyle='#111';for(const x of [-36,-10]){g.beginPath();g.arc(x,-2,4,0,7);g.fill();}g.fillStyle='#fff6c8';g.fillRect(-3,-9,4,4);},
+ jet:(g)=>{g.fillStyle='#eaf0ff';rr(-380,-20,380,40,20);g.fill();g.fillStyle='#7f9be0';g.beginPath();g.moveTo(-370,-16);g.lineTo(-345,-85);g.lineTo(-310,-85);g.lineTo(-318,-16);g.fill();g.beginPath();g.moveTo(-230,8);g.lineTo(-290,60);g.lineTo(-250,60);g.lineTo(-150,8);g.fill();g.fillStyle='#2b3a66';for(let x=-320;x<-40;x+=16)g.fillRect(x,-7,8,8);},
+ bullet:(g)=>{g.fillStyle='#ffd98a';g.beginPath();g.ellipse(-8,0,9,3,0,0,7);g.fill();},
+ iss:(g)=>{g.fillStyle='#d8deea';g.fillRect(-1090,-6,1090,12);for(const x of [-1080,-960,-250,-130])for(const s of [-1,1]){g.fillStyle='#c8892e';g.fillRect(x,s>0?16:-186,100,170);g.strokeStyle='#5a3a12';g.lineWidth=2;for(let k=0;k<=5;k++){g.strokeRect(x,(s>0?16:-186)+k*34,100,0);}g.strokeRect(x+50,s>0?16:-186,0,170);}g.fillStyle='#f3f5fa';rr(-640,-30,250,60,24);g.fill();rr(-575,-100,54,200,22);g.fill();rr(-480,-80,46,160,20);g.fill();g.fillStyle='#9fb0cc';g.fillRect(-760,-60,80,44);g.fillRect(-350,-60,80,44);}};
+const LEN={car:4.5,jet:38,bullet:.02,iss:109};
+// 앞머리가 t0에 x=0을 지나 v로 이동. slow=느린 배속(잔상 없음)
+function fly(k,u,t0,y,slow=1){const v=D.v[k]/slow,dt=1/30,f=X0+v*(u-t0)*P,L=LEN[k]*P,tr=v*dt*P; if(f<0||f-L-tr>W)return;
+  ctx.save();if(slow===1&&tr>30){const n=k==='iss'?1:Math.min(24,Math.ceil(tr/6));const c={car:'255,120,90',jet:'234,240,255',bullet:'255,217,138',iss:'255,214,150'}[k],hh={car:8,jet:18,bullet:4,iss:90}[k];
+      const g=ctx.createLinearGradient(f-L-tr,0,f,0);g.addColorStop(0,`rgba(${c},0)`);g.addColorStop(1,`rgba(${c},${k==='iss'?.85:.75})`);ctx.fillStyle=g;ctx.shadowColor=`rgb(${c})`;ctx.shadowBlur=30;ctx.fillRect(f-L-tr,y-hh,L+tr,hh*2);ctx.shadowBlur=0;}
+  if(!(slow===1&&k==='iss')){ctx.translate(f,y);ctx.shadowColor='rgba(255,255,255,.5)';ctx.shadowBlur=14;S[k](ctx);}ctx.restore();}
+function flash(u,t0){ // 한 프레임(30fps)에 거리 전체를 지나감
+  const i=Math.round((u-t0)*30); if(i<0||i>5)return; ctx.save();ctx.globalAlpha=i===0?1:.35*Math.pow(.55,i);const g=ctx.createLinearGradient(0,620,0,900);g.addColorStop(0,'rgba(255,200,120,0)');g.addColorStop(.5,'rgba(255,240,210,1)');g.addColorStop(1,'rgba(255,200,120,0)');ctx.fillStyle=g;ctx.fillRect(0,i===0?620:720,W,i===0?280:80);ctx.restore();}
+function space(u,al){ if(al<=0)return; ctx.save();ctx.globalAlpha=al;ctx.fillStyle='#03040b';ctx.fillRect(0,0,W,H);ctx.restore();ctx.save();ctx.globalAlpha=al;
+  const sx=540,sy=850;let g=ctx.createRadialGradient(sx,sy,10,sx,sy,190);g.addColorStop(0,'#fffbe0');g.addColorStop(.35,'#ffd060');g.addColorStop(.5,'rgba(255,160,40,.35)');g.addColorStop(1,'rgba(255,120,20,0)');ctx.fillStyle=g;ctx.fillRect(sx-200,sy-200,400,400);
+  ctx.strokeStyle='rgba(140,180,255,.45)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(sx,sy,370,300,0,0,7);ctx.stroke();const a=-2.2+u*.16;for(let i=0;i<50;i++){const b=a-i*.016;ctx.fillStyle=`rgba(120,190,255,${.6*(1-i/50)})`;ctx.beginPath();ctx.arc(sx+370*Math.cos(b),sy+300*Math.sin(b),12*(1-i/60),0,7);ctx.fill();}
+  const ex=sx+370*Math.cos(a),ey=sy+300*Math.sin(a);g=ctx.createRadialGradient(ex-10,ey-10,3,ex,ey,34);g.addColorStop(0,'#d8f6ff');g.addColorStop(.5,'#3f8cff');g.addColorStop(1,'#0d2c70');ctx.fillStyle=g;ctx.shadowColor='#5fa8ff';ctx.shadowBlur=40;ctx.beginPath();ctx.arc(ex,ey,32,0,7);ctx.fill();ctx.restore();text('You',ex,ey-62,36,al,{nodrift:true,color:'#bfe0ff'});}
+// v2 16초: 세 대가 동시에 출발(비주얼훅) → 200배 느리게 다시(해결) → 가장 빠른 건 당신(반전) → 처음 거리로(미러링)
+function lane(k,u,t0,y,slow){ if(u<t0){ctx.save();ctx.translate(X0,y);ctx.shadowColor='rgba(255,255,255,.5)';ctx.shadowBlur=14;S[k](ctx);ctx.restore();} else fly(k,u,t0,y,slow); }
+const YL={iss:640,jet:905,car:GY+18};
+window.render=t=>{const u=((t%T)+T)%T;ctx.setTransform(1,0,0,1,0,0);backdrop(u,T,'#141a38','#05060f');street(u,1);
+  const GO=.9,R0=4.6,a=Math.max(1-ph(u,4.35,4.5),ph(u,15.8,16)),b=win(u,4.5,9,.15,.15),tw=win(u,9.1,12.9,.2,.2),e=win(u,13,15.85,.15,.1);
+  const w0=u>15.8?0:u;
+  if(a>0){ // 실제 속도
+    if(w0<GO)lane('iss',w0,GO,YL.iss,1);else flash2(u,GO);
+    lane('jet',w0,GO,YL.jet,1);lane('car',w0,GO,YL.car,1);
+    T1('Who crosses first?',310,78,a);T1('100 m. Real speed.',392,54,a,{color:CYAN});
+    const la=a*(1-ph(w0,.8,.95));lb('SPACE STATION',110,YL.iss-50,la);lb('AIRLINER',110,YL.jet-46,la);lb('CAR',60,GY-34,la);const n=3-Math.floor(w0/.3);if(w0<GO)text(String(n),800,560,150,a*(1-(w0%.3)/.3*.6),{nodrift:true,color:GOLD});
+    caption(w0<GO?'Pick one. 3, 2, 1…':u<2.4?'Too late. It’s already over.':'The car is still driving.',1385,a,56,{color:w0<GO?'#fff':GOLD});}
+  if(b>0){ // 200배 느리게
+    lane('jet',u,R0,YL.jet,200);lane('car',u,R0,YL.car,200);fly('iss',u,R0,YL.iss,200);
+    T1('Again, 200× slower.',310,72,b,{color:GOLD});T1('Space Station: 0.013 seconds',392,56,b);
+    caption(u<7.4?'The plane has barely moved.':'The car moved 36 cm.',1385,b*ph(u,5.4,5.6)*Math.min(1,Math.abs(u-7.4)/.12),58);}
+  space(u,tw);
+  T1('Plot twist:',310,72,tw,{color:GOLD});T1('you’re almost 4× faster.',395,70,tw);caption('Earth carries you around the Sun\nat 30 km every second.',1345,tw*ph(u,9.9,10.1),52);
+  if(e>0){ // 처음 거리, 벤치에 앉은 사람
+    ctx.save();ctx.globalAlpha=e;ctx.fillStyle='#c9a26a';ctx.fillRect(500,GY-14,80,6);ctx.fillRect(506,GY-8,5,16);ctx.fillRect(570,GY-8,5,16);ctx.fillStyle=GOLD;ctx.shadowColor=GOLD;ctx.shadowBlur=30;ctx.beginPath();ctx.arc(540,GY-46,9,0,7);ctx.fill();rr(531,GY-36,18,24,7);ctx.fill();ctx.fillRect(538,GY-18,22,6);ctx.fillRect(554,GY-16,6,22);
+    ctx.strokeStyle='rgba(244,199,106,.7)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(540,GY-28,55+8*Math.sin(u*8),0,7);ctx.stroke();ctx.restore();
+    text('you, sitting still',540,GY-120,40,e,{nodrift:true,weight:800,color:GOLD});
+    T1('Since this video started,',310,58,e);T1('you’ve moved',382,58,e);T1(`${fmt(Math.floor(D.earth*u))} km`,490,116,e,{color:GOLD});
+    caption('Send this to someone\nwho never leaves the couch.',1385,e*ph(u,13.7,13.9),52);}
+  T1(tw>0||e>0?'Average orbital speed 29.8 km/s, relative to the Sun':'Car 100 km/h · airliner 900 km/h · station 7.66 km/s (speed at 420 km altitude)',1492,25,.62,{weight:600,blur:4});
+  finishFrame(u);};
+const lb=(s,x,y,al)=>text(s,x,y,46,al,{align:'left',weight:900,nodrift:true,color:GOLD});
+function flash2(u,t0){const i=Math.floor((u-t0)*30+.01);if(i<0||i>7)return;ctx.save();ctx.globalAlpha=i===0?1:.6*Math.pow(.65,i);const h=i===0?95:60,y=YL.iss,g=ctx.createLinearGradient(0,y-h,0,y+h);g.addColorStop(0,'rgba(255,200,120,0)');g.addColorStop(.5,'rgba(255,240,210,1)');g.addColorStop(1,'rgba(255,200,120,0)');ctx.fillStyle=g;ctx.fillRect(0,y-h,W,2*h);ctx.restore();}
+</script></body></html>
