@@ -5,7 +5,7 @@
 <script src="common.js"></script>
 <script src="predict.js"></script>
 <script>
-const T=25.0, GOLD='#f4c76a', CYAN='#7fe3ff', RED='#ff7a5c';
+const T=17.0, GOLD='#f4c76a', CYAN='#7fe3ff', RED='#ff7a5c';
 
 const CX=540, CY=860, RR=330, YR=365*86400;
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], ML=[31,28,31,30,31,30,31,31,30,31,30,31];
@@ -13,8 +13,8 @@ let D=null, STARS=[], GAL=[];
 window.setData=d=>{D=d;const R=rng(13);for(let i=0;i<350;i++)STARS.push({x:R()*W,y:R()*H,r:R()*1.6+0.3,a:R()});
   for(let i=0;i<900;i++){const r=Math.pow(R(),0.7)*230,b=(i%2)*Math.PI;GAL.push({r,a:b+r*0.022+(R()-0.5)*0.9,s:R()*2+0.6,c:R()});}initGrain();window.ready=true;};
 // 구간: 바늘 위치(일)
-const KEY=[[4.8,0],[7.0,244.093],[8.0,244.093],[8.9,272.34],[9.8,272.34],[11.2,358.83],[12.1,358.83]];
-function day(u){if(u<=4.8)return 0;for(let i=1;i<KEY.length;i++)if(u<=KEY[i][0])return lerp(KEY[i-1][1],KEY[i][1],eio(ph(u,KEY[i-1][0],KEY[i][0])));return 358.83;}
+const KEY=[[2.6,0],[4.2,244.093],[5.2,244.093],[6.4,358.83],[7.4,358.83]];
+function day(u){if(u>16.5)return 0;if(u<2.5)return 365*ph(u,0,2.1);if(u<=2.6)return 0;for(let i=1;i<KEY.length;i++)if(u<=KEY[i][0])return lerp(KEY[i-1][1],KEY[i][1],eio(ph(u,KEY[i-1][0],KEY[i][0])));return 358.83;}
 const an=f=>-Math.PI/2+f*2*Math.PI;
 function dial(a,f,labels,ticks,big,col){if(a<=0)return;ctx.save();ctx.globalAlpha=a;
   for(let i=0;i<ticks;i++){const b=i%big===0,q=an(i/ticks),r1=RR+(b?26:12);ctx.strokeStyle=i/ticks<=f?col:'rgba(255,255,255,0.3)';ctx.lineWidth=b?5:2.5;ctx.beginPath();ctx.moveTo(CX+RR*Math.cos(q),CY+RR*Math.sin(q));ctx.lineTo(CX+r1*Math.cos(q),CY+r1*Math.sin(q));ctx.stroke();}
@@ -29,47 +29,44 @@ window.render=function(t){
   const u=((t%T)+T)%T; ctx.setTransform(1,0,0,1,0,0);
   ctx.fillStyle='#04040b';ctx.fillRect(0,0,W,H);
   for(const s of STARS){ctx.fillStyle=`rgba(220,230,255,${0.2+0.55*s.a})`;ctx.fillRect(s.x,s.y,s.r,s.r);}
-  const tw=ph(u,17.7,18.2)*(1-ph(u,24.5,24.8)), body=1-tw;
+  const tw=ph(u,11.3,11.7)*(1-ph(u,16.6,16.95)), body=1-tw;
   // 은하(장식)
   ctx.save();ctx.globalCompositeOperation='lighter';for(const p of GAL){const a=p.a+2*Math.PI*u/T;ctx.fillStyle=p.c<0.3?`rgba(255,200,140,${0.5*body})`:`rgba(150,190,255,${0.4*body})`;ctx.fillRect(CX+p.r*Math.cos(a),CY+p.r*Math.sin(a)*0.62,p.s,p.s);}
   const cg=ctx.createRadialGradient(CX,CY,0,CX,CY,110);cg.addColorStop(0,`rgba(255,230,180,${0.7*body})`);cg.addColorStop(1,'rgba(255,200,140,0)');ctx.fillStyle=cg;ctx.beginPath();ctx.arc(CX,CY,110,0,7);ctx.fill();ctx.restore();
   // 원판 3단
-  const yA=(u<12.3||u>24.5)?body*(1-ph(u,12.1,12.3)*(u<20?1:0)):0;
-  const isH=u<3||u>24.5;
-  dial(yA,isH?1:day(u)/365,MLAB,365,73,GOLD);
-  const dA=win(u,12.3,15.0,0.2,0.2), hf=1-D.human.left/86400, df=lerp(0,hf,eio(ph(u,12.5,13.6)));
+  const yA=(u<7.5||u>16.5)?body*(1-ph(u,7.3,7.5)*(u<12?1:0)):0;
+  dial(yA,day(u)/365,MLAB,365,73,GOLD);
+  const dA=win(u,7.5,9.4,0.2,0.2), hf=1-D.human.left/86400, df=lerp(0,hf,eio(ph(u,7.6,8.5)));
   dial(dA,df,[['0h',0],['6h',.25],['12h',.5],['18h',.75]],96,24,CYAN);
-  const mA=win(u,15.0,18.0,0.2,0.3), mf0=1-D.pyramid.left/60, mf=lerp(lerp(0,mf0,eio(ph(u,15.2,16.0))),1,ph(u,16.7,17.5));
+  const mA=win(u,9.4,11.5,0.2,0.2), mf0=1-D.pyramid.left/60, mf=lerp(lerp(0,mf0,eio(ph(u,9.5,10.0))),1,ph(u,10.6,11.1));
   dial(mA,mf,[['0s',0],['15s',.25],['30s',.5],['45s',.75]],60,15,RED);
   // 훅
-  const hk=Math.max(1-ph(u,2.7,3.0),ph(u,24.78,24.97));
-  text('Squeeze all of time',W/2,330,76,hk,{nodrift:true});text('into 1 year.',W/2,415,76,hk,{nodrift:true,color:GOLD});
-  caption('When do humans show up?',1340,hk,58);
-  predictBeat(u,3.0,4.7,['June','October','Dec 31']);
+  const hk=Math.max(1-ph(u,2.35,2.55),ph(u,16.8,17));
+  text('If all of time were 1 year,',W/2,310,68,hk,{nodrift:true});text('your life lasts 0.18 sec.',W/2,400,76,hk,{nodrift:true,color:GOLD});
+  caption('When do humans show up?\nJune ·  October ·  Dec 31',1340,win(u,1.2,3.9,0.2,0.2),54);
   // 본문
-  text(dateOf(day(u)),W/2,360,96,win(u,4.8,12.2,0.2,0.2),{nodrift:true});
-  caption('Jan 1: the Big Bang.',1340,win(u,4.8,6.0,0.2,0.2),56);
-  caption('Sep 2: the Sun is born.',1340,win(u,6.7,8.1,0.2,0.2),56,{color:GOLD});
-  caption('Sep 30: oldest firm signs of life.',1340,win(u,8.5,9.9,0.2,0.2),50);
-  caption('Dec 25: first dinosaurs.',1340,win(u,10.9,12.2,0.2,0.2),56);
+  text(dateOf(day(u)),W/2,360,96,win(u,2.6,7.4,0.2,0.2),{nodrift:true});
+  caption('Sep 2: the Sun is born.',1340,win(u,4.0,5.4,0.2,0.2),56,{color:GOLD});
+  caption('Dec 25: first dinosaurs.',1340,win(u,6.1,7.4,0.2,0.2),56);
   {const s=Math.floor(df*86400);text(`Dec 31, ${p2(Math.floor(s/3600))}:${p2(Math.floor(s/60)%60)}`,W/2,360,92,dA,{nodrift:true,color:CYAN});}
-  caption('Dec 31, 11:48 PM: humans.',1340,win(u,13.3,15.0,0.2,0.2),56,{color:CYAN});
+  caption('Dec 31, 11:48 PM: humans.',1340,win(u,8.1,9.4,0.2,0.2),56,{color:CYAN});
   text(mf>=1?'Midnight: now':`23:59:${p2(Math.floor(mf*60))}`,W/2,360,96,mA,{nodrift:true,color:RED});
-  caption('10 seconds left: the pyramids.',1340,win(u,15.7,16.7,0.15,0.15),54);
-  caption('Your whole life: 0.18 seconds.',1340,win(u,16.8,17.9,0.15,0.2),56,{color:GOLD});
+  caption('10 seconds left: the pyramids.',1340,win(u,9.7,10.6,0.15,0.15),54);
+  caption('Your whole life: 0.18 seconds.',1340,win(u,10.7,11.6,0.15,0.2),56,{color:GOLD});
   // 반전: 12/27~12/31 직선 달력(시간에 비례)
   if(tw>0){const X=d=>lerp(130,930,(d-360.5)/4.5), y=860;
-    text('Plot twist: T. rex lived',W/2,330,66,tw,{nodrift:true,color:GOLD});text('closer to you than to Stegosaurus.',W/2,410,48,tw,{nodrift:true});
+    const sh=ph(u,14.7,14.95),tt=tw*(1-sh),ss=tw*sh;text('Now ask a T. rex:',W/2,310,70,tt,{nodrift:true});text('you, or Stegosaurus?',W/2,400,78,tt,{nodrift:true,color:GOLD});
+    text('Send this to someone who',W/2,310,64,ss,{nodrift:true});text('loves dinosaurs.',W/2,400,84,ss,{nodrift:true,color:GOLD});
     ctx.save();ctx.globalAlpha=tw;ctx.strokeStyle='rgba(255,255,255,0.7)';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(X(360.5),y);ctx.lineTo(X(365),y);ctx.stroke();for(let d=361;d<=365;d++){ctx.beginPath();ctx.moveTo(X(d),y-12);ctx.lineTo(X(d),y+12);ctx.stroke();}ctx.restore();
     for(let d=361;d<365;d++)text(`Dec ${d-333}`,(X(d)+X(d+1))/2,y+38,24,tw*0.7,{weight:700,nodrift:true,blur:4});
-    const A=ph(u,18.5,18.8)*tw,B=ph(u,19.2,19.5)*tw,C=ph(u,19.9,20.2)*tw;
+    const A=ph(u,11.7,11.9)*tw,B=ph(u,12.0,12.2)*tw,C=ph(u,12.3,12.5)*tw;
     const dot=(d,c,a,s,yy,al='center',dx=0)=>{ctx.save();ctx.globalAlpha=a;ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=30;ctx.beginPath();ctx.arc(X(d),y,16,0,7);ctx.fill();ctx.restore();text(s,X(d)+dx,yy,36,a,{nodrift:true,color:c,align:al});};
     dot(D.stego.day,GOLD,A,'Stegosaurus',y-70,'center',40);dot(D.trex.day,RED,B,'T. rex',y-70);dot(365,CYAN,C,'You',y-70);
     const br=(a,b,c,al,s,yy)=>{ctx.save();ctx.globalAlpha=al;ctx.strokeStyle=c;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(X(a)+4,yy-24);ctx.lineTo(X(a)+4,yy);ctx.lineTo(X(b)-4,yy);ctx.lineTo(X(b)-4,yy-24);ctx.stroke();ctx.restore();text(s,(X(a)+X(b))/2,yy+34,32,al,{weight:800,nodrift:true,color:c});};
-    br(D.stego.day,D.trex.day,GOLD,B*ph(u,20.3,20.6),'~80 million yrs',y+110);br(D.trex.day,365,CYAN,C*ph(u,20.9,21.2),'66 million yrs',y+110);
-    caption('Two dinosaurs. Never met.',1340,tw*win(u,18.6,20.8,0.2,0.2),54);
-    caption("You're the closer neighbor.",1340,tw*ph(u,21.3,21.6),56,{color:CYAN});}
-  text('13.787 billion years = 365 days',W/2,1480,26,0.6*(1-hk)*(u>4.7?1:0),{weight:600,blur:4,nodrift:true});
+    br(D.stego.day,D.trex.day,GOLD,B*ph(u,12.6,12.8),'~80 million yrs',y+110);br(D.trex.day,365,CYAN,C*ph(u,13.0,13.2),'66 million yrs',y+110);
+    caption('Who lived closer in time?',1340,tw*win(u,11.8,13.1,0.2,0.2),54);
+    caption('T. rex lived closer to you.\nThe two never met.',1340,tw*ph(u,13.2,13.4),56,{color:CYAN});}
+  text('13.787 billion years = 365 days',W/2,1480,26,0.6*(1-hk),{weight:600,blur:4,nodrift:true});
 
   finishFrame(u);
 };

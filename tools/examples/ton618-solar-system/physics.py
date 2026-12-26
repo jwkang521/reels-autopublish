@@ -23,3 +23,7 @@ json.dump(dict(Rs_au=Rs_au,nep=NEP,ratio=Rs_au/NEP,light_days=light_days,voyager
 G=6.67430e-11; Msun=1.98847e30; Mkg=M*Msun
 rho=Mkg/(4/3*math.pi*Rs**3); rho2=3*C**6/(32*math.pi*G**3*Mkg**2); assert abs(rho-rho2)/rho<1e-3
 d=json.load(open('data.json')); d['rho']=rho; json.dump(d,open('data.json','w'),indent=1); print('density',rho,'kg/m3; air/rho',1.204/rho)
+# v3 저장용 표: 평균 밀도 = 3c⁶/(32πG³M²)
+dens=lambda m: 3*C**6/(32*math.pi*G**3*(m*Msun)**2)
+assert dens(1)>2.3e17 and abs(dens(1.36e8)/1000-1)<0.02 and dens(M)<1.204/100   # 원자핵 약 2.3e17, 물 1000, 공기 1.204 kg/m³
+print('density table',dens(1),dens(1.36e8),dens(M))

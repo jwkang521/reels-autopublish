@@ -1,10 +1,7 @@
 import sys, os
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../production'))
 from audio_lib import Mix
-T=25.0; m=Mix(T); m.drone(base=41.0)
-m.add_fast(m.tone(262,1.2,2.4),0.15,gain=0.25)
-for t in (3.15,3.6,4.05): m.add_fast(m.noise_hit(0.06,0.015),t,gain=0.4)
-for i in range(3): m.add_fast(m.noise_hit(0.08,0.02),4.6+i*0.73,gain=0.5); m.add_fast(m.tone(659,0.5,1.2),4.65+i*0.73,gain=0.2)
-for t,f in [(7.5,784),(8.7,740),(9.4,698),(10.8,659),(12.3,587),(13.0,523),(13.6,494),(15.0,392),(18.6,262),(18.7,330),(21.0,392),(21.6,587),(21.8,784)]:
-    m.add_fast(m.tone(f,0.9,2.0),t,gain=0.27)
+T=17.0; m=Mix(T); m.drone(base=44.0)
+for t,f in [(0.02,262),(1.4,294),(3.2,330),(4.6,370),(6.1,440),(7.2,494),(7.8,554),(8.5,659),(9.6,740),(11.0,988),(12.3,294),(13.4,784),(13.6,988),(15.0,523),(15.7,330)]:
+    m.add_fast(m.tone(f,0.9,2.0),t,gain=0.28)
 m.write('audio.wav')
