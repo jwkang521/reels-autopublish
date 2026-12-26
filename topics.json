@@ -274,6 +274,107 @@
      "published": "2026-03-23"
     }
    ]
+  },
+  {
+   "slug": "ocean-depth",
+   "topic": "가장 깊은 바다(실제 비율) + 농구공 크기 지구",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=MvzE0y4rpsk",
+     "views": 4288626,
+     "published": "2026-07-23"
+    },
+    {
+     "url": "https://www.youtube.com/watch?v=7zkt-FdPC2Y",
+     "views": 3422817,
+     "published": "2026-07-23"
+    },
+    {
+     "url": "https://www.youtube.com/watch?v=Ttl2yDLtot4",
+     "views": 2374376,
+     "published": "2026-06-23"
+    }
+   ]
+  },
+  {
+   "slug": "earth-spin",
+   "topic": "지구가 얼마나 빨리 돌면 적도에서 몸이 뜰까(84분)",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=cqlHrns32sg",
+     "views": 2112782,
+     "published": "2026-09-22"
+    }
+   ]
+  },
+  {
+   "slug": "cosmic-calendar",
+   "topic": "우주 138억 년을 1년으로(우주 달력) + 티라노사우루스 반전",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=QTQVZuBV9oA",
+     "views": 1967798,
+     "published": "2026-05-22"
+    }
+   ]
+  },
+  {
+   "slug": "sand-light-year",
+   "topic": "지구를 모래알(1 mm)로 줄이면 1광년은 742 km",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=nEFUq1ZyEMo",
+     "views": 3644298,
+     "published": "2026-09-21"
+    },
+    {
+     "url": "https://www.youtube.com/watch?v=cEkozf-zCkY",
+     "views": 3092668,
+     "published": "2026-09-21"
+    }
+   ]
+  },
+  {
+   "slug": "rice-chessboard",
+   "topic": "체스판 쌀알 두 배(2^64−1알)",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=ktRpU1cvv78",
+     "views": 1068230,
+     "published": "2026-12-09",
+     "title": "Rice Doubles on Every Chessboard Square. This Is Square 64"
+    }
+   ]
+  },
+  {
+   "slug": "googolplex",
+   "topic": "구골플렉스 쓰기 + 그레이엄 수 끝자리",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=Lq52irnwDNQ",
+     "views": 2159514,
+     "published": "2026-01-23",
+     "title": "(Finite) Numbers So Large They'd Destroy You"
+    }
+   ]
+  },
+  {
+   "slug": "sorting-race",
+   "topic": "정렬 알고리즘 경주(버블·삽입·병합) + 무작위 섞기 정렬",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=ixXOUeBOPJw",
+     "views": 2779137,
+     "published": "2026-08-24",
+     "title": "The sorting algorithm that shouldn’t."
+    },
+    {
+     "url": "https://www.youtube.com/watch?v=e7pqps3MY40",
+     "views": 1116070,
+     "published": "2026-05-24",
+     "title": "Sorting Algorithms be like..."
+    }
+   ]
   }
  ],
  "reserve": [
