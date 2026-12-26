@@ -250,7 +250,7 @@ FIRST_BATCH_DATE = "2026-12-19"  # 첫 10편 묶음 제작 시작일(사용자 �
 BATCH_START_STOCK = 10           # 그 뒤 회차: 인스타 미게시 ≤10편(약 5일분)이면 다음 묶음 시작 → 소진 전 완료
 
 def ig_queue(root="queue"):
-    """인스타 대기열: approved, youtube.publishAt 있음, 아직 인스타 미게시 → publishAt 순."""
+    """인스타 대기열: approved, youtube.publishAt 있음, 아직 인스타 미게시 → instagram.queueAt(없으면 publishAt) 순."""
     # instagram.pinAt(UTC ISO): 그 시각(예약 실행이 15분 일찍 도는 것 감안해 30분 전)부터만 게시 가능, 가능해지면 맨 앞.
     # 크리스마스 편처럼 특정 날짜·시간에 올려야 하는 영상용(2026-12-16 사용자 결정).
     import datetime as dt
@@ -263,7 +263,8 @@ def ig_queue(root="queue"):
             at = dt.datetime.fromisoformat(pin.replace("Z", "+00:00"))
             if now < at - dt.timedelta(minutes=30): continue
             rows.append(("0" + pin, str(m.parent))); continue
-        rows.append(("1" + pa, str(m.parent)))
+        # instagram.queueAt(UTC ISO, 선택): 유튜브 예약일과 다른 순서로 올릴 때 쓰는 순서값(이 시각에 고정되는 것은 아님, 2026-12-27 사용자 요청)
+        rows.append(("1" + ((j.get("instagram") or {}).get("queueAt") or pa), str(m.parent)))
     return [d for _, d in sorted(rows)]
 
 def ig_next(item="", slot_guard=False):

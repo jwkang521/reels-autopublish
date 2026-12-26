@@ -24,7 +24,8 @@
   "share_to_feed": true,
   "cover_offset_ms": 0,
   "video_url": null,
-  "first_comment": "Did you guess Dec 31? Tell me your first answer 🕛 처음에 언제라고 예상했어요?"
+  "first_comment": "Did you guess Dec 31? Tell me your first answer 🕛 처음에 언제라고 예상했어요?",
+  "queueAt": "2026-12-30T12:00:00Z"
  },
  "research": {
   "evidence": [

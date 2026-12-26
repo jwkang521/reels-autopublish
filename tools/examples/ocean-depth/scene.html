@@ -5,19 +5,19 @@
 <script src="common.js"></script>
 <script src="predict.js"></script>
 <script>
-const T=25.0, GOLD='#f4c76a', CYAN='#7fe3ff', RED='#ff7a5c';
+const T=17.0, GOLD='#f4c76a', CYAN='#7fe3ff', RED='#ff7a5c';
 
 const S=0.5, CY=860;                       // px per m, 잠수정 화면 위치
 // 잠수 구간: [시각, 깊이] 사이를 부드럽게 이동하고 이정표에서 멈춘다
-const KEY=[[4.8,0],[6.0,200],[6.7,200],[7.5,332],[8.4,332],[10.3,3800],[11.4,3800],[13.3,8849],[14.6,8849],[15.8,10935],[25,10935]];
+const KEY=[[0,0],[2.2,0],[3.2,332],[5.6,3800],[6.1,3800],[7.9,8849],[8.5,8849],[9.4,10935],[17,10935]];
 let D=null, SNOW=[], BED=[], PEAK=[];
 window.setData=d=>{D=d;const R=rng(9);
   for(let i=0;i<260;i++)SNOW.push({x:R()*W,y:R()*H,r:R()*2+0.6,a:R(),z:0.4+0.6*R()});
   let b=0;for(let i=0;i<=60;i++){b=b*0.7+(R()-0.5)*26;BED.push(b);}
   let p=0;for(let i=0;i<=80;i++){p=p*0.75+(R()-0.5)*60;PEAK.push(p);}
   initGrain();window.ready=true;};
-function depth(u){if(u<=KEY[0][0]||u>18.2)return 0;  // 농구공이 화면을 덮은 뒤 수면으로 되돌려 루프
-  for(let i=1;i<KEY.length;i++)if(u<=KEY[i][0]){const [a,x]=KEY[i-1],[b,y]=KEY[i];return lerp(x,y,eio(ph(u,a,b)));}return D.max;}
+function depth(u){if(u>11.2)return 0;  // 농구공이 화면을 덮은 뒤 수면으로 되돌림
+  for(let i=1;i<KEY.length;i++)if(u<=KEY[i][0]){const [a,x]=KEY[i-1],[b,y]=KEY[i];{const q=ph(u,a,b);return lerp(x,y,i<=1?q:q*q*(3-2*q));};}return D.max;}
 function sub(x,y,lamp){
   ctx.save();ctx.translate(x,y);
   if(lamp>0){ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(0,40,10,0,40,430);g.addColorStop(0,`rgba(255,240,190,${0.5*lamp})`);g.addColorStop(1,'rgba(255,240,190,0)');
@@ -29,48 +29,69 @@ function sub(x,y,lamp){
 function marker(y,label,col,a){if(a<=0||y<-50||y>H+50)return;ctx.save();ctx.globalAlpha=a*0.8;ctx.strokeStyle=col;ctx.lineWidth=3;ctx.setLineDash([14,12]);ctx.beginPath();ctx.moveTo(250,y);ctx.lineTo(930,y);ctx.stroke();ctx.restore();}
 window.render=function(t){
   const u=((t%T)+T)%T; ctx.setTransform(1,0,0,1,0,0);
-  const d=depth(u), Y=z=>CY+(z-d)*S, tw=ph(u,17.6,18.1);
+  const d=depth(u), Y=z=>CY+(z-d)*S, tw=ph(u,10.6,11.0)*(1-ph(u,16.7,17));
   // 물빛: 깊어질수록 어두워짐(연출). 1000 m 아래는 햇빛 없음
   {const wg=ctx.createLinearGradient(0,0,0,H);for(let i=0;i<=48;i++){const k=Math.exp(-Math.max(0,d+(i*H/48-CY)/S)/260);wg.addColorStop(i/48,`rgb(${Math.round(3+20*k)},${Math.round(7+120*k)},${Math.round(16+165*k)})`);}ctx.fillStyle=wg;ctx.fillRect(0,0,W,H);}
   const ys=Y(0); if(ys>-20){const g=ctx.createLinearGradient(0,0,0,ys);g.addColorStop(0,'#16324f');g.addColorStop(1,'#e9b27a');ctx.fillStyle=g;ctx.fillRect(0,0,W,Math.max(0,ys));
     ctx.fillStyle='rgba(255,255,255,0.55)';for(let x=0;x<W;x+=6)ctx.fillRect(x,ys-3+6*Math.sin(x*0.02+2*Math.PI*u*0.4),6,5);}
   for(const s of SNOW){const y=(((s.y-d*S*s.z-u*14)%H)+H)%H;if(y<ys+10)continue;ctx.fillStyle=`rgba(200,230,255,${0.12+0.35*s.a})`;ctx.beginPath();ctx.arc(s.x,y,s.r,0,7);ctx.fill();}
   // 뒤집은 에베레스트(해수면에 바닥, 꼭대기 8,849 m, 실제 비율 높이)
-  const pa=ph(u,11.7,12.6)*(1-tw); if(pa>0&&Y(D.everest)>-200){ctx.save();ctx.globalAlpha=pa*0.85;ctx.fillStyle='#24344a';ctx.strokeStyle='#8fb4d8';ctx.lineWidth=3;ctx.beginPath();
+  const pa=ph(u,6.4,7.2)*(1-tw); if(pa>0&&Y(D.everest)>-200){ctx.save();ctx.globalAlpha=pa*0.85;ctx.fillStyle='#24344a';ctx.strokeStyle='#8fb4d8';ctx.lineWidth=3;ctx.beginPath();
     const yt=Y(D.everest);ctx.moveTo(760,yt);for(let i=1;i<=40;i++)ctx.lineTo(760+i*24+PEAK[i]*0.5,yt-i*30+PEAK[80-i]*0.4);ctx.lineTo(1800,-400);ctx.lineTo(-400,-400);for(let i=40;i>=1;i--)ctx.lineTo(760-i*24+PEAK[40+i]*0.5,yt-i*30+PEAK[i]*0.4);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}
   // 해저
   const yb=Y(D.max)+48; if(yb<H+60){ctx.fillStyle='#2c2622';ctx.beginPath();ctx.moveTo(0,yb+BED[0]);for(let i=1;i<=60;i++)ctx.lineTo(i*18,yb+BED[i]*clamp(Math.abs(i*18-540)/160));ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();}
   // 눈금자
   const z0=Math.max(0,Math.floor((d-CY/S)/100)*100), z1=Math.min(D.max,d+(H-CY)/S);
-  for(let z=Math.max(100,z0);z<=z1;z+=100){const big=z%1000===0,y=Y(z);ctx.fillStyle=`rgba(255,255,255,${big?0.8:0.35})`;ctx.fillRect(110,y-1.5,big?56:26,3);if(big&&!(y>320&&y<480)&&!(y>1240&&y<1420))text(fmt(z)+' m',180,y,26,0.75,{align:'left',weight:700,nodrift:true,blur:4});}
-  const on=u>=4.8;
+  for(let z=Math.max(100,z0);z<=z1;z+=100){const big=z%1000===0,y=Y(z);if(y>240&&y<490)continue;ctx.fillStyle=`rgba(255,255,255,${big?0.8:0.35})`;ctx.fillRect(110,y-1.5,big?56:26,3);if(big&&!(y>320&&y<480)&&!(y>1240&&y<1420))text(fmt(z)+' m',180,y,26,0.75,{align:'left',weight:700,nodrift:true,blur:4});}
+  const on=u<16.6;
   marker(Y(D.light),'',CYAN,on?1-tw:0);marker(Y(D.scuba),'',GOLD,on?1-tw:0);
   // 타이타닉 길이 269 m → 실제 비율
   const yt=Y(D.titanic);if(yt>-100&&yt<H+100&&on){ctx.save();ctx.globalAlpha=1-tw;ctx.fillStyle='#5b6672';const L=269*S,x0=720;ctx.beginPath();ctx.moveTo(x0,yt-16);ctx.lineTo(x0+L,yt-16);ctx.lineTo(x0+L-10,yt);ctx.lineTo(x0+8,yt);ctx.fill();ctx.fillRect(x0+22,yt-26,86,10);for(let i=0;i<4;i++)ctx.fillRect(x0+32+i*19,yt-42,8,17);ctx.restore();}
-  sub(540,(u<4.8||u>18.2)?CY-14+5*Math.sin(2*Math.PI*u*0.4):CY,ph(d,250,900)*(1-ph(d,10300,10850)));
-  // 훅
-  const hk=Math.max(1-ph(u,2.7,3.0),ph(u,24.5,25));
-  text('How deep is the ocean',W/2,340,72,hk*(1-tw*(1-ph(u,24.5,25))),{nodrift:true});text('at its deepest?',W/2,425,72,hk,{nodrift:true});
-  caption('Most people guess too shallow.',1330,hk,54,{color:GOLD});
-  predictBeat(u,3.0,4.7,['2 km','5 km','11 km']);
-  // 본문
-  if(on){const a=ph(u,4.8,5.1)*(1-ph(u,17.4,17.7));text(fmt(Math.round(d))+' m',W/2,400,110,a,{nodrift:true});}
-  caption('200 m: too dark for plants to grow.',1330,win(u,5.7,6.9,0.2,0.2),50);
-  caption('332 m: deepest scuba dive ever.',1330,win(u,7.2,8.6,0.2,0.2),52);
-  caption('3,800 m: the Titanic.',1330,win(u,9.8,11.5,0.2,0.2),56);
-  caption('8,849 m: Mount Everest,\nflipped upside down.',1330,win(u,12.4,14.6,0.2,0.2),54);
-  caption('10,935 m. The bottom.\nEverest fits with 2 km to spare.',1330,win(u,15.3,17.5,0.25,0.2),52,{color:GOLD});
+  sub(540,CY-14*(1-ph(d,0,60)),ph(d,250,900)*(1-ph(d,10300,10850)));
+  // 제목은 처음부터 끝까지, 깊이 숫자는 0초부터 계속 움직인다(멈춘 질문 화면 없음)
+  const ha=ph(u,2.4,2.7)*(1-ph(u,10.3,10.6));
+  text('How far down is the bottom?',W/2,330,66,ha,{nodrift:true});
+  text(fmt(Math.round(d))+' m',W/2,450,120,ha,{nodrift:true,color:GOLD});
+  caption('Guess:  9 km ·  11 km ·  15 km',1330,win(u,2.5,5.0,0.2,0.2),54);
+  caption('3,800 m: the Titanic',1330,win(u,5.3,6.6,0.15,0.15),56);
+  caption('8,849 m: Everest, upside down',1330,win(u,7.2,8.7,0.15,0.15),54);
+  caption('10,935 m. The bottom.',1330,win(u,9.1,10.6,0.15,0.2),58,{color:GOLD});
   // 반전: 농구공 지구
-  if(tw>0){const ta=Math.min(tw,1-ph(u,24.3,24.6));ctx.save();ctx.globalAlpha=ta;ctx.fillStyle='#05070d';ctx.fillRect(0,0,W,H);
+  if(tw>0){const ta=tw, sh=ph(u,13.7,14.0);ctx.save();ctx.globalAlpha=ta;ctx.fillStyle='#05070d';ctx.fillRect(0,0,W,H);
     const r=300,cy=880,g=ctx.createRadialGradient(430,760,30,540,cy,r);g.addColorStop(0,'#e88a45');g.addColorStop(1,'#8f3f14');ctx.fillStyle=g;ctx.beginPath();ctx.arc(540,cy,r,0,7);ctx.fill();
     ctx.strokeStyle='#2a130a';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(540-r,cy);ctx.lineTo(540+r,cy);ctx.moveTo(540,cy-r);ctx.lineTo(540,cy+r);ctx.stroke();
     ctx.save();ctx.beginPath();ctx.arc(540,cy,r,0,7);ctx.clip();for(const q of[-1,1]){ctx.beginPath();ctx.arc(540+q*395,cy,275,0,7);ctx.stroke();}ctx.restore();
-    const wa=ph(u,20.3,20.9);ctx.strokeStyle=CYAN;ctx.globalAlpha=ta*wa;ctx.lineWidth=1;ctx.beginPath();ctx.arc(540,cy,r+0.5,0,7);ctx.stroke();ctx.restore();
-    text('Plot twist: shrink Earth',W/2,340,68,ta,{nodrift:true,color:GOLD});text('to a basketball.',W/2,420,68,ta,{nodrift:true});
-    caption('Now how deep is the ocean?',1330,ta*win(u,18.2,20.3,0.2,0.2),54);
-    caption(`${D.avg_mm.toFixed(2)} mm on average.\nThinner than a sheet of paper.`,1330,ta*ph(u,20.4,20.7),56,{color:CYAN});
-    text(`deepest point: ${D.max_mm.toFixed(1)} mm · paper: 0.1 mm · ball: 24 cm`,W/2,1465,28,ta*ph(u,21.4,21.7)*0.85,{weight:700,nodrift:true,blur:6});}
+    const wa=ph(u,11.7,12.1);ctx.strokeStyle=CYAN;ctx.globalAlpha=ta*wa;ctx.lineWidth=1;ctx.beginPath();ctx.arc(540,cy,r+0.5,0,7);ctx.stroke();ctx.restore();
+    text('Now shrink Earth',W/2,330,74,ta*(1-sh),{nodrift:true});text('to a basketball.',W/2,415,74,ta*(1-sh),{nodrift:true});
+    text('Send this to someone who',W/2,330,66,ta*sh,{nodrift:true});text('thinks the ocean is deep.',W/2,415,66,ta*sh,{nodrift:true,color:GOLD});
+    caption('On average, the ocean is\nthinner than a sheet of paper.',1330,ta*ph(u,11.9,12.1),58,{color:CYAN});
+    text(`average depth: ${D.avg_mm.toFixed(2)} mm · paper: 0.1 mm · ball: 24 cm`,W/2,1465,28,ta*ph(u,12.4,12.6)*0.85,{weight:700,nodrift:true,blur:6});}
 
+  // 첫 장면(0~2.4초): 바다 단면에 에베레스트를 떨어뜨린다. 높이 비율은 실제(0.11 px/m), 산의 폭은 연출
+  const ia=Math.max(1-ph(u,2.3,2.6),ph(u,16.7,17));
+  if(ia>0){const iu=u>10?0:u,s=0.11,y0=600,bot=y0+D.max*s,h=D.everest*s,q=ph(iu,0,1.35),by=lerp(y0+330,bot,q*q);
+    ctx.save();ctx.globalAlpha=ia;
+    let g=ctx.createLinearGradient(0,0,0,y0);g.addColorStop(0,'#16324f');g.addColorStop(1,'#e9b27a');ctx.fillStyle=g;ctx.fillRect(0,0,W,y0);
+    g=ctx.createLinearGradient(0,y0,0,bot);g.addColorStop(0,'#1c86b5');g.addColorStop(0.25,'#0d4468');g.addColorStop(1,'#061524');ctx.fillStyle=g;ctx.fillRect(0,y0,W,H-y0);
+    // 산: 위로 뾰족, 가장자리 울퉁불퉁
+    const top=by-h,prof=(i,k)=>PEAK[i+k]*0.28*Math.sin(Math.PI*i/40);
+    const mt=()=>{ctx.beginPath();ctx.moveTo(540,top);for(let i=1;i<=40;i++)ctx.lineTo(540+i*9.5+prof(i,0),top+h*i/40);for(let i=40;i>=1;i--)ctx.lineTo(540-i*9.5+prof(i,40),top+h*i/40);ctx.closePath();};
+    g=ctx.createLinearGradient(0,top,0,by);g.addColorStop(0,'#f4f8ff');g.addColorStop(0.22,'#b9c9dc');g.addColorStop(0.34,'#5d6f86');g.addColorStop(1,'#2b3747');mt();ctx.fillStyle=g;ctx.fill();
+    // 오른쪽 그늘
+    ctx.save();mt();ctx.clip();ctx.fillStyle='rgba(8,18,34,0.33)';ctx.beginPath();ctx.moveTo(540,top);for(let i=1;i<=20;i++)ctx.lineTo(540+PEAK[i]*0.9,top+h*i/20);ctx.lineTo(1000,by);ctx.lineTo(1000,top);ctx.fill();ctx.restore();
+    // 물에 잠긴 부분은 물빛
+    ctx.fillStyle='rgba(12,86,130,0.42)';ctx.fillRect(0,y0,W,H-y0);
+    ctx.fillStyle='#2c2622';ctx.beginPath();ctx.moveTo(0,bot+BED[0]*0.4);for(let i=1;i<=60;i++)ctx.lineTo(i*18,bot+BED[i]*0.4);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+    // 수면과 물보라
+    const sp=ph(iu,0,0.15)*(1-ph(iu,0.9,1.5));ctx.fillStyle='rgba(255,255,255,0.7)';for(let x=0;x<W;x+=6)ctx.fillRect(x,y0-3+(6+16*sp)*Math.sin(x*0.02+iu*7),6,5);
+    const R=rng(5);for(let i=0;i<90;i++){const a=R(),b=R(),c=R(),tt=Math.max(0,iu-0.7*c),dir=a<0.5?-1:1;if(tt>1.2)continue;const x=540+dir*(120+160*b+tt*260*(a<0.5?a*2:a*2-1)),y=y0-tt*(420+380*b)+620*tt*tt;if(y<y0){ctx.globalAlpha=ia*0.8*(1-tt/1.2);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,3+6*c,0,7);ctx.fill();}}
+    ctx.globalAlpha=ia;
+    const la=ph(iu,1.45,1.65);if(la>0){ctx.globalAlpha=ia*la;ctx.strokeStyle=GOLD;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(800,y0+6);ctx.lineTo(800,bot-h);ctx.moveTo(775,y0+6);ctx.lineTo(825,y0+6);ctx.moveTo(775,bot-h);ctx.lineTo(825,bot-h);ctx.stroke();}
+    ctx.restore();
+    if(la>0)text('2 km of water',800,bot-h+50,42,ia*la,{color:GOLD,nodrift:true});
+    text('The ocean can swallow',W/2,330,74,ia,{nodrift:true});text('Mount Everest.',W/2,430,96,ia,{nodrift:true,color:GOLD});}
+
+  if(u>13.7){const ra=ph(u,13.9,14.2)*(1-ph(u,16.6,16.9));[['Titanic','3.8 km'],['Everest','8.8 km'],['Bottom','10.9 km']].forEach((r,i)=>{text(r[0],W/2+(i-1)*250,1560,34,ra*0.8,{weight:700,nodrift:true});text(r[1],W/2+(i-1)*250,1612,46,ra,{color:GOLD,nodrift:true});});}
   finishFrame(u);
 };
 </script></body></html>
