@@ -1,0 +1,43 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "Count the clacks. The answer makes no sense.",
+  "description": "Two blocks, one wall, perfect bounces, no friction. 1 kg vs 1 kg: 3 clacks. 100 kg: 31. 10,000 kg: 314. Those are the digits of pi (Galperin, 2003). The reason: energy conservation puts the two speeds on a circle, and every clack is one jump around it. So what does 1,000,000 kg give? Playback speed varies; the last clacks happen extremely fast.\n\n블록이 부딪힌 횟수를 세었더니 3, 31, 314. 원은 보이지 않는데 원주율이 나와요.",
+  "tags": [
+   "pi",
+   "physics",
+   "collisions",
+   "math",
+   "blocks"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-24T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Just count the clacks. 3. 31. 314… 🧱\nWait. Where’s the circle?\n\n블록이 부딪힌 횟수를 세었더니 3, 31, 314. 원은 보이지 않는데 원주율이 나와요.\n\nSend this to a friend who'd get it wrong 👀\n\n#pi #math #physics #satisfying #mindblown",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null,
+  "first_comment": "Your guess for 1,000,000 kg? 🧱 100만 kg이면 몇 번 부딪힐까요?",
+  "queueAt": "2027-01-03T23:00:00Z"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=dbQDmCkGleY",
+    "views": 1639702,
+    "published": "2026-10-27",
+    "title": "1 kg vs a GOOGOLPLEX kg: How Many Clacks?"
+   }
+  ],
+  "search_query": "colliding blocks pi",
+  "checked": "2026-12-26"
+ },
+ "note": "2026-12-26 자동 제작(새 구성 17초). 2027-01-24 유튜브 예약. 댓글: 다음 숫자 맞히기"
+}

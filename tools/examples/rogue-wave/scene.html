@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<!-- 괴물 파도: 100개 파동의 합(data.json)을 실제 비율 원근으로 그린다. 옆모습 그래프만 높이 과장. render(t) 결정적. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script><script src="predict.js"></script><script src="kit.js"></script>
+<script>
+const T=17,GOLD='#f4c76a',CYAN='#7fe3ff',RED='#ff7a5c';
+let D;const F=1750,HZ=930;
+window.setData=d=>{D=d;const n=d.k.length;D.kx=d.k.map((k,i)=>k*Math.cos(d.d[i]));D.ky=d.k.map((k,i)=>k*Math.sin(d.d[i]));initGrain();window.ready=true;};
+function h(x,y,t){let s=0;for(let i=0;i<D.k.length;i++)s+=Math.cos(D.kx[i]*x+D.ky[i]*y-D.w[i]*t);return s*D.a;}
+const CX=120;let camZ=0;
+// 카메라는 파도 앞 120 m, 그 자리 수면 위 5 m(바다와 함께 오르내림)
+function sea(t){ camZ=h(CX,0,t)+5; const g=ctx.createLinearGradient(0,0,0,HZ+80);g.addColorStop(0,'#070b18');g.addColorStop(.75,'#1c3048');g.addColorStop(1,'#7f8f98');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const mg=ctx.createRadialGradient(760,560,10,760,560,420);mg.addColorStop(0,'rgba(255,240,205,.55)');mg.addColorStop(.12,'rgba(255,225,170,.2)');mg.addColorStop(1,'rgba(255,220,170,0)');ctx.fillStyle=mg;ctx.fillRect(0,0,W,HZ+300);
+  ctx.fillStyle='#061a2c';ctx.fillRect(0,HZ+60,W,H);
+  // 바다에 고정된 7 m 격자. 점은 위아래로만 움직인다
+  const Q=7,NX=Math.floor((CX-4)/Q),FAR=-560;let prev=null,boat=false;
+  for(let x=FAR;x<=NX*Q;x+=Q){const d=CX-x,hw=560/F*d,n=Math.min(26,Math.ceil(hw/Q)+1),st=Math.ceil((hw/Q+1)/n),row=[];
+    for(let c=-n;c<=n;c++){const y=c*Q*st,z=h(x,y,t);row.push([W/2+y/d*F,HZ-(z-camZ)/d*F,z,y]);}
+    if(prev&&prev.st===st){const off=prev.n-n;for(let c=0;c<row.length-1;c++){const p=prev.row[c+off],q=prev.row[c+off+1],e=row[c+1],f=row[c];if(!p||!q)continue;
+        const sl=(p[2]-f[2])/Q,sy=(q[2]-p[2])/(Q*st),z=(p[2]+e[2])/2,fog=clamp(d/600)**1.3,up=clamp((z-1)/13),L=clamp(.38+sl*.9+sy*.5);
+        const R=lerp(lerp(3,20,L)+up*40,78,fog),G=lerp(lerp(16,66,L)+up*110,98,fog),B=lerp(lerp(34,104,L)+up*112,116,fog);
+        ctx.fillStyle=ctx.strokeStyle=`rgb(${R|0},${G|0},${B|0})`;ctx.lineWidth=1.5;const path=()=>{ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.lineTo(e[0],e[1]);ctx.lineTo(f[0],f[1]);ctx.closePath();};path();ctx.fill();ctx.stroke();
+        const fo=clamp((z-8)/7);ctx.strokeStyle=`rgba(${lerp(120,255,fo)|0},${lerp(215,250,fo)|0},255,${(1-fog)*(.16+.3*up)+fo*.35})`;ctx.lineWidth=clamp(260/d,1,4)+fo*2;path();ctx.stroke();}}
+    if(!boat&&x>=0){boat=true;drawBoat(t);}
+    prev={row,n,st};}
+}
+function drawBoat(t){ // 길이 20 m, 높이 9 m 어선. x=0 지점에서 파도를 탄다
+  const x=0,y=-9,d=CX-x,z=h(x,y,t),s=F/d,X=W/2+y*s,Y=HZ-(z-camZ)*s,a=Math.atan((h(x,y+8,t)-h(x,y-8,t))/16);
+  ctx.save();ctx.translate(X,Y);ctx.rotate(-a);ctx.scale(s,s);ctx.fillStyle='#0a0d14';ctx.beginPath();ctx.moveTo(-10,-3);ctx.lineTo(10,-3.6);ctx.lineTo(8,.9);ctx.lineTo(-8.6,.9);ctx.fill();ctx.fillRect(-6,-6.2,5.2,3.4);ctx.fillRect(1.5,-9,.45,6);ctx.fillStyle='#8a2f28';ctx.fillRect(-9,-.4,17.4,.8);
+  ctx.fillStyle='#ffd98a';ctx.shadowColor='#ffb648';ctx.shadowBlur=30;for(const q of[-5.3,-3.7,-2.1])ctx.fillRect(q,-5.5,1,1);ctx.beginPath();ctx.arc(1.7,-9,.4,0,7);ctx.fill();ctx.restore(); }
+// 옆모습: 파동 100개 줄 + 합
+function side(u,al){ if(al<=0)return;ctx.save();ctx.globalAlpha=al;const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a1230');g.addColorStop(1,'#03050d');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.restore();
+  const t=lerp(-16,0,eio(ph(u,8.6,11.2)))+Math.max(0,u-11.4)*.5,sp=eio(ph(u,7.7,8.9)),S=1.5,al2=eout(ph(u,10.6,11.3));
+  const base=1210,VS=13; // 세로 13 px/m, 가로 1.5 px/m
+  for(let i=0;i<100;i++){const y0=lerp(base,470+i*4.9,sp);ctx.save();ctx.globalAlpha=al*lerp(0,.62,sp);ctx.strokeStyle=`hsl(${195+i*.35},80%,${55+(i%4)*5}%)`;ctx.lineWidth=1.6;ctx.beginPath();
+    for(let X=0;X<=1080;X+=12){const x=(X-540)/S,z=D.a*Math.cos(D.k[i]*x-D.w[i]*t);ctx[X?'lineTo':'moveTo'](X,y0-z*VS*3);}ctx.stroke();ctx.restore();
+    if(sp>.9){ctx.fillStyle=`rgba(255,214,130,${al*al2})`;ctx.beginPath();ctx.arc(540+D.w[i]/D.k[i]*t*S,y0-D.a*VS*3,4,0,7);ctx.fill();}}
+  const hh=x=>{let s=0;for(let i=0;i<100;i++)s+=Math.cos(D.k[i]*x-D.w[i]*t);return s*D.a;};
+  const gl=ctx.createLinearGradient(0,980,0,1920);gl.addColorStop(0,GOLD);gl.addColorStop(.45,'rgba(20,70,120,.6)');gl.addColorStop(1,'rgba(4,12,30,.6)');
+  ctx.save();ctx.globalAlpha=al;ctx.beginPath();ctx.moveTo(0,H);for(let X=0;X<=1080;X+=6)ctx.lineTo(X,base-hh((X-540)/S)*VS);ctx.lineTo(1080,H);ctx.closePath();ctx.fillStyle=gl;ctx.globalAlpha=al*.5;ctx.fill();ctx.globalAlpha=al;ctx.strokeStyle=GOLD;ctx.lineWidth=6;ctx.shadowColor='#ff9a3c';ctx.shadowBlur=24;ctx.beginPath();for(let X=0;X<=1080;X+=6)ctx[X?'lineTo':'moveTo'](X,base-hh((X-540)/S)*VS);ctx.stroke();ctx.restore();
+  if(al2>0){ctx.save();ctx.globalAlpha=al*al2*.8;ctx.strokeStyle='#fff';ctx.setLineDash([10,12]);ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(540,455);ctx.lineTo(540,1000);ctx.stroke();ctx.restore();}
+}
+// v1 17초: 벽 같은 파도(비주얼훅) → 정체 추적(해결된 듯) → 큰 파도는 없었다(반전) → 다시 잔잔(미러링)
+window.render=t=>{const u=((t%T)+T)%T;ctx.setTransform(1,0,0,1,0,0);
+  const s=win(u,7.5,13.3,.25,.3),lp=ph(u,16.7,17);
+  if(s<1){const st=u<2.8?lerp(-15,-.6,1-Math.pow(1-u/2.8,1.5)):u<7.8?-.6+(u-2.8)*.32:u<13?0:lerp(5,24,eout((u-13)/4));
+    sea(st);}
+  side(u,s);
+  const a=Math.max(1-ph(u,4.7,4.9),lp);
+  if(u<7.7||lp>0){T1('Calm sea. Then this.',300,78,a);
+    caption('Guess what made it:\nearthquake · storm · neither?',1330,Math.max(1-ph(u,4.7,4.9),lp),52,{color:GOLD});}
+  const b=win(u,5,7.5,.12,.12);T1('Found it: a 15 m giant.',300,72,b);T1('As tall as a 5-story building.',385,52,b,{color:GOLD});caption('Mystery solved?',1330,b*ph(u,6,6.2),62);
+  T1('Plot twist:',290,60,win(u,7.7,13.1,.12,.2),{color:GOLD});T1('there was no giant wave.',375,68,win(u,7.7,13.1,.12,.2));
+  caption('Just 100 little waves,\neach one knee-high.',1365,win(u,8.7,10.9,.12,.12),50);caption('For one moment, they lined up.',1365,win(u,11,13.1,.12,.2),54,{color:GOLD});
+  const e=win(u,14.1,16.7,.2,.2);T1('Seconds later, calm again.',300,66,e);
+  caption('Send this to someone\nwho loves the sea.',1330,e*ph(u,14.6,14.8),54);
+  note(s>.5?'Heights stretched in this side view':'True proportions, simple wave model. Real one: 25.6 m, North Sea, 1995',Math.max(a,b,s,e));
+  finishFrame(u);};
+</script></body></html>

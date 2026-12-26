@@ -447,6 +447,90 @@
      "title": "Aircraft Speed Comparison In 3D│Flyby View"
     }
    ]
+  },
+  {
+   "slug": "metronome-sync",
+   "topic": "메트로놈 100개 동기화(바닥을 고정하면 맞지 않음)",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=UifEWRBelKU",
+     "views": 5607968,
+     "published": "2026-09-27",
+     "title": "1,000 Metronomes Start at Random… Then This Happens"
+    }
+   ]
+  },
+  {
+   "slug": "rogue-wave",
+   "topic": "괴물 파도(무릎 높이 파도 100개의 겹침)",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=WbM7GP7QoEM",
+     "views": 16299026,
+     "published": "2026-10-27",
+     "title": "Are Rogue Waves Real?"
+    }
+   ]
+  },
+  {
+   "slug": "rubik-20",
+   "topic": "루빅스 큐브 4,325경 가지와 20번, 모서리 비틀기",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=nMzAfiC4i3w",
+     "views": 6761178,
+     "published": "2026-04-28",
+     "title": "Rubik’s Cubes That Look Easy, But Are Actually IMPOSSIBLE!"
+    },
+    {
+     "url": "https://www.youtube.com/watch?v=-1MZxTcj_FI",
+     "views": 677183,
+     "published": "2026-10-27",
+     "title": "Tại Sao Mọi Khối Rubik Đều Có Thể Giải Trong 20 Bước?"
+    }
+   ]
+  },
+  {
+   "slug": "map-lies",
+   "topic": "지도의 거짓말(그린란드 vs 아프리카, 메르카토르와 Equal Earth)",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=fsrLLTrdcAE",
+     "views": 2212632,
+     "published": "2026-08-27",
+     "title": "UN CHANGES THE WORLD MAP | Africa’s True Size Revealed After 450 Years! | BY ANKIT SIR"
+    },
+    {
+     "url": "https://www.youtube.com/watch?v=uQ0DLSaIuUc",
+     "views": 1958669,
+     "published": "2026-08-27",
+     "title": "UN votes to adopt new world map to reflect Africa's true size | BBC News"
+    }
+   ]
+  },
+  {
+   "slug": "pi-clacks",
+   "topic": "충돌 블록과 π(3, 31, 314)",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=dbQDmCkGleY",
+     "views": 1639702,
+     "published": "2026-10-27",
+     "title": "1 kg vs a GOOGOLPLEX kg: How Many Clacks?"
+    }
+   ]
+  },
+  {
+   "slug": "game-of-life",
+   "topic": "콘웨이의 생명 게임(점 5개가 1,103세대)",
+   "evidence": [
+    {
+     "url": "https://www.youtube.com/watch?v=QK_KZv-YyOc",
+     "views": 1636932,
+     "published": "2026-05-28",
+     "title": "The Conway Multiverse"
+    }
+   ]
   }
  ],
  "reserve": [

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!-- 콘웨이의 생명 게임: 모든 세대는 data.json(physics.py 직접 계산). 화면은 그 세대를 그대로 그린다. render(t) 결정적. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script><script src="predict.js"></script><script src="kit.js"></script>
+<script>
+const T=17,GOLD='#f4c76a',CYAN='#7fe3ff',RED='#ff7a5c';
+let D,R=[],GA=[],GU=[];const un=s=>{const a=new Int16Array(s.length/3);for(let i=0;i<a.length;i++)a[i]=+s.substr(i*3,3)-100;return a;};
+window.setData=d=>{D=d;R=d.R.map(un);GA=d.gate.map(un);GU=d.gun.map(un);initGrain();window.ready=true;};
+// 세대 진행: 천천히 시작해 1,103세대까지. audio.py와 같은 식
+const G=u=>u<.35?0:u<8.2?Math.min(1103,Math.floor(1103*Math.pow((u-.35)/7.85,2.5)+ (u-.35)*4)):1103;
+const Z=g=>1080/lerp(13,96,eio(Math.pow(clamp(g/420),.42)));
+function cells(L,z,ox,oy,al,g){ if(!L||al<=0)return;ctx.save();ctx.globalAlpha=al;const s=Math.max(1.5,z*.88);
+  if(z>14){ctx.strokeStyle='rgba(130,170,255,.13)';ctx.lineWidth=1.5;ctx.beginPath();for(let x=ox%z;x<W;x+=z){ctx.moveTo(x,470);ctx.lineTo(x,1260);}for(let y=((oy-470)%z)+470;y<1260;y+=z){if(y<470)continue;ctx.moveTo(0,y);ctx.lineTo(W,y);}ctx.stroke();}
+  ctx.beginPath();ctx.rect(0,g?430:470,W,g?860:800);ctx.clip();
+  for(const p of[[.35,1.9],[1,1]]){ctx.globalAlpha=al*p[0]*(p[1]>1?.5:1);for(let i=0;i<L.length;i+=2){const x=ox+L[i]*z,y=oy+L[i+1]*z,d=Math.hypot(x-W/2,y-865)/560;ctx.fillStyle=g?(L[i]<0?CYAN:GOLD):`hsl(${lerp(42,200,clamp(d))},95%,${lerp(70,62,clamp(d))}%)`;const q=s*p[1];ctx.fillRect(x+(z-q)/2,y+(z-q)/2,q,q);}}
+  ctx.restore();}
+window.render=t=>{const u=((t%T)+T)%T;ctx.setTransform(1,0,0,1,0,0);backdrop(u,T,'#111a38','#04050c');
+  let g=G(u);if(u>9.9)g=1103;const rw=eio(ph(u,14.3,16.5));if(u>14.1)g=Math.round(1103*Math.pow(1-rw,1.8));
+  const life=u<10?1-ph(u,9.8,10):ph(u,14,14.2),z=Z(g);
+  if(u>8.2&&u<10){const f=1103+Math.floor((u-8.2)*4);cells(R[Math.min(f,R.length-1)],z,540-1.5*z,865-1.5*z,life);}else cells(R[g],z,540-1.5*z,865-1.5*z,life);
+  const lp=ph(u,16.8,17),a=Math.max(1-ph(u,3.5,3.7),lp);
+  T1('5 dots. 3 simple rules.',300,74,a);T1('Nobody is playing.',385,62,a,{color:GOLD});caption('Guess how long they live:\n10 steps · 100 · 1,000+?',1350,Math.max(1-ph(u,3.4,3.6),lp),50,{color:GOLD});
+  const b=win(u,3.7,8.2,.12,.05);T1(`step ${fmt(g)}`,330,96,b,{color:GOLD});caption('Still going.',1350,win(u,4.2,5.9,.12,.12),56);caption('Still going!',1350,win(u,6.1,8,.12,.12),62);
+  const s=win(u,8.2,9.9,.05,.12);T1('Step 1,103.',310,90,s,{color:GOLD});T1('It finally settles.',400,62,s);caption('The end?',1350,s*ph(u,8.9,9.1),64);
+  // 반전: 신호와 논리
+  const w=win(u,10,14.1,.12,.12);T1('Plot twist:',290,60,w,{color:GOLD});T1('these dots can compute.',375,72,w);
+  const gu=win(u,10,11.9,.12,.12),ga=win(u,12,14.1,.12,.12);
+  if(gu>0)cells(GU[clamp(200+Math.floor((u-10)*90),0,GU.length-1)],14,540-2*14,560,gu);
+  if(ga>0)cells(GA[clamp(240+Math.floor((u-12)*110),0,GA.length-1)],10.5,540,640,ga,true);
+  caption('This one fires a signal, forever.',1350,gu*ph(u,10.4,10.6),54);caption('Two signals meet and cancel.\nThat’s logic. Enough of it: a computer.',1350,ga*ph(u,12.2,12.4),48,{color:GOLD});
+  const e=win(u,14.2,16.75,.12,.1);T1('Rewind. All of that',300,70,e);T1('was 5 dots.',388,84,e,{color:GOLD});caption('Send this to someone\nwho starts small.',1350,e*ph(u,15,15.2),54);
+  note(w>.5?'Glider guns, computed step by step. A full computing machine was built from them in 2000':'Conway’s Game of Life. Rules: 3 neighbors = born, 2 or 3 = stays, else gone',1);finishFrame(u);};
+</script></body></html>
