@@ -24,7 +24,8 @@
   "share_to_feed": true,
   "cover_offset_ms": 0,
   "video_url": null,
-  "first_comment": "Did you guess Dec 31? Tell me your first answer 🕛 처음에 언제라고 예상했어요?"
+  "first_comment": "Did you guess Dec 31? Tell me your first answer 🕛 처음에 언제라고 예상했어요?",
+  "queueAt": "2026-12-30T12:00:00Z"
  },
  "research": {
   "evidence": [
@@ -38,5 +39,5 @@
   "search_query": "universe size comparison",
   "checked": "2026-12-22"
  },
- "note": "2026-12-22 자동 묶음 제작. 2027-01-11 예약"
+ "note": "2026-12-22 자동 묶음 제작. 2027-01-11 예약 · 2026-12-27 인스타용 v3(17초)로 교체. 유튜브에는 이전 25초판이 예약돼 있음"
 }

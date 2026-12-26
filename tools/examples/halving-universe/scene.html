@@ -1,70 +1,71 @@
 <!DOCTYPE html>
-<!-- 우주를 반씩 자르기. n번 자른 뒤 길이 = L0/2^n (data.json). 매 자르기마다 남은 왼쪽 반을 2배 확대(균일 확대). render(t) 결정적. -->
+<!-- 우주를 반씩 자르기(v3): 화면 폭 = L0/2^n 로 쉬지 않고 확대. 물체의 화면 크기 = 실제 크기 ÷ 화면 폭(균일 축척). render(t) 결정적. 숫자는 data.json(physics.py). -->
 <html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
 <body><canvas id="c" width="1080" height="1920"></canvas>
 <script src="common.js"></script>
-<script src="predict.js"></script>
 <script>
-const T=25.0, GOLD='#f4c76a', CYAN='#7fe3ff';
-const KEY=[[4.6,0],[6.8,3],[10.8,89],[13.6,139],[18.6,206]];
-const SY=820, SW=820;
-let D=null, STARS=[];
-window.setData=d=>{D=d;const R=rng(9);for(let i=0;i<420;i++)STARS.push({x:R()*W,y:R()*H,r:R()*1.6+0.3,a:R()});initGrain();window.ready=true;};
-function ncut(u){ if(u<=KEY[0][0])return 0; for(let i=1;i<KEY.length;i++){const [a,na]=KEY[i-1],[b,nb]=KEY[i]; if(u<=b) return na+(nb-na)*(u-a)/(b-a);} return 206; }
-const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
-function sci(x){const e=Math.floor(Math.log10(x)), m=x/Math.pow(10,e); return m.toFixed(1)+' × 10'+String(e).split('').map(c=>SUP[c]).join('')+' m';}
-function size(x){ const LY=9.4607304725808e15;
-  if(x>=1e15){const l=x/LY; return l>=1e9?(l/1e9).toFixed(1)+' billion light-years':l>=1e6?(l/1e6).toFixed(1)+' million light-years':fmt(Math.round(l))+' light-years';}
-  if(x>=1e3){const k=x/1e3; return k>=1e9?(k/1e9).toFixed(1)+' billion km':k>=1e6?(k/1e6).toFixed(1)+' million km':fmt(Math.round(k))+' km';}
-  if(x>=0.01) return x.toFixed(2)+' m'; if(x>=1e-3) return (x*1000).toFixed(1)+' mm'; return sci(x);}
+const T=17.0, GOLD='#f4c76a', CYAN='#7fe3ff', RED='#ff7a5c', CX=540, CY=860, PX=700;
+let D=null, WEB=[], GAL=[], LAND=[], DUST=[];
+window.setData=d=>{D=d;const R=rng(17);
+  const nodes=[...Array(46)].map(()=>{const a=R()*6.283,r=Math.sqrt(R())*0.47;return[r*Math.cos(a),r*Math.sin(a)];});
+  for(let i=0;i<2600;i++){const a=nodes[Math.floor(R()*46)];let b=null,bd=9;for(let k=0;k<4;k++){const c=nodes[Math.floor(R()*46)],q=Math.hypot(c[0]-a[0],c[1]-a[1]);if(q>0&&q<bd){bd=q;b=c;}}if(!b)b=a;const q=R();WEB.push([lerp(a[0],b[0],q)+(R()-0.5)*0.018,lerp(a[1],b[1],q)+(R()-0.5)*0.018,R()]);}
+  for(let i=0;i<1500;i++){const r=Math.pow(R(),0.75)*0.5,b=(i%2)*Math.PI;GAL.push([r,b+r*11+(R()-0.5)*0.8,R()]);}
+  for(let i=0;i<60;i++)LAND.push([(R()-0.5)*0.8,(R()-0.5)*0.8,0.03+R()*0.1]);
+  for(let i=0;i<200;i++)DUST.push([R()*6.283,R(),R()]);
+  initGrain();window.ready=true;};
+function cut(u){ // 자르기 횟수
+  if(u<9.6)return 139*(u/9.6);
+  if(u<11.0)return lerp(139,206,eio(ph(u,9.6,11.0)));
+  if(u<12.3)return 206; if(u<13.4)return lerp(206,103,eio(ph(u,12.3,13.4)));
+  if(u<15.7)return 103; return lerp(103,0,eio(ph(u,15.7,17)));}
+function size(m){const U=[[9.4607e15*1e9,'billion light-years'],[9.4607e15*1e6,'million light-years'],[9.4607e15,'light-years'],[1e12,'billion km'],[1e9,'million km'],[1e3,'km'],[1,'m'],[1e-3,'mm'],[1e-6,'µm'],[1e-9,'nm']];
+  for(const [q,n] of U)if(m>=q){const v=m/q;return (v>=100?fmt(Math.round(v)):v>=10?v.toFixed(0):v.toFixed(1))+' '+n;}
+  const e=Math.floor(Math.log10(m)),sup=String(e).replace('-','⁻').replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);return `${(m/Math.pow(10,e)).toFixed(1)} × 10${sup} m`;}
+const G=(r,cs)=>{const g=ctx.createRadialGradient(-r*0.3,-r*0.3,r*0.05,0,0,r);cs.forEach((c,i)=>g.addColorStop(i/(cs.length-1),c));return g;};
+const DRAW={
+  U(p){ctx.globalCompositeOperation='lighter';for(const [x,y,c] of WEB){ctx.fillStyle=c<0.3?'rgba(255,200,140,0.8)':'rgba(140,175,255,0.6)';const s=1.5+2.5*c*Math.min(3,p/700);ctx.fillRect(x*p,y*p,s,s);}},
+  'the Milky Way'(p,u){ctx.globalCompositeOperation='lighter';for(const [r,a,c] of GAL){const q=a+u*0.5;ctx.fillStyle=c<0.3?'rgba(255,205,150,0.8)':'rgba(150,190,255,0.7)';const s=1+2.4*c*Math.min(3,p/600);ctx.fillRect(r*p*Math.cos(q),r*p*Math.sin(q)*0.62,s,s);}const r=Math.max(1,p*0.12),g=ctx.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,'rgba(255,235,190,0.95)');g.addColorStop(1,'rgba(255,200,130,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();},
+  'our Solar System'(p,u){[0.013,0.024,0.033,0.051,0.173,0.319,0.638,1].forEach((f,i)=>{const r=f*p/2;ctx.strokeStyle='rgba(180,205,255,0.55)';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.stroke();const a=i*1.9+u*(2.2-i*0.2);ctx.fillStyle=['#b9a89a','#e8c98a','#4f8fe0','#c8643c','#d8b48a','#e6d3a0','#9fdbe0','#4f6fe8'][i];ctx.beginPath();ctx.arc(r*Math.cos(a),r*Math.sin(a),4+Math.min(9,p*0.007),0,7);ctx.fill();});ctx.fillStyle='#ffe2a0';ctx.shadowColor='#ffb040';ctx.shadowBlur=30;ctx.beginPath();ctx.arc(0,0,6,0,7);ctx.fill();},
+  Earth(p){const r=p/2;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fillStyle=G(r,['#4aa0e8','#1c5fa8','#071a38']);ctx.fill();ctx.clip();ctx.fillStyle='rgba(110,190,120,0.85)';for(const [x,y,s] of LAND){ctx.beginPath();ctx.ellipse(x*p,y*p,s*p,s*p*0.65,x*7,0,7);ctx.fill();}ctx.fillStyle='rgba(255,255,255,0.35)';for(const [x,y,s] of LAND){ctx.beginPath();ctx.ellipse(y*p,x*p,s*p*1.1,s*p*0.16,0.2,0,7);ctx.fill();}},
+  you(p){const k=p/1.7;ctx.strokeStyle=ctx.fillStyle='#2f86a8';ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.arc(0,-0.72*k,0.13*k,0,7);ctx.fill();ctx.lineWidth=0.2*k;ctx.beginPath();ctx.moveTo(0,-0.44*k);ctx.lineTo(0,0.05*k);ctx.stroke();ctx.lineWidth=0.1*k;ctx.beginPath();ctx.moveTo(-0.34*k,0.02*k);ctx.lineTo(-0.12*k,-0.48*k);ctx.lineTo(0.12*k,-0.48*k);ctx.lineTo(0.34*k,0.02*k);ctx.moveTo(-0.17*k,0.8*k);ctx.lineTo(-0.05*k,0.1*k);ctx.lineTo(0.05*k,0.1*k);ctx.lineTo(0.17*k,0.8*k);ctx.stroke();},
+  'a human hair'(p){const g=ctx.createLinearGradient(-p/2,0,p/2,0);g.addColorStop(0,'#3a2412');g.addColorStop(0.35,'#b9834c');g.addColorStop(0.6,'#8a5a2e');g.addColorStop(1,'#2a180b');ctx.rotate(0.35);ctx.fillStyle=g;ctx.fillRect(-p/2,-2600,p,5200);ctx.strokeStyle='rgba(30,16,6,0.5)';ctx.lineWidth=Math.max(1,p*0.012);for(let i=-14;i<15;i++){const y=i*p*0.3;if(Math.abs(y)>1800)continue;ctx.beginPath();ctx.moveTo(-p/2,y);ctx.quadraticCurveTo(0,y+p*0.2,p/2,y-p*0.03);ctx.stroke();}},
+  'a virus'(p){const r=p*0.36;for(let i=0;i<22;i++){const a=i*0.2856;ctx.strokeStyle='#d8603f';ctx.lineWidth=p*0.022;ctx.beginPath();ctx.moveTo(r*Math.cos(a),r*Math.sin(a));ctx.lineTo(p*0.46*Math.cos(a),p*0.46*Math.sin(a));ctx.stroke();ctx.fillStyle='#ff9a6c';ctx.beginPath();ctx.arc(p*0.46*Math.cos(a),p*0.46*Math.sin(a),p*0.036,0,7);ctx.fill();}ctx.fillStyle=G(r,['#ffa07a','#c0452c','#4c1410']);ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();},
+  'an atom'(p){const r=p*0.75,g=ctx.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,'rgba(150,225,255,0.95)');g.addColorStop(0.35,'rgba(90,160,255,0.5)');g.addColorStop(1,'rgba(60,90,220,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,0.9)';ctx.beginPath();ctx.arc(0,0,3,0,7);ctx.fill();},
+  'a proton'(p,u){const r=p/2;ctx.fillStyle=G(r,['#ffd0a0','#d0572f','#3a0f18']);ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();[['#ff6b6b',0],['#7fe3ff',2.09],['#a5f08a',4.19]].forEach(([c,a])=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(r*0.42*Math.cos(a+u*3),r*0.42*Math.sin(a+u*3),r*0.17,0,7);ctx.fill();});},
+};
 window.render=function(t){
-  const u=((t%T)+T)%T; ctx.setTransform(1,0,0,1,0,0);
-  const n=u>=21.0?103:Math.min(206,ncut(u>=18.6?18.6:u)), k=Math.floor(n+1e-9), c=n-k;
-  const depth=n/206;
-  const g=ctx.createRadialGradient(W/2,SY,10,W/2,SY,1400);
-  g.addColorStop(0,`rgb(${14+10*depth},${16+6*depth},${40-14*depth})`);g.addColorStop(1,'#020206');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  for(const s of STARS){const sx=(s.x-W/2)*(1+c)+W/2, sy=(s.y-SY)*(1+c)+SY; ctx.fillStyle=`rgba(220,230,255,${(0.2+0.55*s.a)*(1-depth*0.6)})`;ctx.fillRect(sx,sy,s.r,s.r);}
-  // 선분: c<0.45 칼날·벌어짐, 이후 왼쪽 반을 2배로(균일 확대)
-  const x0=W/2-SW/2; ctx.save();ctx.lineCap='round';ctx.shadowColor=CYAN;ctx.shadowBlur=24;ctx.strokeStyle='#dff8ff';ctx.lineWidth=10;
-  const fast=u>6.8;
-  if(!fast&&u>=4.6&&k<3){
-    if(c<0.45){const gap=eio(c/0.45)*24; ctx.beginPath();ctx.moveTo(x0,SY);ctx.lineTo(W/2-gap/2,SY);ctx.stroke();
-      ctx.globalAlpha=1-eio(c/0.45)*0.7;ctx.beginPath();ctx.moveTo(W/2+gap/2,SY);ctx.lineTo(x0+SW,SY);ctx.stroke();
-      ctx.globalAlpha=1;ctx.shadowBlur=0;ctx.strokeStyle=GOLD;ctx.lineWidth=4;const by=SY-160+eio(clamp(c/0.25))*190;ctx.beginPath();ctx.moveTo(W/2,by-90);ctx.lineTo(W/2,by);ctx.stroke();}
-    else{const z=1+eio((c-0.45)/0.55); ctx.beginPath();ctx.moveTo(x0,SY);ctx.lineTo(x0+SW/2*z,SY);ctx.stroke();
-      ctx.globalAlpha=0.3*(1-eio((c-0.45)/0.55));ctx.beginPath();ctx.moveTo(x0+SW/2*z+24,SY);ctx.lineTo(x0+SW*z,SY);ctx.stroke();}
-  } else { ctx.beginPath();ctx.moveTo(x0,SY);ctx.lineTo(x0+SW,SY);ctx.stroke();
-    if(fast&&u<18.6){ctx.shadowBlur=0;ctx.globalAlpha=0.6;ctx.strokeStyle=GOLD;ctx.lineWidth=3;const xm=x0+SW*(1-0.5*c);ctx.beginPath();ctx.moveTo(xm,SY-40);ctx.lineTo(xm,SY+40);ctx.stroke();}}
-  ctx.restore();
-  // 눈금 끝
-  for(const xx of [x0,x0+SW]){ctx.fillStyle='rgba(255,255,255,0.6)';ctx.fillRect(xx-2,SY-26,4,52);}
-  // 카운터·길이
-  const len=D.L0/Math.pow(2,(u<6.8&&c<0.45)?k:Math.round(n));
-  const ca=u<2.9?0:(u<24.4?1:1-ph(u,24.4,24.6));
-  text(`cut ${(u<6.8&&c<0.45)?k:Math.round(n)}`,W/2,SY-150,96,ca*ph(u,4.5,4.8)*(u>=20.8&&u<21.2?0:1),{nodrift:true,color:GOLD});
-  text(size(len),W/2,SY+110,46,(u<3||u>4.6?1:0)*(u>=20.8&&u<21.2?0:1)*(u<24.4?1:1-ph(u,24.4,24.6)),{weight:800,nodrift:true,color:'#fff'});
-  // 훅
-  const hk=Math.max(1-ph(u,2.7,3.0),ph(u,24.6,25));
-  text('Cut the universe in half.',W/2,380,66,hk,{nodrift:true});
-  caption('How many cuts to hit\nthe smallest length there is?',1330,hk,54,{color:GOLD});
-  predictBeat(u,3.0,4.6,['100','10,000','1 million']);
-  text('observable universe',W/2,SY+170,34,hk,{weight:700,nodrift:true,color:CYAN,blur:6});
-  // 이정표
-  const ML=D.M.filter(m=>m.name!=='a human hair'&&m.name!=='the Planck length');
-  ML.forEach((m,i)=>{ const tm=tOf(m.cut), te=i+1<ML.length?Math.min(tm+0.9,tOf(ML[i+1].cut)-0.2):tm+0.9; const a=win(u,tm-0.08,te,0.08,0.12);
-    if(a>0){text(m.name,W/2,380,74,a,{nodrift:true,color:m.name==='you'?CYAN:'#fff'}); caption(`${m.name} = cut ${m.cut}`,1330,a,50,{color:GOLD});}});
-  const da=win(u,15.0,18.6,0.3,0.2);
-  text('Smaller than a proton…',W/2,380,62,da,{nodrift:true});
-  caption('67 more cuts nobody\nhas ever seen.',1330,da,54,{color:GOLD});
-  const pa=win(u,18.7,20.9,0.3,0.25);
-  text('Cut 206: Planck length.',W/2,380,62,pa,{nodrift:true,color:CYAN});
-  caption('Universe to Planck length:\nonly 206 cuts.',1330,pa,54);
-  const fa=win(u,21.0,24.6,0.3,0.3);
-  text('Plot twist: the halfway cut',W/2,340,58,fa,{nodrift:true,color:GOLD});
-  text("isn't an atom.",W/2,420,58,fa,{nodrift:true});
-  caption('Cut 103 = 0.09 mm.\nThe width of a human hair.',1330,fa*ph(u,21.6,21.9),54,{color:GOLD});
-  text('length after n cuts = 8.8×10²⁶ m ÷ 2ⁿ · sizes approximate',W/2,1480,24,0.5*(1-hk)*(u<3||u>4.6?1:0),{weight:600,blur:4,nodrift:true});
+  const u=((t%T)+T)%T, n=cut(u), L=D.L0/Math.pow(2,n); ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;
+  const bg=ctx.createRadialGradient(CX,CY,0,CX,CY,1100);bg.addColorStop(0,'#0b1226');bg.addColorStop(1,'#03040a');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  // 스쳐 지나가는 먼지(장식) → 확대 속도감. 위상은 n에만 의존
+  for(const [a,q,c] of DUST){const f=((q*4+n*0.5)%4+4)%4, r=14*Math.pow(2.9,f);if(r>1250)continue;ctx.globalAlpha=0.5*Math.min(1,f)*(0.3+0.7*c);ctx.fillStyle='#cfe0ff';ctx.beginPath();ctx.arc(CX+r*Math.cos(a),CY+r*Math.sin(a),1+f*0.9*c,0,7);ctx.fill();}ctx.globalAlpha=1;
+  const list=[{name:'U',size:D.L0},...D.M.filter(m=>DRAW[m.name])];
+  let near=null,best=9;
+  for(const m of list){const p=m.size/L*PX;if(p<3||p>9000)continue;const a=Math.min(ph(p,3,16),1-ph(p,1700,6500));if(a<=0)continue;
+    ctx.save();ctx.translate(CX,CY);ctx.globalAlpha=a;DRAW[m.name](p,u);ctx.restore();ctx.globalCompositeOperation='source-over';
+    const q=Math.abs(Math.log2(p/480));if(q<best){best=q;near=m;}}
+  // 반으로 자르는 틀: 안쪽 틀 = 다음 자르기
+  const fr=n-Math.floor(n);if(n<205.9)for(let k=0;k<4;k++){const h=PX*Math.pow(2,fr-k)/2;if(h>520)continue;ctx.save();ctx.globalAlpha=0.85*Math.min(1,(520-h)/170);ctx.strokeStyle=GOLD;ctx.lineWidth=5;ctx.strokeRect(CX-h,CY-h,2*h,2*h);ctx.restore();}
+  // 1) 호기심갭
+  const hk=Math.max(1-ph(u,2.4,2.7),ph(u,16.7,17));
+  text('Keep cutting the universe',W/2,310,68,hk,{nodrift:true});text('in half. It ends.',W/2,400,84,hk,{nodrift:true,color:GOLD});
+  const body=ph(u,2.7,3.0)*(1-ph(u,11.0,11.2));
+  text(`cut ${Math.floor(n)}`,W/2,320,116,body,{nodrift:true,color:GOLD});text(size(L),W/2,425,50,body,{nodrift:true});
+  caption('How many cuts until the end?\n206 ·  1 million ·  infinite',1370,win(u,1.0,3.9,0.2,0.2),52);
+  if(near&&near.name!=='U'&&u>3.9&&u<10)caption(near.name==='you'?'You':near.name[0].toUpperCase()+near.name.slice(1),1370,ph(2.6-best,0,0.8),64,{color:near.name==='you'?CYAN:'#fff'});
+  caption('Smaller than anything\never seen…',1370,win(u,10.05,11.1,0.15,0.15),54);
+  // 2) 다 풀린 것 같은 지점
+  const e=win(u,11.1,12.5,0.15,0.2);
+  text('Cut 206. The end.',W/2,340,88,e,{nodrift:true,color:GOLD});
+  caption('The smallest length\nphysics can describe.',1370,win(u,11.3,12.5,0.15,0.2),56);
+  if(e>0){ctx.save();ctx.globalAlpha=e;ctx.fillStyle='#fff';ctx.shadowColor=CYAN;ctx.shadowBlur=50;ctx.beginPath();ctx.arc(CX,CY,12+4*Math.sin(u*9),0,7);ctx.fill();ctx.restore();}
+  // 3) 반전: 한가운데
+  const tw=win(u,12.5,15.0,0.25,0.2);
+  text('So what sits exactly',W/2,310,70,tw,{nodrift:true});text('halfway, at cut 103?',W/2,400,76,tw,{nodrift:true,color:GOLD});
+  caption('Not an atom.\nA strand of your hair.',1370,win(u,13.5,15.0,0.2,0.2),62,{color:CYAN});
+  // 4) 공유 문구 → 우주로 되돌아가는 축소
+  const sa=win(u,15.0,16.8,0.2,0.2);
+  text('Send this to someone',W/2,310,72,sa,{nodrift:true});text('who feels small.',W/2,405,88,sa,{nodrift:true,color:GOLD});
+  text('screen width = 93 billion light-years ÷ 2ⁿ · sizes approximate',W/2,1530,26,0.55,{weight:600,blur:4,nodrift:true});
   finishFrame(u);
 };
-function tOf(nc){for(let i=1;i<KEY.length;i++){const [a,na]=KEY[i-1],[b,nb]=KEY[i]; if(nc<=nb&&nb>na) return a+(b-a)*(nc-na)/(nb-na);} return 19;}
 </script></body></html>

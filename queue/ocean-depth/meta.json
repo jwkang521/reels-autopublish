@@ -24,7 +24,8 @@
   "share_to_feed": true,
   "cover_offset_ms": 0,
   "video_url": null,
-  "first_comment": "Would you ride a sub to the very bottom? Yes or no 🌊 가장 깊은 바닥까지 내려가 볼래요?"
+  "first_comment": "Would you ride a sub to the very bottom? Yes or no 🌊 가장 깊은 바닥까지 내려가 볼래요?",
+  "queueAt": "2026-12-27T12:00:00Z"
  },
  "research": {
   "evidence": [
@@ -50,5 +51,5 @@
   "search_query": "ocean depth comparison",
   "checked": "2026-12-22"
  },
- "note": "2026-12-22 자동 묶음 제작. 2027-01-09 예약"
+ "note": "2026-12-22 자동 묶음 제작. 2027-01-09 예약 · 2026-12-27 인스타용 v3(17초)로 교체. 유튜브에는 이전 25초판이 예약돼 있음"
 }
