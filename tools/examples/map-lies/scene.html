@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!-- 지도의 거짓말: Natural Earth 해안선을 메르카토르와 Equal Earth로 투영. 그린란드 이동은 구면 회전 후 다시 투영. render(t) 결정적. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script><script src="predict.js"></script><script src="kit.js"></script>
+<script>
+const T=17,GOLD='#f4c76a',CYAN='#7fe3ff',RED='#ff7a5c';
+let D;const RD=Math.PI/180;
+window.setData=d=>{D=d;const v=r=>r.map(([a,b])=>[Math.cos(b*RD)*Math.cos(a*RD),Math.cos(b*RD)*Math.sin(a*RD),Math.sin(b*RD)]);D.glv=d.gl.map(v);initGrain();window.ready=true;};
+const mer=(a,b)=>{b=clamp(b,-80,84);return[a*RD,Math.log(Math.tan(Math.PI/4+b*RD/2))];};
+const ee=(a,b)=>{const t=Math.asin(Math.sqrt(3)/2*Math.sin(b*RD)),q=t*t,s=q*q*q;return[2*Math.sqrt(3)*a*RD*Math.cos(t)/(3*(9*.003796*s*q+7*.000893*s-3*.081106*q+1.340264)),t*(.003796*s*q+.000893*s-.081106*q+1.340264)];};
+// m: 0 메르카토르(대서양 쪽 확대) → 1 Equal Earth(세계 전체)
+const P=(a,b,m)=>{const p=mer(a,b),q=ee(a,b);return[lerp(540+p[0]*290,540+q[0]*194,m),lerp(1200-p[1]*290,745-q[1]*194,m)];};
+// 날짜변경선을 넘는 해안선은 경도를 이어 붙이고 ±360° 사본을 함께 그린다
+function path(rs,m){ctx.beginPath();for(const r of rs){let o=0,mn=9e9,mx=-9e9;const L=r.map((q,i)=>{if(i){const d=q[0]-r[i-1][0];if(d>180)o-=360;else if(d<-180)o+=360;}const a=q[0]+o;mn=Math.min(mn,a);mx=Math.max(mx,a);return[a,q[1]];});
+  for(const k of[0,mx>180?-360:null,mn<-180?360:null]){if(k===null)continue;L.forEach((q,i)=>{const p=P(q[0]+k,q[1],m);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);});ctx.closePath();}}}
+function grid(m){ctx.strokeStyle='rgba(130,190,255,.16)';ctx.lineWidth=2;for(let a=-180;a<=180;a+=30){ctx.beginPath();for(let b=-80;b<=84;b+=4){const p=P(a,b,m);b===-80?ctx.moveTo(...p):ctx.lineTo(...p);}ctx.stroke();}for(let b=-60;b<=80;b+=20){ctx.beginPath();for(let a=-180;a<=180;a+=10){const p=P(a,b,m);a===-180?ctx.moveTo(...p):ctx.lineTo(...p);}ctx.stroke();}}
+function outline(m){ctx.beginPath();for(let b=-90;b<=90;b+=3){const p=P(-180,b,m);b===-90?ctx.moveTo(...p):ctx.lineTo(...p);}for(let b=90;b>=-90;b-=3)ctx.lineTo(...P(180,b,m));ctx.closePath();}
+// 그린란드 중심(−41,72)을 (lo,la)로 옮기는 구면 회전 + 제자리 회전 sp
+function moved(lo,la,sp=0){const c=[Math.cos(72*RD)*Math.cos(-41*RD),Math.cos(72*RD)*Math.sin(-41*RD),Math.sin(72*RD)];
+  const rz=(v,a)=>[v[0]*Math.cos(a)-v[1]*Math.sin(a),v[0]*Math.sin(a)+v[1]*Math.cos(a),v[2]],ry=(v,a)=>[v[0]*Math.cos(a)+v[2]*Math.sin(a),v[1],-v[0]*Math.sin(a)+v[2]*Math.cos(a)],rx=(v,a)=>[v[0],v[1]*Math.cos(a)-v[2]*Math.sin(a),v[1]*Math.sin(a)+v[2]*Math.cos(a)];
+  return D.glv.map(r=>r.map(v=>{v=ry(rz(v,41*RD),72*RD);v=rx(v,sp);v=rz(ry(v,-la*RD),lo*RD);return[Math.atan2(v[1],v[0])/RD,Math.asin(clamp(v[2],-1,1))/RD];}));}
+function fill(rs,m,c,al,st,w=3){ctx.save();ctx.globalAlpha=al;path(rs,m);ctx.fillStyle=c;ctx.fill('evenodd');if(st){ctx.strokeStyle=st;ctx.lineWidth=w;ctx.shadowColor=st;ctx.shadowBlur=16;ctx.stroke();}ctx.restore();}
+const SP=[[-5,31],[9,30],[24,28],[-9,20],[5,18.5],[19,16],[32,16],[-3,9],[24,5],[40,7],[16,-6],[31,-7],[20,-20],[31,-21]];
+function circ(lo,la,m,al,c){const r=9*RD,pts=[];for(let k=0;k<=48;k++){const a=k/48*2*Math.PI,b=Math.asin(Math.sin(la*RD)*Math.cos(r)+Math.cos(la*RD)*Math.sin(r)*Math.cos(a));pts.push([lo+Math.atan2(Math.sin(a)*Math.sin(r)*Math.cos(la*RD),Math.cos(r)-Math.sin(la*RD)*Math.sin(b))/RD,b/RD]);}fill([pts],m,c,al*.55,c,4);}
+window.render=t=>{const u=((t%T)+T)%T;ctx.setTransform(1,0,0,1,0,0);
+  const m=eio(ph(u,5.9,7.3))*(1-eio(ph(u,13.5,14.9)));
+  const g=ctx.createRadialGradient(W/2,820,80,W/2,820,1250);g.addColorStop(0,'#0f2a4a');g.addColorStop(1,'#040a16');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.save();outline(m);ctx.fillStyle='#103255';ctx.fill();ctx.clip();grid(m);fill(D.land,m,'#5d7391',1,null);fill(D.af,m,'#e0a548',1,'#ffd98a',2);
+  // 그린란드
+  const k=eio(ph(u,.15,3.2)),back=eio(ph(u,5.5,6.1)),lp=eio(ph(u,14.6,15.6)),q=k*(1-back),home=moved(-41,72);
+  fill(home,m,'#7fe3ff',q>0?.25:1,'#c8f4ff',3);if(q>0&&q<1||q===1)fill(moved(lerp(-41,20,q),lerp(72,5,q),0),m,'#7fe3ff',.95*(1-ph(u,3.4,3.6)),'#fff',4);
+  const n=win(u,3.5,5.9,.05,.25);if(n>0)SP.forEach((s,i)=>{const a=n*ph(u,3.5+i*.09,3.62+i*.09);if(a>0)fill(moved(s[0],s[1],0),m,'#7fe3ff',a*.85,'#083048',3);});
+  const w=win(u,8.9,13.6,.15,.25);if(w>0)for(const la of[-60,-30,0,30,60,75])for(const lo of[-150,-100,-50,0,50,100,150])circ(lo,la,m,w*ph(u,8.9+(Math.abs(la))/75*.8,9.1+Math.abs(la)/75*.8),Math.abs(la)>45?RED:'#fff');
+  ctx.restore();
+  // 같은 섬: 이 지도에서의 모양과 실제 모양(적도에 놓은 같은 축척), 둘 다 2.8배 확대
+  const iz=win(u,9.9,13.6,.15,.25);if(iz>0)[[home,-41,72,270,'on this map'],[moved(0,0),0,0,810,'real shape']].forEach(([rs,lo,la,X,s],i)=>{const c=P(lo,la,1);ctx.save();ctx.translate(X,1115);ctx.scale(2.8,2.8);ctx.translate(-c[0],-c[1]);fill(rs,1,i?'#fff':RED,iz*ph(u,9.9+i*.4,10.1+i*.4),null);ctx.restore();text(s,X+(i?-190:0),i?1115:1195,38,iz*ph(u,9.9+i*.4,10.1+i*.4),{nodrift:true,color:i?'#fff':RED});});
+  const sh=ctx.createLinearGradient(0,180,0,470);sh.addColorStop(0,'rgba(4,10,22,.85)');sh.addColorStop(1,'rgba(4,10,22,0)');ctx.fillStyle=sh;ctx.fillRect(0,0,W,470);
+  const a=Math.max(1-ph(u,3.3,3.5),ph(u,16.9,17));T1('On this map, Greenland',270,66,a);T1('looks as big as Africa.',350,66,a,{color:GOLD});
+  caption('Guess: Africa is 2× · 5× · 14× bigger',1395,Math.max(1-ph(u,3.0,3.2),ph(u,16.9,17)),46,{color:GOLD});
+  const c=win(u,3.5,5.9,.08,.12);if(c>0){text(`${clamp(Math.floor((u-3.5)/.09)+1,1,14)}×`,W/2,300,150,c,{nodrift:true,color:CYAN});caption('14 Greenlands = 1 Africa',1380,c*ph(u,4.75,4.9),60);}
+  const b=win(u,6.2,8.8,.15,.12);T1('So use an honest map.',290,70,b);T1('Every area is right.',372,60,b,{color:GOLD});caption('Problem solved?',1330,b*ph(u,7.6,7.8),62);
+  T1('Plot twist:',280,60,w,{color:GOLD});T1('this one lies too.',368,80,w);caption('All these are circles on a globe.\nNear the poles: crushed.',1355,win(u,9.8,11.7,.12,.1),52);caption('Every flat map has to lie.\nProven in 1827.',1355,win(u,11.8,13.6,.12,.15),56,{color:GOLD});
+  const e=win(u,14.5,16.9,.15,.1);T1('Same map as before.',280,70,e);T1('Now you can’t unsee it.',362,66,e,{color:GOLD});caption('Send this to someone\nwho trusts maps.',1365,e*ph(u,15.3,15.5),54);
+  note(m>.5?'Equal Earth projection. Coastlines: Natural Earth':'Mercator projection. Coastlines: Natural Earth',1);finishFrame(u);};
+</script></body></html>

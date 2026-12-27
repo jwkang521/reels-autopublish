@@ -1,0 +1,43 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "Calm sea. Then a 15 m wall of water.",
+  "description": "A 15 m wave rises out of a gentle swell, and seconds later it's gone. In this model there is no giant wave at all: just 100 waves, each 30 cm tall, that line up at one spot for one moment. 100 crests of 15 cm add up to 15 m. Perfect alignment is a demonstration, and real rogue waves also grow through effects this simple linear model leaves out. The real one: the Draupner wave, 25.6 m tall, measured in the North Sea on January 1, 1995.\n\n15 m 파도의 정체는 거대한 파도가 아니라, 한순간 겹친 무릎 높이 파도 100개였어요.",
+  "tags": [
+   "rogue wave",
+   "ocean",
+   "waves",
+   "physics",
+   "sea"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-21T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "A calm sea. Then a 15 m wall. 🌊\nThe giant wave was never there.\n\n15 m 파도의 정체는 거대한 파도가 아니라, 한순간 겹친 무릎 높이 파도 100개였어요.\n\nSend this to a friend who'd get it wrong 👀\n\n#ocean #roguewave #physics #sea #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null,
+  "first_comment": "Earthquake, storm or neither? What did you guess? 🌊 지진, 폭풍, 둘 다 아님 중에 뭘 골랐어요?",
+  "queueAt": "2027-01-01T23:00:00Z"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=WbM7GP7QoEM",
+    "views": 16299026,
+    "published": "2026-10-27",
+    "title": "Are Rogue Waves Real?"
+   }
+  ],
+  "search_query": "impossible physics",
+  "checked": "2026-12-26"
+ },
+ "note": "2026-12-26 자동 제작(새 구성 17초). 2027-01-21 유튜브 예약. 공유: 바다를 좋아하는 사람에게"
+}

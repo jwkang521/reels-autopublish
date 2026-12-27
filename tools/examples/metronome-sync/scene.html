@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!-- 메트로놈 100개: 위상·진폭은 data.json(결합 진자 모형). 박자는 실제 속도, 위상 변화만 빨리 감기. render(t) 결정적. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script><script src="predict.js"></script><script src="kit.js"></script>
+<script>
+const T=17,GOLD='#f4c76a',CYAN='#7fe3ff',RED='#ff7a5c';
+let D;const WC=11,N=100;window.setData=d=>{D=d;initGrain();window.ready=true;};
+// 모형 시간(초) 대응. audio.py와 같은 식이어야 한다
+const S1=u=>u<2.4?u*2.2:u<7?5.28+(u-2.4)/4.6*(u-2.4)/4.6*95:100.28, S2=u=>(u-9.6)*14;
+function st(q,s){const i=clamp(s,0,119.99),k=Math.floor(i),f=i-k;return{p:q.p[k].map((v,j)=>lerp(v,q.p[k+1][j],f)),A:q.A[k].map((v,j)=>lerp(v,q.A[k+1][j],f)),r:lerp(q.r[k],q.r[k+1],f)};}
+function state(u){return u<9.6?{...st(D.free,S1(u)),b:0}:u<12.4?{...st(D.bolt,S2(u)),b:1}:u<14.2?{...D.hour,b:1}:{...st(D.free,118),b:0};}
+const O=Array.from({length:N},(_,j)=>({r:Math.floor(j/10),c:j%10}));
+function metro(x,y,s,a,c){ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(0,4,38,9,0,0,7);ctx.fill();
+  const g=ctx.createLinearGradient(-30,0,30,0);g.addColorStop(0,'#3a2a22');g.addColorStop(.5,'#7a5038');g.addColorStop(1,'#33241d');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-31,2);ctx.lineTo(-15,-78);ctx.lineTo(15,-78);ctx.lineTo(31,2);ctx.closePath();ctx.fill();ctx.fillStyle='#14100e';ctx.beginPath();ctx.moveTo(-17,-10);ctx.lineTo(-10,-70);ctx.lineTo(10,-70);ctx.lineTo(17,-10);ctx.closePath();ctx.fill();
+  ctx.translate(0,-14);ctx.rotate(a);ctx.strokeStyle=c;ctx.lineWidth=5;ctx.shadowColor=c;ctx.shadowBlur=14;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-98);ctx.stroke();ctx.fillStyle=c;rr(-11,-84,22,20,5);ctx.fill();ctx.restore();}
+const mix=(a,b,t)=>a.map((v,i)=>Math.round(lerp(v,b[i],t)));
+window.render=t=>{const u=((t%T)+T)%T;ctx.setTransform(1,0,0,1,0,0);
+  const S=state(u),th=S.p.map((p,j)=>S.A[j]*Math.cos(WC*u+p)),m=th.reduce((a,b)=>a+Math.sin(b),0)/N,X=S.b?0:-m*46;
+  backdrop(u,T,S.b?'#331a1c':'#172444','#05060d');
+  // 받침대와 바퀴
+  ctx.save();ctx.translate(X,0);const g=ctx.createLinearGradient(0,500,0,1240);g.addColorStop(0,'#2b3346');g.addColorStop(1,'#596580');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(150,520);ctx.lineTo(930,520);ctx.lineTo(1000,1215);ctx.lineTo(80,1215);ctx.closePath();ctx.fill();ctx.fillStyle='#2a3142';ctx.fillRect(80,1215,920,34);ctx.restore();
+  for(const x of[210,540,870]){ctx.save();ctx.translate(x,1268);if(S.b){ctx.fillStyle=RED;ctx.shadowColor=RED;ctx.shadowBlur=20;ctx.fillRect(-13,-62,26,72);ctx.fillRect(-28,-66,56,14);}else{ctx.rotate(X/19*.5);ctx.fillStyle='#aab6cf';ctx.beginPath();ctx.arc(0,0,19,0,7);ctx.fill();ctx.fillStyle='#39425a';ctx.fillRect(-15,-3,30,6);}ctx.restore();}
+  O.forEach((o,j)=>{const f=o.r/9,s=lerp(.74,.98,f),w=lerp(76,90,f),q=clamp(th[j]/.7*.5+.5);const c=mix([90,200,255],[255,205,100],q*q*(3-2*q));metro(X+540+(o.c-4.5)*w,lerp(592,1200,f),s,th[j],`rgb(${c})`);});
+  const lp=ph(u,16.85,17),a=1-ph(u,4.8,5);
+  T1('100 metronomes.',300,84,Math.max(a,lp));T1('Nobody is in charge.',390,62,Math.max(a,lp),{color:GOLD});
+  caption('Guess: chaos · pairs · all as one?',1350,Math.max(1-ph(u,3.6,3.8),lp),50,{color:GOLD});
+  T1('They’re listening…',330,70,win(u,5.1,6.9,.12,.12));caption('No signal. No leader.',1350,win(u,4.1,6.8,.12,.12),56);
+  const b=win(u,7,9.5,.1,.1);T1('One single beat.',310,88,b,{color:GOLD});caption('So metronomes just sync?',1350,b*ph(u,8,8.2),58);
+  const w=win(u,9.6,14.1,.1,.1);T1('Plot twist:',290,60,w,{color:GOLD});T1('bolt the floor down.',378,76,w);
+  caption('Same metronomes. Same start.',1350,win(u,10,12.3,.12,.1),54);caption('1 hour later: still chaos.',1350,win(u,12.4,14.1,.1,.1),60,{color:RED});
+  const e=win(u,14.2,16.9,.05,.1);T1('The conductor',300,84,e);T1('was the floor.',392,84,e,{color:GOLD});caption('Send this to the person\nwho keeps your team in sync.',1350,e*ph(u,15,15.2),50);
+  note('Computer model of 100 coupled metronomes. Drift fast-forwarded.',1);finishFrame(u);};
+</script></body></html>

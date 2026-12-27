@@ -1,0 +1,43 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "100 metronomes start at random. Watch the floor.",
+  "description": "100 metronomes, 100 random starts, no leader. On a floor that can slide, they fall into one beat in about a minute. Bolt the same floor down and they never do, not even after an hour. Each tick nudges the floor, and the floor nudges everyone else. Computer model (coupled metronomes on a moving platform, Pantaleone 2002), checked with 5 random starts and a second integration method. The beat is close to real speed; the slow drift is fast-forwarded.\n\n메트로놈 100개가 저절로 한 박자가 돼요. 그런데 바닥을 고정하면 한 시간이 지나도 맞지 않아요.",
+  "tags": [
+   "metronome",
+   "synchronization",
+   "physics",
+   "satisfying",
+   "simulation"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-19T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "100 metronomes. No leader. One beat. 🎵\nThe secret is under them.\n\n메트로놈 100개가 저절로 한 박자가 돼요. 그런데 바닥을 고정하면 한 시간이 지나도 맞지 않아요.\n\nSend this to a friend who'd get it wrong 👀\n\n#physics #metronome #satisfying #sync #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 0,
+  "video_url": null,
+  "first_comment": "Sound on or off? Did you guess all as one? 🎵 전부 맞을 거라고 예상했어요?",
+  "queueAt": "2026-12-31T12:00:00Z"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=UifEWRBelKU",
+    "views": 5607968,
+    "published": "2026-09-27",
+    "title": "1,000 Metronomes Start at Random… Then This Happens"
+   }
+  ],
+  "search_query": "metronome synchronization",
+  "checked": "2026-12-26"
+ },
+ "note": "2026-12-26 자동 제작(새 구성 17초). 2027-01-19 유튜브 예약. 공유: 팀을 한 박자로 맞춰 주는 사람에게"
+}
