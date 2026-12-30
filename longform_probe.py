@@ -1,40 +1,27 @@
 #!/usr/bin/env python3
-"""읽기 전용: 채널 공개 쇼츠 조회수 + 4~20분 유튜브 영상의 주제별 수요(검색결과의 공개 조회수)."""
-import json, re, base64, requests, time
+"""읽기 전용: 후보 주제 영상의 채널 규모(공개 구독자 수)와 하노이 세부 각도별 수요."""
+import json, re, base64, requests
 from concurrent.futures import ThreadPoolExecutor
-from research import UA, _initial, _walk, _txt, _secs
+from research import UA, _initial, _walk, _txt
 s = requests.Session(); s.headers.update(UA)
-CH = "UCaT1nvQjQvHPiGgKwUtG5QA"
-for tab in ("shorts", "videos", "about"):
-    r = s.get(f"https://www.youtube.com/channel/{CH}/{tab}", timeout=30)
-    d = _initial(r.text, r"var ytInitialData") or {}
-    if not d: print("NO-DATA", tab, r.status_code, len(r.text))
-    if tab == "shorts":
-        for o in _walk(d):
-            v = o.get("shortsLockupViewModel")
-            if v: print("SHORT", json.dumps([v.get("entityId"), v.get("overlayMetadata")], ensure_ascii=False)[:300])
-    if tab == "videos":
-        for o in _walk(d):
-            if "videoRenderer" in o: print("VIDEO", _txt(o["videoRenderer"].get("title")), _txt(o["videoRenderer"].get("viewCountText")))
-    if tab == "about":
-        for o in _walk(d):
-            if "aboutChannelViewModel" in o:
-                a = o["aboutChannelViewModel"]; print("ABOUT", {k: a.get(k) for k in ("subscriberCountText", "viewCountText", "videoCountText")})
-SP = {"ever": base64.b64encode(bytes([8,3,18,4,16,1,24,3])).decode(), "year": base64.b64encode(bytes([8,3,18,6,8,5,16,1,24,3])).decode()}
-Q = ["tower of hanoi", "tower of hanoi 64 disks end of the world", "exponential growth explained", "wheat and chessboard problem", "folding paper 42 times moon",
-     "double pendulum chaos", "chaos theory butterfly effect", "fourier series circles drawing", "0.999 repeating equals 1", "dragon curve paper folding",
-     "52 factorial shuffle cards", "square wheel road", "reuleaux triangle drill square hole", "langton's ant", "hilbert hotel infinity"]
-def job(a):
-    q, k = a
-    h = s.get("https://www.youtube.com/results", params={"search_query": q, "sp": SP[k], "hl": "en", "gl": "US"}, timeout=30).text
-    out = {}
+sp = lambda *b: base64.b64encode(bytes(b)).decode()
+SP = {"ever": sp(8,3,18,4,16,1,24,3), "year": sp(8,3,18,6,8,5,16,1,24,3), "week": sp(8,3,18,6,8,3,16,1,24,3)}
+J = [("tower of hanoi 4 pegs", "ever"), ("tower of hanoi four pegs frame stewart", "ever"), ("reve's puzzle", "ever"), ("tower of hanoi 20 discs", "year"), ("tower of hanoi explained math pattern", "year"),
+     ("tower of hanoi solution", "year"), ("tower of hanoi", "year"), ("drill square hole", "week"), ("drill square hole", "year"), ("langton's ant", "year"), ("fourier circles drawing", "year")]
+def get(a):
+    q, k = a; h = s.get("https://www.youtube.com/results", params={"search_query": q, "sp": SP[k], "hl": "en", "gl": "US"}, timeout=30).text; out = {}
     for o in _walk(_initial(h, r"var ytInitialData") or {}):
         v = o.get("videoRenderer")
         if isinstance(v, dict) and "videoId" in v:
             m = re.match(r"([\d,]+) view", _txt(v.get("viewCountText")))
-            if m: out[v["videoId"]] = [int(m[1].replace(",", "")), v["videoId"], _txt(v.get("lengthText")), _txt(v.get("publishedTimeText")), _txt(v.get("ownerText")), _txt(v.get("title"))]
-    return q, k, sorted(out.values(), reverse=True)
-with ThreadPoolExecutor(4) as ex:
-    for q, k, rows in ex.map(job, [(q, k) for q in Q for k in SP]):
-        print("QUERY", k, q, "n=", len(rows))
-        for r in rows[:9]: print("  ROW", json.dumps(r, ensure_ascii=False))
+            cid = next((x["browseId"] for x in _walk(v.get("ownerText")) if "browseId" in x), "")
+            if m: out[v["videoId"]] = [int(m[1].replace(",", "")), v["videoId"], _txt(v.get("lengthText")), _txt(v.get("publishedTimeText")), _txt(v.get("ownerText")), _txt(v.get("title")), cid]
+    return q, k, sorted(out.values(), reverse=True)[:9]
+def subs(c):
+    h = s.get(f"https://www.youtube.com/channel/{c}", params={"hl": "en"}, timeout=30).text
+    m = re.search(r'"([\d.]+[KMB]?) subscribers?"', h); n = re.search(r'"([\d.,]+[KM]?) videos?"', h); return c, (m and m[1]), (n and n[1])
+with ThreadPoolExecutor(5) as ex:
+    res = list(ex.map(get, J)); S = {c: (a, b) for c, a, b in ex.map(subs, {r[6] for _, _, rows in res for r in rows})}
+for q, k, rows in res:
+    print("QUERY", k, q)
+    for r in rows: print("  ROW", json.dumps(r[:6] + list(S.get(r[6], ())), ensure_ascii=False))
