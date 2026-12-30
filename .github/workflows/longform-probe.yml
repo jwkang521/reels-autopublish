@@ -1,0 +1,12 @@
+# 읽기 전용 조사(게시·변경 없음)
+name: longform-probe
+on:
+  push: { branches: [claude/project-thread-k2mfbv], paths: [longform_probe.py, .github/workflows/longform-probe.yml] }
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q requests && python3 longform_probe.py
