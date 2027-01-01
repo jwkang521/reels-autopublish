@@ -37,3 +37,4 @@ for i, m in enumerate(media.get("data", [])):
         media_ok = "data" in r
         print("   INS", json.dumps({x["name"]: x["values"][0]["value"] for x in r["data"]} if media_ok else r)[:500])
 # 재조회 2026-12-29
+# rerun-tag 2027-01-01
