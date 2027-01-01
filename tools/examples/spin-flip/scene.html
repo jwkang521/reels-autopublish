@@ -29,15 +29,15 @@ function glowDisc(al,y=870){ctx.save();const g=ctx.createRadialGradient(540,y,20
 function scr(M,X,Y,S,al,map){const n=view(map(mv(M,[0,0,1])));if(n[2]<=0.02)return;const q=(x,y)=>{const v=view(map(mv(M,[x,y,4])));return[X+v[0]*S,Y-v[1]*S];};const o=q(0,0),ex=q(1,0),ey=q(0,1);ctx.save();ctx.globalAlpha=al;ctx.transform(ex[0]-o[0],ex[1]-o[1],-(ey[0]-o[0]),-(ey[1]-o[1]),o[0],o[1]);
   const g=ctx.createLinearGradient(-30,-68,30,68);g.addColorStop(0,'#6a5cff');g.addColorStop(.5,'#ff6fae');g.addColorStop(1,'#ffc46b');ctx.fillStyle=g;rr(-32,-70,64,140,8);ctx.fill();ctx.fillStyle='#fff';ctx.font=`800 20px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('9:41',0,-44);ctx.restore();}
 window.render=t=>{const u=((t%T)+T)%T;ctx.setTransform(1,0,0,1,0,0);backdrop(u,T,'#161d42','#04050c');
-  const a=Math.min(1,win(u,-1,3.3,.1,.12)+ph(u,16.9,17)),b=win(u,3.4,6.1,.12,.12),c=win(u,6.2,9.9,.15,.12),d=win(u,10,13.5,.12,.12),e=win(u,13.6,16.9,.12,.1);
+  const l=Math.min(1,win(u,-1,3.08,.1,.1)+ph(u,16.9,17)),a=win(u,3.1,4.7,.12,.12),b=win(u,4.75,6.15,.12,.12),c=win(u,6.2,9.9,.15,.12),d=win(u,10,13.5,.12,.12),e=win(u,13.6,16.9,.12,.1);
   const tA=Math.max(0,Math.min(1,Math.max(u<6.2?1-ph(u,6.05,6.2):0,ph(u,13.5,13.65))));
   if(tA>0){glowDisc(tA);const s=u<6.3?u*1.12+.1:(u-13.5)*1.12+9.3;draw(handle(),rot(Qat(D.T,u>16.9?lerp(s,.1,0):s)),540,870,300,tA);}
   if(c>0){glowDisc(c);[[1,0],[0,1],[2,2]].forEach(([ax,col])=>{const X=[195,490,815][col],s=(u-6.2)*1.1+.2,mid=ax===D.pm;ctx.save();ctx.globalAlpha=c*.6;ctx.strokeStyle=mid?GOLD:'#8fa3d0';ctx.lineWidth=3;ctx.setLineDash([10,10]);ctx.beginPath();ctx.moveTo(X,620);ctx.lineTo(X,1120);ctx.stroke();ctx.restore();draw(plain,rot(Qat(D['P'+ax],s)),X,870,2.1,c,spinUp[ax]);arrow(rot(Qat(D['P'+ax],s)),ax,X,870,2.1,c,mid);text(mid?'FLIPS':'steady',X,1175,mid?50:40,c*ph(u,7.3+(mid?.9:0),7.5+(mid?.9:0)),{nodrift:true,color:mid?GOLD:'#b9c6e6'});});}
   if(d>0){glowDisc(d);const M=rot(Qat(D.P0,(u-10)*1.0+.35));draw(phone,M,540,870,4.1,d,spinUp[0]);scr(M,540,870,4.1,d,spinUp[0]);}
-  T1('Nobody is touching this.',300,74,a);T1('So why does it flip?',385,74,a,{color:GOLD});caption('Guess: magnets · air · nothing',1375,a*(u>16?0:1)*ph(u,.3,.5)+0,56,{color:GOLD});
-  T1('Nothing.',310,92,b);T1('It’s just spinning in space.',395,58,b,{color:CYAN});caption('Seen on a real space station, 1985.',1375,b*ph(u,4,4.2),52);
+  T1('Spin Flip',340,112,l);T1('Nobody is touching this.',300,74,a);T1('So why does it flip?',385,74,a,{color:GOLD});caption('Guess: magnets · air · nothing',1375,a*ph(u,3.25,3.4),56,{color:GOLD});
+  T1('Nothing.',310,92,b);T1('It’s just spinning in space.',395,58,b,{color:CYAN});caption('Seen on a real space station, 1985.',1375,b*ph(u,4.95,5.1),52);
   T1('3 ways to spin a block.',310,70,c);T1('2 are steady.',395,62,c*ph(u,7.2,7.4));caption('The middle one always flips.',1375,c*ph(u,8.2,8.4),56,{color:GOLD});
   T1('Plot twist:',300,64,d,{color:GOLD});T1('that block was your phone.',385,68,d);caption(u<11.9?'Flip it end over end…':'…it sneaks in a half twist.\nTry to stop it.',1375,d*ph(u,10.5,10.7)*Math.min(1,Math.abs(u-11.9)/.1),54);
   T1('You’ve held this trick',300,68,e);T1('in your hand all day.',385,68,e,{color:GOLD});caption('Save this. Try it over your bed.\nDare a friend to stop the twist.',1375,e*ph(u,14.1,14.3),52);
-  note('Real spin equations, no gravity or air. Spinning at about 1.8 turns per second.',Math.max(a,b,c,d,e));finishFrame(u);};
+  note('Real spin equations, no gravity or air. Spinning at about 1.8 turns per second.',ph(u,3.1,3.3)*(1-ph(u,16.8,16.9)));finishFrame(u);};
 </script></body></html>

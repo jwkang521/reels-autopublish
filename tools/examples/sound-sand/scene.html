@@ -16,15 +16,15 @@ function step(f){const u=f/30,w=D[mode(u)[1]].w,shake=u>16.45;for(let r=0;r<5;r+
 function sim(u){const f=Math.round(u*30);if(!G||f<F)reset();while(F<f){F++;step(F);}}
 let HM={};function heat(k){if(HM[k])return HM[k];const c=document.createElement('canvas');c.width=c.height=81;const x=c.getContext('2d'),im=x.createImageData(81,81);for(let i=0;i<81;i++)for(let j=0;j<81;j++){const a=Math.pow(Math.min(1,Math.abs(D[k].w[i][j])*1.5),.8),o=4*(j*81+i);im.data[o]=255;im.data[o+1]=90*(1-a)+50;im.data[o+2]=40;im.data[o+3]=230*a;}x.putImageData(im,0,0);return HM[k]=c;}
 window.render=t=>{const u=((t%T)+T)%T;ctx.setTransform(1,0,0,1,0,0);backdrop(u,T,'#14283a','#04070c');sim(u);const[ms,mi]=mode(u),f=D[mi].f;
-  const a=Math.min(1,win(u,-1,3.2,.1,.12)+ph(u,16.9,17)),b=win(u,3.3,7.8,.12,.12),c=win(u,7.9,9.9,.12,.12),d=win(u,10,13.45,.12,.12),e=win(u,13.55,16.9,.12,.1);
+  const l=Math.min(1,win(u,-1,3.08,.1,.1)+ph(u,16.9,17)),a=win(u,3.1,5.68,.12,.12),b=win(u,5.7,7.8,.12,.12),c=win(u,7.9,9.9,.12,.12),d=win(u,10,13.45,.12,.12),e=win(u,13.55,16.9,.12,.1);
   const jx=u>16.45?3*Math.sin(u*300):1.2*Math.sin(u*400),jy=1.2*Math.cos(u*370);ctx.save();ctx.translate(jx,jy);ctx.shadowColor='#58b7ff';ctx.shadowBlur=46;const g=ctx.createLinearGradient(X0,Y0,X0+SZ,Y0+SZ);g.addColorStop(0,'#1c2638');g.addColorStop(.5,'#0d131f');g.addColorStop(1,'#1a2436');ctx.fillStyle=g;rr(X0-16,Y0-16,SZ+32,SZ+32,12);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#7f9cc4';ctx.lineWidth=4;ctx.stroke();
   if(d>0){ctx.globalAlpha=d*ph(u,10.4,11)*(.75+.25*Math.sin(u*22));ctx.imageSmoothingEnabled=true;ctx.drawImage(heat(mi),X0,Y0,SZ,SZ);ctx.globalAlpha=1;}
   ctx.fillStyle='#ffe6b0';for(let i=0;i<NG;i++){ctx.globalAlpha=.55+.4*((i*7%10)/10);ctx.fillRect(X0+(G[2*i]+1)/2*SZ-1.5,Y0+(G[2*i+1]+1)/2*SZ-1.5,3.2,3.2);}ctx.restore();
   const hz=u>16.45?0:1;text(`♪ ${Math.round(f).toLocaleString('en-US')} Hz`,W/2,1258,44,hz*ph(u,ms,ms+.15)*Math.max(.85,0),{nodrift:true,weight:800,color:CYAN});
-  T1('Nobody is drawing this.',300,74,a);T1('It’s one single note.',380,64,a,{color:GOLD});caption('Higher note next. Guess the shape:\nsame · simpler · wilder',1362,a*(u>16?0:1)*ph(u,.4,.6),48,{color:GOLD});
-  T1(u<5.7?'Higher note.':'Even higher.',330,84,b*Math.min(1,Math.abs(u-5.7)/.1));caption(u<5.7?'The sand finds a new shape.':'Wilder every time.',1355,b*Math.min(1,Math.abs(u-5.7)/.1),48);
+  T1('One Note',340,112,l);T1('Nobody is drawing this.',300,74,a);T1('It’s just a note.',380,64,a,{color:GOLD});caption('Even higher next. Guess the shape:\nsame · simpler · wilder',1362,a*ph(u,3.3,3.5),48,{color:GOLD});
+  T1('Even higher.',330,84,b);caption('Wilder every time.',1355,b*ph(u,6.1,6.3),48);
   T1('So sound has a shape.',330,76,c);caption('Case closed?',1355,c*ph(u,8.6,8.8),60);
   T1('Plot twist:',300,62,d,{color:GOLD});T1('the sand shows the silence.',380,68,d);caption(u<11.7?'Red shakes. Sand gets kicked out.':'It piles up where nothing moves.',1355,d*ph(u,10.5,10.7)*Math.min(1,Math.abs(u-11.7)/.1),50);
   T1('You weren’t seeing sound.',300,70,e);T1('You saw where it’s quiet.',380,66,e,{color:GOLD});caption('Sound on. Send this to someone\nwho always needs music.',1362,e*ph(u,14,14.2),50);
-  note('Computed for a free 24 cm steel plate, 1 mm thick. Sand motion sped up.',1);finishFrame(u);};
+  note('Computed for a free 24 cm steel plate, 1 mm thick. Sand motion sped up.',ph(u,3.1,3.3)*(1-ph(u,16.8,16.9)));finishFrame(u);};
 </script></body></html>
