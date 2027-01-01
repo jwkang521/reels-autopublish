@@ -1,0 +1,43 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "Bees solved the walls. They got the floor wrong.",
+  "description": "Same amount of wax, same size rooms: triangles give 46 rooms, squares 52, hexagons 54. Over a huge comb hexagons need 7% less wall than squares and 18% less than triangles, and Thomas Hales proved in 1999 that nothing flat does better. But real cells also have a floor, and in 1964 Laszlo Fejes Toth found a floor shape that needs slightly less wax than the one bees build. The difference is tiny, far below 1%. Shapes simplified.\n\n같은 밀랍이면 육각형이 방을 가장 많이 만들어요. 그런데 벌집 바닥은 최고가 아니었어요.",
+  "tags": [
+   "honeycomb",
+   "bees",
+   "geometry",
+   "hexagon",
+   "math"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-02-01T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Same wax. Same size rooms. 🐝\nTriangles, squares or hexagons?\n\n같은 밀랍이면 육각형이 방을 가장 많이 만들어요. 그런데 벌집 바닥은 최고가 아니었어요.\n\nSend this to a friend who'd get it wrong 👀\n\n#bees #math #geometry #nature #satisfying",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 9300,
+  "video_url": null,
+  "first_comment": "Team triangle, square or hexagon? 🐝 처음에 어느 모양을 골랐어요?",
+  "queueAt": "2027-01-08T12:00:00Z"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=_hw26yREe9w",
+    "views": 1145560,
+    "published": "2026-05-03",
+    "title": "True Facts: The Mystery Of How Bees Build"
+   }
+  ],
+  "search_query": "hexagon honeycomb math",
+  "checked": "2027-01-01"
+ },
+ "note": "2027-01-01 자동 제작(17초). 2027-02-01 유튜브 예약."
+}

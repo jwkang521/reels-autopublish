@@ -1,0 +1,43 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "Not one of these dots moves in a circle.",
+  "description": "It looks like a wheel rolling around. Follow one dot and it only slides back and forth on a straight line. So do all eight. But the circle is real too: roll a circle inside one exactly twice its size, and every point on its rim draws a straight line. Nasir al-Din al-Tusi described this in 1247.\n\n동그랗게 도는 것처럼 보이지만 점 하나하나는 직선으로만 움직여요.",
+  "tags": [
+   "optical illusion",
+   "geometry",
+   "tusi couple",
+   "math",
+   "satisfying"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-28T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Pick one dot. Follow it. 👁️\nNow try to see the circle again.\n\n동그랗게 도는 것처럼 보이지만 점 하나하나는 직선으로만 움직여요.\n\nSend this to a friend who'd get it wrong 👀\n\n#opticalillusion #math #geometry #satisfying #illusion",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 1200,
+  "video_url": null,
+  "first_comment": "Which color did you follow? 🔴🟡🟢🔵 어느 색 점을 따라가 봤어요?",
+  "queueAt": "2027-01-06T12:00:00Z"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=qVyEaJYCgeQ",
+    "views": 7455790,
+    "published": "2026-09-27",
+    "title": "Optical Illusions That Look IMPOSSIBLE, But Are Actually Easy!"
+   }
+  ],
+  "search_query": "optical illusion explained",
+  "checked": "2027-01-01"
+ },
+ "note": "2027-01-01 자동 제작(17초). 2027-01-28 유튜브 예약."
+}

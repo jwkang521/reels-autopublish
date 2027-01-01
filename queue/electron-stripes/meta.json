@@ -1,0 +1,49 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "One electron at a time. So why stripes?",
+  "description": "Fire single electrons at two slits. Each one lands as a single dot, yet thousands of dots build stripes, as if every electron passed both slits like a wave. Put detectors at the slits to learn which one it used and the stripes disappear. It is the measurement that matters, not a human eye. Simulated by drawing landing spots from the quantum probabilities. The build-up, electron by electron, was filmed in 1989 by Akira Tonomura's team.\n\n전자를 하나씩 쏘아도 줄무늬가 생겨요. 어느 구멍을 지났는지 확인하면 줄무늬가 사라져요.",
+  "tags": [
+   "double slit",
+   "quantum physics",
+   "electron",
+   "physics",
+   "science"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-02-04T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "1 electron. Then another. Then another. ⚛️\nNobody told them to make stripes.\n\n전자를 하나씩 쏘아도 줄무늬가 생겨요. 어느 구멍을 지났는지 확인하면 줄무늬가 사라져요.\n\nSend this to a friend who'd get it wrong 👀\n\n#quantum #physics #science #mindblown #doubleslit",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 6400,
+  "video_url": null,
+  "first_comment": "Do you act differently when someone’s watching? 👀 누가 보고 있으면 행동이 달라지나요?",
+  "queueAt": "2027-01-09T23:00:00Z"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=z-9pLPVLHAc",
+    "views": 1275572,
+    "published": "2026-10-27",
+    "title": "Physicist: \"We've Already Proved We're in a Simulation\" | Thomas Campbell"
+   },
+   {
+    "url": "https://www.youtube.com/watch?v=LJ_l_DQ1AnU",
+    "views": 1037782,
+    "published": "2026-05-28",
+    "title": "We May Never Understand Reality"
+   }
+  ],
+  "search_query": "double slit experiment",
+  "checked": "2027-01-01"
+ },
+ "note": "2027-01-01 자동 제작(17초). 2027-02-04 유튜브 예약."
+}

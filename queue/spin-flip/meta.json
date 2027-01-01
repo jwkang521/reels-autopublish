@@ -1,0 +1,43 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "Nobody touches it. It flips anyway.",
+  "description": "Spin a T-handle in weightlessness and it flips over by itself, again and again. Cosmonaut Vladimir Dzhanibekov saw it aboard Salyut 7 in 1985. Any object with three different spin axes does this around the middle one: the easiest and the hardest axes are steady, the middle one is not. Your phone is the same. Flip it end over end and it sneaks in a half twist. Computed from Euler's rotation equations.\n\n아무도 안 건드렸는데 혼자 뒤집혀요. 휴대폰을 위아래로 던져 돌려도 똑같이 뒤집혀요.",
+  "tags": [
+   "dzhanibekov effect",
+   "physics",
+   "space",
+   "tennis racket theorem",
+   "spinning"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-02-02T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "No magnets. No air. No hands. 🌀\nIt still flips. And so does your phone.\n\n아무도 안 건드렸는데 혼자 뒤집혀요. 휴대폰을 위아래로 던져 돌려도 똑같이 뒤집혀요.\n\nSend this to a friend who'd get it wrong 👀\n\n#physics #space #science #satisfying #mindblown",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 600,
+  "video_url": null,
+  "first_comment": "Did your phone twist too? 📱 해 봤나요? 휴대폰도 반 바퀴 비틀렸어요?",
+  "queueAt": "2027-01-08T23:00:00Z"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=XwBZx1cXEdM",
+    "views": 1361992,
+    "published": "2026-01-01",
+    "title": "Why Do Spinning Things Do This? - Smarter Every Day 312"
+   }
+  ],
+  "search_query": "gyroscope precession",
+  "checked": "2027-01-01"
+ },
+ "note": "2027-01-01 자동 제작(17초). 2027-02-02 유튜브 예약."
+}

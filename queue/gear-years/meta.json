@@ -1,0 +1,49 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "The last gear is set in concrete. The motor doesn’t care.",
+  "description": "A motor turns once per second. Each of the 20 gears turns 10 times slower than the one before. The last gear needs 100 billion billion seconds for one turn: 3.2 trillion years, about 230 times the age of the universe. That is why setting it in concrete changes nothing. And the other way is impossible: one turn per second on the last gear would need a 5 mm motor gear's edge to move at 10 billion times the speed of light. Ideal gears. Inspired by Arthur Ganson's Machine with Concrete.\n\n마지막 톱니를 콘크리트에 묻어도 모터는 계속 돌아요. 한 바퀴에 3조 2천억 년이 걸리거든요.",
+  "tags": [
+   "gears",
+   "engineering",
+   "machine",
+   "physics",
+   "math"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-29T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "The motor is running. The last gear is in concrete. ⚙️\nNothing breaks. Guess why.\n\n마지막 톱니를 콘크리트에 묻어도 모터는 계속 돌아요. 한 바퀴에 3조 2천억 년이 걸리거든요.\n\nSend this to a friend who'd get it wrong 👀\n\n#engineering #gears #physics #math #satisfying",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 1000,
+  "video_url": null,
+  "first_comment": "Who do you know that moves like the last gear? ⚙️ 마지막 톱니처럼 느긋한 친구, 누구예요?",
+  "queueAt": "2027-01-06T23:00:00Z"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=gMFPBLF1O-0",
+    "views": 4712674,
+    "published": "2026-01-01",
+    "title": "Chainless Bike - Gears Edition"
+   },
+   {
+    "url": "https://www.youtube.com/watch?v=3cNe06zJOD0",
+    "views": 6227099,
+    "published": "2026-06-02",
+    "title": "I Tested Every Satisfying 3D Print"
+   }
+  ],
+  "search_query": "3d printed gears mechanism",
+  "checked": "2027-01-01"
+ },
+ "note": "2027-01-01 자동 제작(17초). 2027-01-29 유튜브 예약."
+}

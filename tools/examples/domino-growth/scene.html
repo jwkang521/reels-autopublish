@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!-- 커지는 도미노(1.5배씩). 기하는 physics.py 와 같은 접촉 조건. 카메라는 균일 확대만. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script><script src="predict.js"></script><script src="kit.js"></script>
+<script>
+const T=17,GOLD="#f4c76a",CYAN="#7fe3ff",RED="#ff7a5c",GREEN="#7dffb0";
+let D;window.setData=d=>{D=d;initGrain();window.ready=true;};
+const pw=(M,u)=>{for(let i=1;i<M.length;i++)if(u<=M[i][0]||i===M.length-1)return lerp(M[i-1][1],M[i][1],ph(u,M[i-1][0],M[i][0]));};
+const fit=(s,w,sz)=>{ctx.save();ctx.font=`900 ${sz}px ${FONT}`;const m=ctx.measureText(s).width;ctx.restore();return m>w?sz*w/m:sz;};
+const R=1.5,GY=1190,OX=90,HP=330,N=29;
+const h=n=>Math.pow(R,n-1), K=[[0,1],[2.6,6],[8.9,29],[17,29]];
+function gap(ti,tj){const Px=D.G+R*D.A;return -(Math.sin(ti)-Px)*Math.cos(tj)+Math.cos(ti)*Math.sin(tj)-R*D.A;}
+function solve(tj){let a=0,b=Math.PI/2;for(let i=0;i<30;i++){const c=(a+b)/2;gap(c,tj)>0?a=c:b=c;}return a;}
+// 앞장선 도미노 번호 k(소수 부분=넘어지는 진행) → 각 도미노 각도
+function angles(k,end){const n=Math.min(N,Math.floor(k)),f=k-n,A={};A[n]=n===N?Math.PI/2*Math.pow(end,2.2):D.tc*Math.pow(f,1.8);for(let i=n-1;i>Math.max(0,n-9);i--)A[i]=solve(A[i+1]);return A;}
+const nice=m=>m<.01?`${Math.round(m*1000)} mm`:m<1?`${(m*100).toFixed(m<.1?1:0)} cm`:m<10?`${m.toFixed(1)} m`:`${Math.round(m)} m`;
+function dom(n,th,s,al,load){const H=h(n)*s,w=D.A*H,x=OX+1.44*H;if(x>W+60||H<2)return;ctx.save();ctx.globalAlpha=al;ctx.translate(x+w,GY);ctx.rotate(th);
+  const g=ctx.createLinearGradient(-w,-H,0,0),c=load>0?['#ffe9b0','#e09a2a']:n===N?['#ffd98a','#b9701c']:['#bfeaff','#2f6fb0'];g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);ctx.fillStyle=g;ctx.shadowColor=load>0||n===N?'#ffb84a':'#4aa8ff';ctx.shadowBlur=load>0?44:22;rr(-w,-H,w,H,Math.min(6,w*.2));ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.stroke();ctx.restore();}
+function refs(s,al){const u=s/D.H1, at=(n,dx)=>OX+1.44*h(n)*s+dx*h(n)*s, col='rgba(120,140,190,.55)';ctx.save();ctx.globalAlpha=al;ctx.fillStyle=col;
+  const vis=(m)=>m*u>40&&m*u<1500;const lab=(t,x,m)=>{const a=al*clamp((m*u-120)/80)*clamp((1000-m*u)/150);text(t,x,GY-m*u-28,28,a,{nodrift:true,weight:700,color:'#b9c6e6',blur:6});};
+  if(vis(.0065)){const x=at(1,-.72),L=.0065*u;ctx.fillStyle='rgba(240,232,210,.9)';ctx.beginPath();ctx.ellipse(x,GY-L*.16,L/2,L*.16,0,0,7);ctx.fill();text('grain of rice',x+L*.1,GY+46,28,al*clamp((L-150)/80),{nodrift:true,weight:700,color:'#d8d2c0'});ctx.fillStyle=col;}
+  if(vis(1.7)){const x=at(15,.42),q=1.7*u;ctx.beginPath();ctx.arc(x,GY-q*.92,q*.08,0,7);ctx.fill();rr(x-q*.13,GY-q*.82,q*.26,q*.42,q*.07);ctx.fill();rr(x-q*.11,GY-q*.45,q*.095,q*.45,q*.03);ctx.fill();rr(x+q*.015,GY-q*.45,q*.095,q*.45,q*.03);ctx.fill();lab('you',x,1.7);}
+  if(vis(7)){const x=at(19,.36),q=7*u;ctx.fillRect(x-q*.5,GY-q*.62,q,q*.62);ctx.beginPath();ctx.moveTo(x-q*.6,GY-q*.62);ctx.lineTo(x,GY-q);ctx.lineTo(x+q*.6,GY-q*.62);ctx.fill();lab('house',x,7);}
+  if(vis(96)){const x=at(25,.42),q=96*u;ctx.fillRect(x-q*.07,GY-q*.8,q*.14,q*.8);ctx.beginPath();ctx.moveTo(x-q*.08,GY-q*.8);ctx.lineTo(x,GY-q);ctx.lineTo(x+q*.08,GY-q*.8);ctx.fill();ctx.fillStyle='rgba(255,240,200,.6)';ctx.beginPath();ctx.arc(x,GY-q*.72,q*.045,0,7);ctx.fill();ctx.fillStyle=col;lab('Big Ben',x,96);}
+  if(vis(443)){const x=at(29,.62),q=443*u;ctx.fillRect(x-q*.16,GY-q*.2,q*.32,q*.2);ctx.fillRect(x-q*.115,GY-q*.68,q*.23,q*.5);ctx.fillRect(x-q*.085,GY-q*.8,q*.17,q*.13);ctx.fillRect(x-q*.04,GY-q*.86,q*.08,q*.08);ctx.fillRect(x-q*.008,GY-q,q*.016,q*.16);lab('Empire State Building',x,443);}
+  ctx.restore();}
+window.render=t=>{const u=((t%T)+T)%T;ctx.setTransform(1,0,0,1,0,0);backdrop(u,T,'#1a2144','#05060d');
+  const back=u>=10.6,k=u<10.6?pw(K,u):lerp(29,1,eio(ph(u,10.6,13.2))),end=ph(u,8.9,10.0),s=HP/Math.pow(R,k-1);
+  const A=back?{}:angles(k,end),load=back?1-ph(u,13.7,14):0;
+  ctx.fillStyle='#141a30';ctx.fillRect(0,GY,W,H-GY);ctx.strokeStyle='#8fa3d0';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,GY);ctx.lineTo(W,GY);ctx.stroke();
+  refs(s,1);for(let n=1;n<=N;n++){const H=h(n)*s;if(H>1600||H<2)continue;dom(n,A[n]??(!back&&n<k?D.rest:0),s,1,load);}
+  const a=win(u,-1,2.55,.1,.12),b=win(u,2.6,8.85,.12,.1),c=win(u,8.95,10.55,.12,.1),d=win(u,10.65,13.65,.12,.12),e=win(u,13.75,17.5,.12,.1);
+  T1('This domino is 5 mm tall.',300,76,a);T1('Each next one: 1.5× bigger.',385,60,a,{color:GOLD});
+  caption('Guess how tall #29 is:\na door · a house · a skyscraper',1350,Math.max(a*ph(u,.25,.4),win(u,2.6,4.6,.05,.15)),50,{color:GOLD});
+  const n=Math.min(N,Math.floor(k));
+  if(b>0){T1(`#${n}`,300,64,b,{color:CYAN});text(nice(h(n)*D.H1),W/2,420,120,b,{nodrift:true,color:'#fff',glow:'#4aa8ff',blur:30});}
+  caption(k<16?'Still shorter than you…':k<21?'Already taller than you.':'Still the same little push.',1350,win(u,4.7,8.85,.12,.1),52);
+  T1('#29: 426 m.',300,92,c,{color:GOLD});T1('Taller than the Empire State’s roof.',390,54,c);caption('All from a 5 mm domino.',1350,c,58);
+  T1('Plot twist:',300,64,d,{color:GOLD});T1('your push did almost nothing.',380,64,d);
+  caption(u<12.1?'Standing it up stored the energy.\nGravity did the rest.':'Your push: 2 billionths of a joule.\nLast fall: 10 trillion joules.',1350,d*Math.min(1,Math.abs(u-12.1)/.1),50,{color:u<12.1?'#fff':GOLD});
+  T1('Everything big was',300,72,e);T1('already waiting to fall.',385,72,e,{color:GOLD});caption('Send this to someone\nabout to take a tiny first step.',1350,e*ph(u,14.2,14.4),54);
+  note('Heights to scale. Playback speed varies. Solid plastic dominoes, no air.',1);finishFrame(u);};
+</script></body></html>

@@ -1,0 +1,43 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "This beat speeds up forever. Until you check.",
+  "description": "Six layers of the same beat, each twice as fast as the next. All of them speed up, while the fastest fades out and a slow one fades in. After 17 seconds every layer has moved up exactly one step, so the sound is back where it began and the average speed never changed. Known as the Risset rhythm, after composer Jean-Claude Risset. Loop it.\n\n계속 빨라지는 것 같지만 17초 뒤에는 처음과 똑같은 빠르기예요. 반복해서 들어 보세요.",
+  "tags": [
+   "risset rhythm",
+   "audio illusion",
+   "sound",
+   "music",
+   "brain"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-02-03T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Sound on. 🥁 It keeps getting faster…\nLet it loop 3 times. Then check.\n\n계속 빨라지는 것 같지만 17초 뒤에는 처음과 똑같은 빠르기예요. 반복해서 들어 보세요.\n\nSend this to a friend who'd get it wrong 👀\n\n#audioillusion #music #drums #brain #science",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 1950,
+  "video_url": null,
+  "first_comment": "How many loops before your brain gave up? 🥁 몇 번 반복해서 들었어요?",
+  "queueAt": "2027-01-09T12:00:00Z"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=Z-VjDxckkg8",
+    "views": 1787166,
+    "published": "2026-08-02",
+    "title": "Recreating The Impossible Rhythm Illusion In \"The Odyssey\" Soundtrack"
+   }
+  ],
+  "search_query": "shepard tone illusion",
+  "checked": "2027-01-01"
+ },
+ "note": "2027-01-01 자동 제작(17초). 2027-02-03 유튜브 예약."
+}

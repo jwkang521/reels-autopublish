@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<!-- 10:1 감속 톱니 20단. 중심 거리·반지름은 실제 맞물림 비율(80:8). -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script><script src="predict.js"></script><script src="kit.js"></script>
+<script>
+const T=17,GOLD="#f4c76a",CYAN="#7fe3ff",RED="#ff7a5c",GREEN="#7dffb0";
+let D;window.setData=d=>{D=d;initGrain();window.ready=true;};
+const pw=(M,u)=>{for(let i=1;i<M.length;i++)if(u<=M[i][0]||i===M.length-1)return lerp(M[i-1][1],M[i][1],ph(u,M[i-1][0],M[i][0]));};
+const fit=(s,w,sz)=>{ctx.save();ctx.font=`900 ${sz}px ${FONT}`;const m=ctx.measureText(s).width;ctx.restore();return m>w?sz*w/m:sz;};
+const DD=150,RB=DD*80/88,RS=DD*8/88,Y=31557600;let C=null;
+const pos=()=>{if(C)return C;C=[];for(let i=0;i<20;i++){const r=Math.floor(i/4),q=i%4,c=r%2?3-q:q;C.push([540+(c-1.5)*DD,560+r*DD]);}return C;};
+const LT=[[3.3,0],[4.6,.3],[8.9,17.638]];   // 영상 시각 → log10(초)
+function teeth(x,y,R,n,a,h){ctx.beginPath();for(let i=0;i<n;i++){const p=2*Math.PI/n,b=a+i*p;for(const[f,r]of[[-.27,R-h],[-.15,R+h],[.15,R+h],[.27,R-h]])ctx.lineTo(x+r*Math.cos(b+f*p),y+r*Math.sin(b+f*p));}ctx.closePath();}
+function gear(i,turns,rate,al,col){const[x,y]=pos()[i],blur=clamp((rate-.06)/.25),a=turns*2*Math.PI*(i%2?-1:1);ctx.save();ctx.globalAlpha=al;
+  teeth(x,y,RB,80,blur>=1?0:a,3.5);const g=ctx.createRadialGradient(x-40,y-50,10,x,y,RB);g.addColorStop(0,col[0]);g.addColorStop(1,col[1]);ctx.fillStyle=g;ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.save();ctx.globalAlpha=al*(1-blur*.85);for(let k=0;k<5;k++){const b=a+k*2*Math.PI/5;ctx.fillStyle='rgba(6,8,18,.72)';ctx.beginPath();ctx.arc(x,y,RB*.8,b+.14,b+2*Math.PI/5-.14);ctx.arc(x,y,RB*.36,b+2*Math.PI/5-.3,b+.3,true);ctx.closePath();ctx.fill();}
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+RB*.89*Math.cos(a-Math.PI/2),y+RB*.89*Math.sin(a-Math.PI/2),6,0,7);ctx.fill();ctx.restore();
+  if(blur>0){ctx.globalAlpha=al*blur*.55;ctx.strokeStyle=CYAN;ctx.lineWidth=3;for(const r of[.45,.6,.75,.89]){ctx.beginPath();ctx.arc(x,y,RB*r,0,7);ctx.stroke();}}
+  ctx.globalAlpha=al;teeth(x,y,RS,8,blur>=1?0:a,3);ctx.fillStyle='#f0d9a0';ctx.fill();ctx.restore();}
+function motor(turns,al,hot){const[x,y]=pos()[0],X=x-DD,a=-turns*2*Math.PI;ctx.save();ctx.globalAlpha=al;ctx.fillStyle='#39415f';rr(X-46,y-46,92,92,16);ctx.fill();ctx.strokeStyle=hot?RED:GOLD;ctx.lineWidth=4;ctx.shadowColor=hot?RED:GOLD;ctx.shadowBlur=24;ctx.stroke();teeth(X,y,RS,8,a,3);ctx.fillStyle=hot?RED:GOLD;ctx.fill();ctx.restore();
+  ctx.save();ctx.globalAlpha=al;ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(X,y);ctx.lineTo(X+32*Math.cos(a),y+32*Math.sin(a));ctx.stroke();ctx.restore();text('motor',X,y-70,28,al,{nodrift:true,weight:800,color:GOLD});}
+function concrete(al){if(al<=0)return;const[x,y]=pos()[19];ctx.save();ctx.globalAlpha=al*.93;ctx.fillStyle='#8d9098';rr(x-148,y-20,290,172,10);ctx.fill();const r=rng(3);for(let i=0;i<130;i++){ctx.fillStyle=`rgba(${r()>.5?'50,52,60':'200,203,212'},.5)`;ctx.beginPath();ctx.arc(x-142+r()*278,y-14+r()*160,1+r()*3,0,7);ctx.fill();}ctx.restore();text('CONCRETE',x-3,y+92,40,al,{nodrift:true,color:'#20232c',glow:'rgba(0,0,0,0)',blur:0});}
+const say=s=>{const y=s/Y;return s<60?`${Math.max(1,Math.floor(s))} s`:s<3600?`${Math.floor(s/60)} min`:s<86400?`${Math.floor(s/3600)} hours`:y<1?`${Math.floor(s/86400)} days`:y<1e3?`${Math.floor(y)} years`:y<1e6?`${Math.floor(y/1e3)} thousand years`:y<1e9?`${Math.floor(y/1e6)} million years`:`${(y/1e9).toFixed(1)} billion years`;};
+window.render=t=>{const u=((t%T)+T)%T;ctx.setTransform(1,0,0,1,0,0);backdrop(u,T,'#2a2030','#07050a');
+  const l=Math.min(1,win(u,-1,3.08,.1,.1)+ph(u,16.9,17)),a=win(u,3.1,5.25,.12,.12),b=win(u,5.3,6.75,.12,.1),c=win(u,6.8,8.95,.12,.1),c2=win(u,9.05,10.6,.12,.12),d=win(u,10.7,13.9,.12,.12),e=win(u,14,16.9,.12,.1);
+  const ff=u>=3.3&&u<14,lg=ff?pw(LT,Math.min(u,8.9)):0,lg1=ff?pw(LT,Math.min(u+1/30,8.9)):0,s=ff?Math.pow(10,lg):0,ds=ff&&u<8.9?Math.pow(10,lg1)-s:1/30;
+  const rev=d>0?Math.max(0,Math.min(u,12.2)-11.1)+(u>12.2?.006*Math.sin(u*70):0):0;   // 반대로 돌리기: 마지막 톱니를 손으로
+  for(let i=19;i>=0;i--){if(i%2)continue;one(i);}for(let i=19;i>=0;i--){if(i%2)one(i);}
+  function one(i){const k=Math.pow(10,-(i+1));let tr=(ff&&u<8.9?s:ff?s+(u-8.9):u)*k,rt=ds*k;if(d>0&&u>11.1){tr=i===19?rev*.12:Math.min(1,rev*.12*Math.pow(10,19-i))*(i===18?1:0)+tr;rt=u>12.2||i===19?0:i===18?.02:1;}
+    const last=i===19,hot=d>0&&u>11.1;gear(i,tr%1,rt,1,last?['#ffe2a0','#a8691c']:hot?['#ff9a86','#7a2230']:['#a9b9e6','#2c3a66']);}
+  motor(u,1,d>0&&u>11.1);concrete(Math.max(1-ph(u,5.6,6.1),ph(u,13.9,14.3)));
+  if(d>0||c2>0||c>0){const[x,y]=pos()[19];const al=Math.max(c,c2,d);ctx.save();ctx.globalAlpha=al;ctx.strokeStyle=GOLD;ctx.lineWidth=5;ctx.shadowColor=GOLD;ctx.shadowBlur=26;ctx.beginPath();ctx.arc(x,y,RB+14,0,7);ctx.stroke();ctx.restore();}
+  T1('20 Gears',340,112,l);T1('This motor never stops.',290,68,a);T1('The last gear is in concrete.',365,60,a,{color:GOLD});caption('Guess: it snaps · it stalls · nothing',1400,a*ph(u,3.3,3.5),50,{color:GOLD});
+  T1('Nothing happens.',290,76,b);T1('Each gear turns 10× slower.',365,58,b,{color:CYAN});caption('Free the last gear. Fast-forward…',1400,b*ph(u,5.55,5.7),52);
+  if(c>0){T1(say(s),320,92,c,{color:GOLD});caption(lg<9?'Gear by gear, they wake up.':lg<17.3?'The last one: still nothing.':'Age of the universe: it moved 1.6°.',1400,c,52);}
+  T1('One full turn:',290,60,c2);T1('3.2 trillion years.',370,86,c2,{color:GOLD});caption('So concrete changes nothing.',1400,c2*ph(u,9.5,9.7),54);
+  T1('Plot twist:',290,60,d,{color:GOLD});T1('turn the last gear by hand.',365,64,d);caption(u<12.2?'1 turn a second here needs\n10²⁰ turns a second there.':'That’s 10 billion × light speed.\nSo it’s locked. By math.',1400,d*ph(u,11.1,11.3)*Math.min(1,Math.abs(u-12.2)/.1),48,{color:u<12.2?'#fff':RED});
+  T1('It’s still turning.',290,68,e);T1('Nobody will see it finish.',365,64,e,{color:GOLD});caption('Send this to someone who says\n“just 5 more minutes.”',1400,e*ph(u,14.5,14.7),50);
+  if(0)note('',0);finishFrame(u);};
+</script></body></html>
