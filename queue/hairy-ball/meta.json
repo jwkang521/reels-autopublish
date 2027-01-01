@@ -1,0 +1,43 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "You can’t comb this ball flat. Nobody can.",
+  "description": "Comb a hairy ball and a cowlick is always left. Push two together and one still survives. Henri Poincare proved it in 1885. Swap hair for wind and the same rule says that at any moment, somewhere on Earth, the sideways wind is exactly zero (treating the wind as one smooth layer). A doughnut, by the way, can be combed perfectly. The wind shown is an example, not live data.\n\n털공은 아무리 빗어도 가마가 하나는 남아요. 그래서 지구 어딘가에는 지금도 바람이 0인 곳이 있어요.",
+  "tags": [
+   "hairy ball theorem",
+   "topology",
+   "math",
+   "wind",
+   "earth"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-30T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "Comb it left. Comb it right. 💇\nOne cowlick always survives.\n\n털공은 아무리 빗어도 가마가 하나는 남아요. 그래서 지구 어딘가에는 지금도 바람이 0인 곳이 있어요.\n\nSend this to a friend who'd get it wrong 👀\n\n#math #topology #hair #science #mindblown",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 1300,
+  "video_url": null,
+  "first_comment": "How many cowlicks do you have? 1 or 2? 💇 가마가 몇 개예요? 하나, 둘?",
+  "queueAt": "2027-01-07T12:00:00Z"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=BHdbsHFs2P0",
+    "views": 3821951,
+    "published": "2026-01-01",
+    "title": "Why you can't comb a hairy ball, and why we care"
+   }
+  ],
+  "search_query": "sphere inside out",
+  "checked": "2027-01-01"
+ },
+ "note": "2027-01-01 자동 제작(17초). 2027-01-30 유튜브 예약."
+}

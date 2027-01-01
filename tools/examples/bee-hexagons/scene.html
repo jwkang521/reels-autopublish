@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!-- 같은 밀랍으로 짓는 방 경주. 칸·벽 순서는 data.json(physics.py) 그대로. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script><script src="predict.js"></script><script src="kit.js"></script>
+<script>
+const T=17,GOLD="#f4c76a",CYAN="#7fe3ff",RED="#ff7a5c",GREEN="#7dffb0";
+let D;window.setData=d=>{D=d;initGrain();window.ready=true;};
+const pw=(M,u)=>{for(let i=1;i<M.length;i++)if(u<=M[i][0]||i===M.length-1)return lerp(M[i-1][1],M[i][1],ph(u,M[i-1][0],M[i][0]));};
+const fit=(s,w,sz)=>{ctx.save();ctx.font=`900 ${sz}px ${FONT}`;const m=ctx.measureText(s).width;ctx.restore();return m>w?sz*w/m:sz;};
+const K=[['tri','triangles','#ff9a86',568],['sq','squares','#7fe3ff',840],['hex','hexagons',GOLD,1112]],U=57,X0=112;
+function row(k,name,c,y,wax,al,hl){const L=D[k];ctx.save();ctx.globalAlpha=al;ctx.lineCap='round';ctx.lineJoin='round';let n=0;
+  for(const q of L){const prev=n?L[n-1].w:0;if(prev>=wax)break;const done=wax>=q.w;const px=p=>[X0+p[0]*U,y+p[1]*U-118];if(done){const g=ctx.createLinearGradient(0,y-118,0,y+118);g.addColorStop(0,c);g.addColorStop(1,'#a3641c');ctx.globalAlpha=al*(hl?.75:.42);ctx.fillStyle=g;ctx.beginPath();q.p.forEach((p,i)=>i?ctx.lineTo(...px(p)):ctx.moveTo(...px(p)));ctx.closePath();ctx.fill();}
+    ctx.globalAlpha=al;ctx.strokeStyle='#fff1cf';ctx.lineWidth=5;let left=wax-prev;for(const e of q.e){const l=Math.hypot(e[2]-e[0],e[3]-e[1]),f=clamp(left/l);if(f<=0)break;ctx.beginPath();ctx.moveTo(...px([e[0],e[1]]));ctx.lineTo(...px([lerp(e[0],e[2],f),lerp(e[1],e[3],f)]));ctx.stroke();left-=l;}
+    if(done)n++;else break;}ctx.restore();return n;}
+function hexGrid(al,fill,u){const a=92,w=a*Math.sqrt(3);ctx.save();ctx.globalAlpha=al;ctx.beginPath();ctx.rect(0,470,W,800);ctx.clip();for(let j=-1;j<7;j++)for(let i=-1;i<8;i++){const x=(i+.5*(j&1))*w+20,y=500+j*1.5*a,f=clamp(fill*1.6-((i*3+j*5+40)%9)/14);ctx.beginPath();for(let k=0;k<6;k++)ctx.lineTo(x+a*Math.sin(Math.PI/3*k),y-a*Math.cos(Math.PI/3*k));ctx.closePath();ctx.fillStyle='#241505';ctx.fill();if(f>0){ctx.save();ctx.clip();const g=ctx.createLinearGradient(0,y-a,0,y+a);g.addColorStop(0,'#ffd774');g.addColorStop(1,'#c87512');ctx.fillStyle=g;const ly=y+a-2*a*f;ctx.beginPath();ctx.moveTo(x-a,ly+5*Math.sin(u*3+i));ctx.quadraticCurveTo(x,ly+10*Math.sin(u*3+i+1),x+a,ly+5*Math.sin(u*3+i+2));ctx.lineTo(x+a,y+a);ctx.lineTo(x-a,y+a);ctx.fill();ctx.fillStyle='rgba(255,255,255,.18)';ctx.beginPath();ctx.ellipse(x-30,y-35,22,12,-.6,0,7);ctx.fill();ctx.restore();ctx.beginPath();for(let k=0;k<6;k++)ctx.lineTo(x+a*Math.sin(Math.PI/3*k),y-a*Math.cos(Math.PI/3*k));ctx.closePath();}
+  ctx.strokeStyle='#ffe2a0';ctx.lineWidth=9;ctx.stroke();}ctx.restore();}
+// 방 바닥을 위에서 본 모양: 벌(마름모 3개) / 페예시 토트 1964(육각형 2개 + 마름모 2개)
+function floor(x,y,a,kind,al,k){const V=[...Array(6)].map((_,i)=>[x+a*Math.sin(Math.PI/3*i),y-a*Math.cos(Math.PI/3*i)]),P=(p,c)=>{ctx.fillStyle=c;ctx.beginPath();p.forEach(q=>ctx.lineTo(...q));ctx.closePath();ctx.fill();ctx.stroke();};ctx.save();ctx.globalAlpha=al;ctx.strokeStyle='#fff1cf';ctx.lineWidth=7;ctx.lineJoin='round';ctx.shadowColor=kind?CYAN:GOLD;ctx.shadowBlur=30*k;
+  if(!kind){const o=[x,y];P([o,V[0],V[1],V[2]],'#f0b23e');P([o,V[2],V[3],V[4]],'#b9731a');P([o,V[4],V[5],V[0]],'#d9922a');}
+  else{const M=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2],t=[x,y-a/3],b=[x,y+a/3],A=M(V[0],V[1]),B=M(V[2],V[3]),C=M(V[3],V[4]),E=M(V[5],V[0]);   // 깎은 정팔면체를 [110]에서 본 배치: 육각형 2 + 마름모 2
+    P([A,V[1],V[2],B,b,t],'#4fb6d8');P([C,V[4],V[5],E,t,b],'#2a7fa0');P([V[0],A,t,E],'#8fe0f5');P([V[3],C,b,B],'#6fcbe6');}
+  ctx.restore();}
+window.render=t=>{const u=((t%T)+T)%T;ctx.setTransform(1,0,0,1,0,0);backdrop(u,T,'#3a2610','#0a0603','255,214,140');
+  const a=Math.min(1,win(u,-1,3.3,.1,.12)+ph(u,16.9,17)),b=win(u,3.4,6.9,.12,.12),c=win(u,7,9.9,.12,.12),d=win(u,10,13.5,.12,.12),e=win(u,13.6,16.9,.12,.1);
+  const race=u<7?1-ph(u,6.85,7):ph(u,16.9,17);if(race>0){const wx=u>10?4:lerp(4,122,ph(u,0,5.6));for(const[k,nm,cl,y]of K){const n=row(k,nm,cl,y,wx,race,u>5.7&&k==='hex');text(nm,X0,y-142,30,race,{align:'left',weight:800,nodrift:true,color:cl});text(`${n} rooms`,968,y-142,36,race,{align:'right',nodrift:true,color:'#fff'});}}
+  T1('Same wax. Same size rooms.',280,62,a);T1('Who builds the most?',352,70,a,{color:GOLD});caption('Guess: triangles · squares · hexagons',1385,a*(u>16?0:1)*ph(u,.3,.5),48,{color:GOLD});
+  T1(u<5.7?'Every wall costs wax.':'Hexagons win.',310,80,b*Math.min(1,Math.abs(u-5.7)/.08),{color:u<5.7?'#fff':GOLD});caption(u<5.7?'Neighbors share walls.':'Same wax: 54 rooms vs 46.',1385,b*Math.min(1,Math.abs(u-5.7)/.08),54);
+  if(c>0)hexGrid(c,ph(u,7,9.6),u);T1('Nothing beats the hexagon.',310,68,c);T1('7% less wax than squares.',390,58,c,{color:GOLD});caption('Bees use it. Proven best in 1999.',1360,c*ph(u,8,8.2),54);
+  if(d>0){floor(310,830,165,0,d,1);floor(770,830,165,1,d*ph(u,11.5,11.8),1);text('bee',310,1050,42,d,{nodrift:true,color:GOLD});text('better',770,1050,42,d*ph(u,11.5,11.8),{nodrift:true,color:CYAN});text('bottom of one room, seen from above',540,590,30,d,{nodrift:true,weight:700,color:'#d8c6a0'});}
+  T1('Plot twist:',300,62,d,{color:GOLD});T1('bees got the floor wrong.',380,68,d);caption(u<11.5?'The walls are perfect. The floor isn’t.':'In 1964 a mathematician found\na floor that needs less wax.',1360,d*ph(u,10.4,10.6)*Math.min(1,Math.abs(u-11.5)/.1),50);
+  if(e>0)hexGrid(e,1,u);T1('It wastes far less than 1%.',310,70,e);T1('And bees never took a class.',390,62,e,{color:GOLD});caption('Send this to the perfectionist\nin your life.',1360,e*ph(u,14.1,14.3),54);
+  note(u>7&&u<16.9?(d>0?'Shapes simplified. L. Fejes Tóth, 1964':'Hales, honeycomb theorem, 1999'):'Flat cells of equal area, equal wall length',Math.max(a,b,c,d,e));finishFrame(u);};
+</script></body></html>

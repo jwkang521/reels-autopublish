@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<!-- 타원 당구대. 공의 경로는 정확한 타원 반사. 세로가 긴 축. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script><script src="predict.js"></script><script src="kit.js"></script>
+<script>
+const T=17,GOLD="#f4c76a",CYAN="#7fe3ff",RED="#ff7a5c",GREEN="#7dffb0";
+let D;window.setData=d=>{D=d;initGrain();window.ready=true;};
+const pw=(M,u)=>{for(let i=1;i<M.length;i++)if(u<=M[i][0]||i===M.length-1)return lerp(M[i-1][1],M[i][1],ph(u,M[i-1][0],M[i][0]));};
+const fit=(s,w,sz)=>{ctx.save();ctx.font=`900 ${sz}px ${FONT}`;const m=ctx.measureText(s).width;ctx.restore();return m>w?sz*w/m:sz;};
+const S0=395,CX=540,CY=880;const sx=(x,y)=>[CX+y*S0,CY-x*S0];           // 긴 축을 세로로
+function hit(x,y,dx,dy){const a=D.a,b=D.b,A=dx*dx/a/a+dy*dy/b/b,B=2*(x*dx/a/a+y*dy/b/b),C=x*x/a/a+y*y/b/b-1,t=(-B+Math.sqrt(Math.max(0,B*B-4*A*C)))/2/A;return[x+t*dx,y+t*dy,t];}
+function shot(th){const[X,Y,t]=hit(-D.c,0,Math.cos(th),Math.sin(th));return{X,Y,t};}
+const on=(s,l)=>{if(l<=s.t){const q=l/s.t;return[lerp(-D.c,s.X,q),s.Y*q];}const r=2*D.a-s.t,q=Math.min(1,(l-s.t)/r);return[lerp(s.X,D.c,q),s.Y*(1-q)];};
+function table(){ctx.save();ctx.lineWidth=46;ctx.strokeStyle='#6b3f1d';ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=60;ctx.beginPath();ctx.ellipse(CX,CY,D.b*S0+36,D.a*S0+36,0,0,7);ctx.stroke();ctx.shadowBlur=0;ctx.lineWidth=4;ctx.strokeStyle='#d9a25a';ctx.beginPath();ctx.ellipse(CX,CY,D.b*S0+58,D.a*S0+58,0,0,7);ctx.stroke();
+  const g=ctx.createRadialGradient(CX,CY-120,40,CX,CY,430);g.addColorStop(0,'#1f7d5c');g.addColorStop(1,'#0b3a2c');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(CX,CY,D.b*S0+13,D.a*S0+13,0,0,7);ctx.fill();
+  const[x,y]=sx(D.c,0);ctx.fillStyle='#000';ctx.beginPath();ctx.arc(x,y,D.PR*S0*1.35,0,7);ctx.fill();ctx.strokeStyle='rgba(244,199,106,.9)';ctx.lineWidth=4;ctx.stroke();ctx.restore();}
+function spot(al){const[x,y]=sx(-D.c,0);ctx.save();ctx.globalAlpha=al;ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.setLineDash([7,7]);ctx.beginPath();ctx.arc(x,y,26,0,7);ctx.stroke();ctx.restore();}
+function ball(x,y,c,al=1,r=13){const p=sx(x,y);ctx.save();ctx.globalAlpha=al;ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=20;ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.arc(p[0]-r*.3,p[1]-r*.3,r*.3,0,7);ctx.fill();ctx.restore();}
+function path(pts,c,al,w=4){ctx.save();ctx.globalAlpha=al;ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineJoin='round';ctx.beginPath();pts.forEach((p,i)=>{const q=sx(p[0],p[1]);i?ctx.lineTo(...q):ctx.moveTo(...q);});ctx.stroke();ctx.restore();}
+const single=(th,a,b,u,c)=>{if(u<a||u>b+.35)return;const s=shot(th),l=2*D.a*ph(u,a,b),p=on(s,l),f=1-ph(u,b,b+.35);path(l<=s.t?[[-D.c,0],p]:[[-D.c,0],[s.X,s.Y],p],c,.7*f);if(u<b)ball(p[0],p[1],'#fff',1,17);else{const q=sx(D.c,0);ctx.save();ctx.globalAlpha=f;ctx.strokeStyle=GOLD;ctx.lineWidth=6;ctx.beginPath();ctx.arc(q[0],q[1],24+70*(1-f),0,7);ctx.stroke();ctx.restore();}};
+const SH=[...Array(60)].map((_,i)=>({...shotLazy(i)}));function shotLazy(i){return{th:2*Math.PI*(i+.5)/60,h:i/60};}
+function burst(u,a,b,fade=.4){if(u<a||u>b+fade)return;const l=2*D.a*ph(u,a,b),f=1-ph(u,b,b+fade);SH.forEach(q=>{const s=shot(q.th),p=on(s,l),c=`hsl(${q.h*360},95%,68%)`;const L0=Math.max(0,l-.5),pts=[on(s,L0)];if(L0<s.t&&l>s.t)pts.push([s.X,s.Y]);pts.push(p);path(pts,c,.45*f,3);if(u<b)ball(p[0],p[1],c,1,11);});
+  if(u>=b){const q=sx(D.c,0);ctx.save();ctx.globalAlpha=f;ctx.strokeStyle=GOLD;ctx.shadowColor=GOLD;ctx.shadowBlur=40;ctx.lineWidth=12;ctx.beginPath();ctx.arc(q[0],q[1],30+150*(1-f),0,7);ctx.stroke();ctx.restore();}}
+window.render=t=>{const u=((t%T)+T)%T;ctx.setTransform(1,0,0,1,0,0);backdrop(u,T,'#123028','#040a08');table();
+  const a=Math.min(1,win(u,-1,3.3,.1,.12)+ph(u,16.9,17)),b=win(u,3.4,7.5,.12,.12),c=win(u,7.6,9.9,.12,.12),d=win(u,10,13.5,.12,.12),e=win(u,13.6,16.9,.12,.1);
+  spot(1);if(u<3.35||u>16.9||(u>=3.35&&u<3.6)||(u>13.6&&u<14))ball(-D.c,0,'#fff',1,17);
+  single(2.25,0,1.25,u,'#fff');single(1.0,1.25,2.25,u,CYAN);single(-1.75,2.25,3.15,u,RED);burst(u,3.6,6.6,.8);
+  if(c>0){[[.9,CYAN],[2.0,GOLD],[-2.6,RED]].forEach(([th,q],i)=>{const s=shot(th),k=ph(u,7.7+i*.15,8.5+i*.15),l=2*D.a*k,p=on(s,l);path(l<=s.t?[[-D.c,0],p]:[[-D.c,0],[s.X,s.Y],p],q,c,6);});}
+  if(d>0){const P=D.P,n=Math.floor(Math.pow(ph(u,10.5,13.2),2.2)*158),f=Math.pow(ph(u,10.5,13.2),2.2)*158-n;const pts=P.slice(0,n+1);if(u>10.5){const A=P[n],B=P[n+1];pts.push([lerp(A[0],B[0],f),lerp(A[1],B[1],f)]);}
+    path(pts,'#ffc4b4',d*.85,2);const q=pts[pts.length-1],mv=ph(u,10.05,10.45);ball(u<10.5?-D.c:q[0],u<10.5?-D.off*eio(mv):q[1],'#fff',d,17);}
+  burst(u,14,16.2,.6);
+  T1('On this table,',290,64,a);T1('you can’t miss.',365,84,a,{color:GOLD});caption('60 shots, any direction. Guess:\n10 go in · 30 go in · all 60?',1412,Math.max(a*(u>16?0:1)*ph(u,.3,.5),win(u,3.3,4.9,.02,.12)),46,{color:GOLD});
+  T1('60 balls. Every direction.',330,66,b);caption(u<6.6?'Watch when they land.':'60 out of 60. Same instant.',1412,win(u,5,7.5,.12,.12)*Math.min(1,Math.abs(u-6.6)/.08),54,{color:u<6.6?'#fff':GOLD});
+  T1('Every path is the',290,64,c);T1('exact same length.',365,72,c,{color:CYAN});caption('One bounce. Always in.',1412,c*ph(u,8.4,8.6),54);
+  T1('Plot twist:',290,60,d,{color:GOLD});T1('move the ball a little.',365,72,d);caption('This shot: 10,000 bounces.\nNever in.',1412,d*ph(u,11.4,11.6),50,{color:RED});
+  T1('It was never your aim.',290,68,e);T1('It was where you stood.',365,68,e,{color:GOLD});caption('Send this to a friend\nwho always blames the table.',1412,e*ph(u,14.1,14.3),50);
+  finishFrame(u);};
+</script></body></html>

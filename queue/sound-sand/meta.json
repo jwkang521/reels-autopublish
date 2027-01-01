@@ -1,0 +1,49 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "Nobody is drawing this. It’s one single note.",
+  "description": "Put sand on a metal plate, play one note, and a pattern appears. Change the note and the pattern changes. But the sand is not drawing the sound: it gets kicked off every spot that shakes and piles up along the lines that stay still. Patterns and notes are computed for a free 24 cm square steel plate, 1 mm thick. Sand motion is sped up.\n\n소리를 바꾸면 모래 무늬가 바뀌어요. 모래가 모인 곳은 사실 떨리지 않는 조용한 자리예요.",
+  "tags": [
+   "chladni",
+   "cymatics",
+   "sound",
+   "physics",
+   "satisfying"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-27T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "One plate. Some sand. One note. 🔊\nNow change the note.\n\n소리를 바꾸면 모래 무늬가 바뀌어요. 모래가 모인 곳은 사실 떨리지 않는 조용한 자리예요.\n\nSend this to a friend who'd get it wrong 👀\n\n#physics #sound #satisfying #science #music",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 9500,
+  "video_url": null,
+  "first_comment": "Which pattern was your favorite: 1, 2, 3 or 4? 🎶 몇 번째 무늬가 제일 마음에 들어요?",
+  "queueAt": "2027-01-05T23:00:00Z"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=Uam0gGS-Ofg",
+    "views": 1603002,
+    "published": "2026-09-27",
+    "title": "Once You Understand Cymatics, You Become Dangerously Magnetic"
+   },
+   {
+    "url": "https://www.youtube.com/watch?v=Zuo9zlbHXA0",
+    "views": 1817173,
+    "published": "2026-08-27",
+    "title": "When Sound Shapes Reality — Obsidian Frequency (Dark Electronic × PSYBASS)"
+   }
+  ],
+  "search_query": "sound frequency patterns cymatics",
+  "checked": "2027-01-01"
+ },
+ "note": "2027-01-01 자동 제작(17초). 2027-01-27 유튜브 예약."
+}

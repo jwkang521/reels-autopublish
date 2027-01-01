@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!-- 자니베코프 효과. 자세는 data.json(오일러 방정식) 그대로. 정사영. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="common.js"></script><script src="predict.js"></script><script src="kit.js"></script>
+<script>
+const T=17,GOLD="#f4c76a",CYAN="#7fe3ff",RED="#ff7a5c",GREEN="#7dffb0";
+let D;window.setData=d=>{D=d;initGrain();window.ready=true;};
+const pw=(M,u)=>{for(let i=1;i<M.length;i++)if(u<=M[i][0]||i===M.length-1)return lerp(M[i-1][1],M[i][1],ph(u,M[i-1][0],M[i][0]));};
+const fit=(s,w,sz)=>{ctx.save();ctx.font=`900 ${sz}px ${FONT}`;const m=ctx.measureText(s).width;ctx.restore();return m>w?sz*w/m:sz;};
+const rot=q=>{const[w,x,y,z]=q;return[[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y)],[2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x)],[2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]];};
+const mv=(M,v)=>M.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]);
+const Qat=(A,s)=>{const f=clamp(s*100,0,A.length-1.01),i=Math.floor(f),k=f-i,a=A[i],b=A[i+1];const q=a.map((v,j)=>lerp(v,b[j],k)),n=Math.hypot(...q);return q.map(v=>v/n);};
+// 면 목록: {p:[점...], n:법선, c:[r,g,b]}
+function cyl(L,r,ax,o,c){const F=[],n=18,pt=(t,e)=>{const A=[r*Math.cos(t),r*Math.sin(t)],v=[0,0,0];v[ax]=e*L/2;v[(ax+1)%3]=A[0];v[(ax+2)%3]=A[1];return v.map((q,i)=>q+o[i]);},nn=t=>{const v=[0,0,0];v[(ax+1)%3]=Math.cos(t);v[(ax+2)%3]=Math.sin(t);return v;};
+  const SEG=6;for(let i=0;i<n;i++){const a=2*Math.PI*i/n,b=2*Math.PI*(i+1)/n;for(let s=0;s<SEG;s++){const e0=-1+2*s/SEG,e1=-1+2*(s+1)/SEG;F.push({p:[pt(a,e0),pt(b,e0),pt(b,e1),pt(a,e1)],n:nn((a+b)/2),c});}}
+  for(const e of[-1,1]){const v=[0,0,0];v[ax]=e;F.push({p:[...Array(n)].map((_,i)=>pt(2*Math.PI*i/n,e)),n:v,c});}return F;}
+function box(a,b,c,cols){const F=[];[[0,1,2,a,b,c],[1,2,0,b,c,a],[2,0,1,c,a,b]].forEach(([i,j,k,A,B,C],f)=>{for(const e of[-1,1]){const v=(s,t)=>{const q=[0,0,0];q[i]=e*A/2;q[j]=s*B/2;q[k]=t*C/2;return q;},n=[0,0,0];n[i]=e;F.push({p:[v(-1,-1),v(1,-1),v(1,1),v(-1,1)],n,c:cols(i,e)});}});return F;}
+// 화면: 위쪽 20도에서 내려다본 정사영
+const VT=.36,cV=Math.cos(VT),sV=Math.sin(VT);const view=v=>[v[0],v[1]*cV-v[2]*sV,v[1]*sV+v[2]*cV];
+function draw(F,M,X,Y,S,al,map=v=>v){const L=[.35,.62,.7],o=[];for(const f of F){const n=view(map(mv(M,f.n)));if(n[2]<=0)continue;const p=f.p.map(q=>view(map(mv(M,q))));o.push({p,n,c:f.c,z:p.reduce((s,q)=>s+q[2],0)/p.length,d:f.d});}
+  o.sort((a,b)=>a.z-b.z);ctx.save();ctx.globalAlpha=al;for(const f of o){const k=.25+.85*Math.max(0,f.n[0]*L[0]+f.n[1]*L[1]+f.n[2]*L[2]),sp=Math.pow(Math.max(0,f.n[2]*.8+f.n[1]*.6),24)*90;const c=`rgb(${f.c.map(v=>Math.min(255,Math.round(v*k+sp))).join()})`;ctx.fillStyle=c;ctx.strokeStyle=c;ctx.lineWidth=1.5;ctx.beginPath();f.p.forEach((q,i)=>i?ctx.lineTo(X+q[0]*S,Y-q[1]*S):ctx.moveTo(X+q[0]*S,Y-q[1]*S));ctx.closePath();ctx.fill();ctx.stroke();}ctx.restore();}
+let TF;const handle=()=>TF||(TF=[...cyl(2,.18,0,[0,-D.com[1],0],[250,190,90]),...cyl(1,.18,1,[0,-.68-D.com[1],0],[120,215,255])]);
+const PH=[71.5,147.6,7.8],plain=box(...PH,(i,e)=>i===2?(e>0?[250,190,90]:[200,90,70]):[150,160,190]);
+const phone=box(...PH,(i,e)=>i===2?(e>0?[18,22,40]:[200,205,225]):[120,126,145]);
+const spinUp={0:v=>[v[1],v[0],-v[2]],1:v=>v,2:v=>[v[0],v[2],-v[1]]};   // 회전축을 화면 세로로
+function arrow(M,ax,X,Y,S,al,mid){const e=[0,0,0];e[ax]=1;const v=view(spinUp[ax](mv(M,e))),L=105*S,x=X+v[0]*L,y=Y-v[1]*L,c=mid?GOLD:'#fff',a=Math.atan2(y-Y,x-X);ctx.save();ctx.globalAlpha=al;ctx.strokeStyle=ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=16;ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(X,Y);ctx.lineTo(x,y);ctx.stroke();ctx.translate(x,y);ctx.rotate(a);ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-12,-15);ctx.lineTo(-12,15);ctx.fill();ctx.restore();}
+function glowDisc(al,y=870){ctx.save();const g=ctx.createRadialGradient(540,y,20,540,y,430);g.addColorStop(0,`rgba(90,120,255,${.28*al})`);g.addColorStop(1,'rgba(90,120,255,0)');ctx.fillStyle=g;ctx.fillRect(0,300,W,1150);ctx.restore();}
+function scr(M,X,Y,S,al,map){const n=view(map(mv(M,[0,0,1])));if(n[2]<=0.02)return;const q=(x,y)=>{const v=view(map(mv(M,[x,y,4])));return[X+v[0]*S,Y-v[1]*S];};const o=q(0,0),ex=q(1,0),ey=q(0,1);ctx.save();ctx.globalAlpha=al;ctx.transform(ex[0]-o[0],ex[1]-o[1],-(ey[0]-o[0]),-(ey[1]-o[1]),o[0],o[1]);
+  const g=ctx.createLinearGradient(-30,-68,30,68);g.addColorStop(0,'#6a5cff');g.addColorStop(.5,'#ff6fae');g.addColorStop(1,'#ffc46b');ctx.fillStyle=g;rr(-32,-70,64,140,8);ctx.fill();ctx.fillStyle='#fff';ctx.font=`800 20px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('9:41',0,-44);ctx.restore();}
+window.render=t=>{const u=((t%T)+T)%T;ctx.setTransform(1,0,0,1,0,0);backdrop(u,T,'#161d42','#04050c');
+  const a=Math.min(1,win(u,-1,3.3,.1,.12)+ph(u,16.9,17)),b=win(u,3.4,6.1,.12,.12),c=win(u,6.2,9.9,.15,.12),d=win(u,10,13.5,.12,.12),e=win(u,13.6,16.9,.12,.1);
+  const tA=Math.max(0,Math.min(1,Math.max(u<6.2?1-ph(u,6.05,6.2):0,ph(u,13.5,13.65))));
+  if(tA>0){glowDisc(tA);const s=u<6.3?u*1.12+.1:(u-13.5)*1.12+9.3;draw(handle(),rot(Qat(D.T,u>16.9?lerp(s,.1,0):s)),540,870,300,tA);}
+  if(c>0){glowDisc(c);[[1,0],[0,1],[2,2]].forEach(([ax,col])=>{const X=[195,490,815][col],s=(u-6.2)*1.1+.2,mid=ax===D.pm;ctx.save();ctx.globalAlpha=c*.6;ctx.strokeStyle=mid?GOLD:'#8fa3d0';ctx.lineWidth=3;ctx.setLineDash([10,10]);ctx.beginPath();ctx.moveTo(X,620);ctx.lineTo(X,1120);ctx.stroke();ctx.restore();draw(plain,rot(Qat(D['P'+ax],s)),X,870,2.1,c,spinUp[ax]);arrow(rot(Qat(D['P'+ax],s)),ax,X,870,2.1,c,mid);text(mid?'FLIPS':'steady',X,1175,mid?50:40,c*ph(u,7.3+(mid?.9:0),7.5+(mid?.9:0)),{nodrift:true,color:mid?GOLD:'#b9c6e6'});});}
+  if(d>0){glowDisc(d);const M=rot(Qat(D.P0,(u-10)*1.0+.35));draw(phone,M,540,870,4.1,d,spinUp[0]);scr(M,540,870,4.1,d,spinUp[0]);}
+  T1('Nobody is touching this.',300,74,a);T1('So why does it flip?',385,74,a,{color:GOLD});caption('Guess: magnets · air · nothing',1375,a*(u>16?0:1)*ph(u,.3,.5)+0,56,{color:GOLD});
+  T1('Nothing.',310,92,b);T1('It’s just spinning in space.',395,58,b,{color:CYAN});caption('Seen on a real space station, 1985.',1375,b*ph(u,4,4.2),52);
+  T1('3 ways to spin a block.',310,70,c);T1('2 are steady.',395,62,c*ph(u,7.2,7.4));caption('The middle one always flips.',1375,c*ph(u,8.2,8.4),56,{color:GOLD});
+  T1('Plot twist:',300,64,d,{color:GOLD});T1('that block was your phone.',385,68,d);caption(u<11.9?'Flip it end over end…':'…it sneaks in a half twist.\nTry to stop it.',1375,d*ph(u,10.5,10.7)*Math.min(1,Math.abs(u-11.9)/.1),54);
+  T1('You’ve held this trick',300,68,e);T1('in your hand all day.',385,68,e,{color:GOLD});caption('Save this. Try it over your bed.\nDare a friend to stop the twist.',1375,e*ph(u,14.1,14.3),52);
+  note('Real spin equations, no gravity or air. Spinning at about 1.8 turns per second.',Math.max(a,b,c,d,e));finishFrame(u);};
+</script></body></html>

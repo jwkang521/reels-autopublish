@@ -1,0 +1,49 @@
+{
+ "video": "video.mp4",
+ "approved": true,
+ "youtube": {
+  "title": "You can’t miss on this pool table.",
+  "description": "The table is an ellipse. Put the ball on one focus and the hole on the other. Shoot in any direction: one bounce and it drops in. All 60 shots land at the same instant, because every path has exactly the same length. Move the ball off the focus and the magic is gone: the shot shown here runs for 10,000 bounces without ever reaching the hole. Ideal table, no friction or spin.\n\n이 당구대에서는 어느 쪽으로 쳐도 들어가요. 공의 자리를 조금만 옮기면 만 번을 튕겨도 안 들어가요.",
+  "tags": [
+   "ellipse",
+   "billiards",
+   "geometry",
+   "physics",
+   "satisfying"
+  ],
+  "categoryId": 28,
+  "privacy": "private",
+  "publishAt": "2027-01-31T00:00:00Z",
+  "madeForKids": false,
+  "syntheticMedia": false,
+  "lang": "en"
+ },
+ "instagram": {
+  "caption": "60 balls. 60 directions. 1 hole. 🎱\nWatch when they land.\n\n이 당구대에서는 어느 쪽으로 쳐도 들어가요. 공의 자리를 조금만 옮기면 만 번을 튕겨도 안 들어가요.\n\nSend this to a friend who'd get it wrong 👀\n\n#billiards #math #physics #satisfying #geometry",
+  "trial": null,
+  "share_to_feed": true,
+  "cover_offset_ms": 5700,
+  "video_url": null,
+  "first_comment": "Honest answer: how many did you guess? 10, 30 or 60? 🎱 솔직히 몇 개 들어간다고 생각했어요?",
+  "queueAt": "2027-01-07T23:00:00Z"
+ },
+ "research": {
+  "evidence": [
+   {
+    "url": "https://www.youtube.com/watch?v=c7oPjJpWeJc",
+    "views": 3348652,
+    "published": "2026-01-26",
+    "title": "Ball and Spiral Simulations -- #4."
+   },
+   {
+    "url": "https://www.youtube.com/watch?v=R8zJs5A8s4Y",
+    "views": 5142300,
+    "published": "2026-10-27",
+    "title": "These Satisfying Simulations Will Make Your Brain Happy"
+   }
+  ],
+  "search_query": "marble run simulation",
+  "checked": "2027-01-01"
+ },
+ "note": "2027-01-01 자동 제작(17초). 2027-01-31 유튜브 예약."
+}
